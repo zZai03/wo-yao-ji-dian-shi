@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>人生底稿 · 自动化测试</title>
+<style>
+  body { font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif; background: #f6f9f8; color: #26332f; margin: 0; padding: 24px; }
+  h1 { font-size: 20px; letter-spacing: 2px; }
+  .suite-head { font-size: 15px; font-weight: 700; padding: 10px 12px; border-radius: 10px; margin: 14px 0 10px; }
+  .suite-head.good { background: #e0f2ef; color: #217f78; }
+  .suite-head.bad { background: #fbe9e7; color: #b3402f; }
+  .case { font-size: 13px; line-height: 1.8; padding: 2px 12px; font-family: Consolas, monospace; white-space: pre-wrap; word-break: break-all; }
+  .case.ok { color: #35604f; }
+  .case.fail { color: #b3402f; background: #fdf3f2; border-radius: 8px; padding: 8px 12px; margin: 4px 0; }
+  #status { font-size: 13px; color: #94a5a0; }
+</style>
+</head>
+<body>
+<h1>人生底稿 · 自动化测试</h1>
+<div id="status">正在运行…</div>
+<div id="results"></div>
+<div id="print-sheet"></div>
+
+<script src="mini-test.js"></script>
+<script src="../js/util.js"></script>
+<script src="../js/storage.js"></script>
+<script src="../js/model.js"></script>
+<script src="../js/backup.js"></script>
+<script src="../js/flowgeom.js"></script>
+<script src="../js/printers.js"></script>
+<script src="../js/images.js"></script>
+<script src="storage.test.js"></script>
+<script src="home.test.js"></script>
+<script src="plans.test.js"></script>
+<script src="flow.test.js"></script>
+<script src="favorites.test.js"></script>
+<script src="study.test.js"></script>
+<script src="feelings.test.js"></script>
+<script src="backup.test.js"></script>
+<script src="images.test.js"></script>
+<script>
+  (async function () {
+    try {
+      const r = await window.__runTests();
+      document.getElementById('status').textContent =
+        r.failed === 0 ? '全部通过' : '存在失败用例（' + r.failed + ' 个）';
+      document.title = (r.failed === 0 ? 'PASS' : 'FAIL') + ' · 人生底稿测试';
+    } catch (e) {
+      document.getElementById('status').textContent = '运行器异常：' + e;
+      window.__TEST_RESULTS = { total: 0, passed: 0, failed: 1, results: [], runnerError: String(e) };
+    }
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,217 @@
+(function () {
+  const RS = (window.RS = window.RS || {});
+  RS.views = RS.views || {};
+  const el = RS.util.el;
+  const ui = RS.ui;
+  const model = RS.model;
+  const comp = RS.components;
+
+  function childMenu(app, node) {
+    const db = app.db;
+    return ui.moreMenu([
+      {
+        label: '重命名',
+        onClick: async function () {
+          const v = await ui.promptDialog('重命名', { label: '名称', value: node.name });
+          if (v != null && v.trim()) {
+            model.renameFavNode(db, node.id, v);
+            app.save();
+            app.rerender();
+          }
+        }
+      },
+      {
+        label: '删除' + (node.type === 'collection' ? '收藏夹（含全部内容）' : '收藏'),
+        danger: true,
+        onClick: async function () {
+          const ok = await ui.confirmDialog(
+            node.type === 'collection'
+              ? '删除「' + node.name + '」及其内部全部内容？删除后无法恢复。'
+              : '删除「' + node.name + '」？删除后无法恢复。',
+            { danger: true, okText: '删除' }
+          );
+          if (!ok) return;
+          model.deleteFavNode(db, node.id);
+          app.save();
+          app.rerender();
+        }
+      }
+    ]);
+  }
+
+  function childRow(app, node) {
+    const db = app.db;
+    const isCol = node.type === 'collection';
+    const count = isCol ? model.favChildren(db, node.id).length : 0;
+    return el('div', { class: 'doc-row', onclick: function () { app.go('favorites-node', { id: node.id }); } },
+      el('div', { class: 'type-icon' + (isCol ? '' : ' book'), text: isCol ? '夹' : '藏' }),
+      el('div', { class: 'doc-main' },
+        el('div', { class: 'doc-name', text: node.name }),
+        el('div', { class: 'doc-meta', text: isCol ? ('收藏夹 · ' + count + ' 项') : (RS.util.snippet(node.topic, 40) || '暂无内容') })
+      ),
+      el('div', { class: 'doc-actions' },
+        comp.pinToggle(app, 'favorites', 'node', node.id),
+        el('button', {
+          class: 'icon-btn', html: ui.ICONS.more, title: '更多操作',
+          onclick: function (e) { e.stopPropagation(); childMenu(app, node); }
+        })
+      )
+    );
+  }
+
+  function crumbBar(app, id) {
+    const db = app.db;
+    const path = model.favPath(db, id);
+    const crumb = el('div', { class: 'breadcrumb' });
+    path.forEach(function (p, i) {
+      const last = i === path.length - 1;
+      if (!last) {
+        crumb.append(el('span', {
+          class: 'crumb', text: p.name,
+          onclick: function () { app.go('favorites-node', { id: p.id }); }
+        }));
+        crumb.append(el('span', { class: 'sep', text: '/' }));
+      } else {
+        crumb.append(el('span', { class: 'crumb-cur', text: p.name }));
+      }
+    });
+    return crumb;
+  }
+
+  function collectionView(app, node, isRoot) {
+    const db = app.db;
+    const view = el('section', { class: 'view' });
+
+    const actions = [comp.pinToggle(app, 'favorites', 'node', node.id)];
+    if (!isRoot) {
+      actions.push(el('button', {
+        class: 'icon-btn', html: ui.ICONS.more, title: '更多操作',
+        onclick: function () { childMenu(app, node); }
+      }));
+    }
+
+    view.append(el('header', { class: 'view-header' },
+      el('button', {
+        class: 'icon-btn back-btn', html: ui.ICONS.back, title: '返回',
+        onclick: function () { if (isRoot) app.home(); else app.back(); }
+      }),
+      el('div', { class: 'view-title', text: node.name }),
+      el('div', { class: 'header-actions' }, actions)
+    ));
+    view.append(crumbBar(app, node.id));
+
+    const children = model.favChildren(db, node.id);
+    const list = el('div', { class: 'doc-list' });
+    if (!children.length) {
+      list.append(el('div', { class: 'empty', text: '这里还没有内容\n可新建收藏夹或收藏条目' }));
+    } else {
+      for (const c of children) list.append(childRow(app, c));
+    }
+    view.append(list);
+
+    const addRow = el('div', { class: 'toolbar', style: { marginTop: '14px' } });
+    addRow.append(el('button', {
+      class: 'primary-btn', style: { flex: '1', width: 'auto' }, text: '＋ 收藏夹',
+      onclick: function () {
+        const n = model.createCollection(db, node.id);
+        app.save();
+        app.rerender();
+        if (n) ui.toast('已创建收藏夹，可在「⋯」中重命名');
+      }
+    }));
+    addRow.append(el('button', {
+      class: 'primary-btn', style: { flex: '1', width: 'auto' }, text: '＋ 收藏',
+      onclick: function () {
+        const n = model.createItem(db, node.id);
+        app.save();
+        if (n) app.go('favorites-node', { id: n.id });
+      }
+    }));
+    view.append(addRow);
+
+    return view;
+  }
+
+  function itemView(app, node, isRoot) {
+    const db = app.db;
+    const view = el('section', { class: 'view' });
+
+    const moreBtn = el('button', {
+      class: 'icon-btn', html: ui.ICONS.more, title: '更多操作',
+      onclick: function () {
+        ui.moreMenu([{
+          label: '删除收藏', danger: true,
+          onClick: async function () {
+            const ok = await ui.confirmDialog('删除「' + node.name + '」？删除后无法恢复。', { danger: true, okText: '删除' });
+            if (!ok) return;
+            model.deleteFavNode(db, node.id);
+            app.save();
+            app.back();
+          }
+        }]);
+      }
+    });
+
+    view.append(el('header', { class: 'view-header' },
+      el('button', {
+        class: 'icon-btn back-btn', html: ui.ICONS.back, title: '返回',
+        onclick: function () { if (isRoot) app.home(); else app.back(); }
+      }),
+      el('div', { class: 'view-title', text: '收藏详情' }),
+      el('div', { class: 'header-actions' },
+        comp.pinToggle(app, 'favorites', 'node', node.id),
+        moreBtn
+      )
+    ));
+    view.append(crumbBar(app, node.id));
+
+    const nameField = el('div', { class: 'panel' },
+      el('div', { class: 'field-label', text: '名称' }),
+      el('input', {
+        class: 'title-input', type: 'text', value: node.name, 'aria-label': '收藏名称',
+        oninput: function (e) { node.name = e.target.value; model.touch(node); app.save(); },
+        onblur: function (e) {
+          if (!node.name.trim()) { node.name = '未命名收藏'; e.target.value = node.name; app.save(); }
+        }
+      })
+    );
+    view.append(nameField);
+
+    const topicArea = el('textarea', { class: 'text-area', placeholder: '写下主要内容……', 'aria-label': '主题' });
+    topicArea.value = node.topic;
+    topicArea.addEventListener('input', function () {
+      node.topic = topicArea.value;
+      model.touch(node);
+      app.save();
+    });
+    view.append(el('div', { class: 'panel' },
+      el('div', { class: 'field-label', text: '主题' }),
+      topicArea
+    ));
+
+    view.append(comp.attachmentsEditor(app, node));
+
+    view.append(el('div', { class: 'meta-line', text: '更新于 ' + RS.util.fmtTime(node.updatedAt) }));
+
+    return view;
+  }
+
+  function nodeView(app, id, isRoot) {
+    const db = app.db;
+    const node = model.getFavNode(db, id);
+    if (!node) {
+      ui.toast('该内容不存在或已被删除');
+      app.home();
+      return el('section', { class: 'view' });
+    }
+    return node.type === 'collection' ? collectionView(app, node, isRoot) : itemView(app, node, isRoot);
+  }
+
+  RS.views.favorites = function (app) {
+    return nodeView(app, app.db.favorites.rootId, true);
+  };
+
+  RS.views.favoritesNode = function (app, params) {
+    return nodeView(app, params.id, params.id === app.db.favorites.rootId);
+  };
+})();

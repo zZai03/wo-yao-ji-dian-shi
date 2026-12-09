@@ -1,0 +1,155 @@
+(function () {
+  const RS = (window.RS = window.RS || {});
+  const el = RS.util.el;
+  const ui = RS.ui;
+  const model = RS.model;
+
+  function pinToggle(app, area, kind, docId) {
+    const btn = el('button', { class: 'icon-btn pin-btn' });
+    function paint() {
+      const on = model.isPinned(app.db, area, kind, docId);
+      btn.classList.toggle('active', on);
+      btn.innerHTML = on ? ui.ICONS.starFill : ui.ICONS.star;
+      btn.title = on ? '取消置顶' : '置顶到主页';
+    }
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (model.isPinned(app.db, area, kind, docId)) model.unpinDoc(app.db, area, kind, docId);
+      else model.pinDoc(app.db, area, kind, docId);
+      app.save();
+      paint();
+    });
+    paint();
+    return btn;
+  }
+
+  function normUrl(u) {
+    const s = String(u || '').trim();
+    if (!s) return '';
+    if (/^[a-zA-Z][\w+.-]*:/.test(s)) return s;
+    return 'https://' + s;
+  }
+
+  function attachmentsEditor(app, doc, label) {
+    const box = el('div', { class: 'panel' });
+    let linkBtn = null;
+
+    function build() {
+      box.innerHTML = '';
+      box.append(el('div', { class: 'field-label', text: label || '附件（图片 / 链接）' }));
+      const list = el('div', { class: 'attach-list' });
+      if (!doc.attachments.length) {
+        list.append(el('div', { class: 'hint', text: '暂无附件，可添加图片或链接。' }));
+      }
+      for (const a of doc.attachments) list.append(attachRow(a));
+      box.append(list);
+      const row = el('div', { class: 'attach-add-row' });
+      row.append(el('button', { class: 'soft-btn', text: '＋ 图片', onclick: pickImage }));
+      row.append(el('button', { class: 'soft-btn', text: '＋ 链接', onclick: addLink }));
+      box.append(row);
+    }
+
+    function attachRow(a) {
+      if (a.type === 'image') {
+        const img = el('img', { class: 'attach-thumb', src: a.dataUrl, alt: a.fileName || '图片' });
+        img.addEventListener('click', function () {
+          ui.openModal({
+            title: '图片预览',
+            body: el('div', { class: 'img-preview' }, el('img', { src: a.dataUrl, alt: a.fileName || '图片' })),
+            actions: [{ label: '关闭' }]
+          });
+        });
+        return el('div', { class: 'attach-row' },
+          img,
+          el('div', { class: 'attach-name' },
+            el('div', { class: 'attach-title', text: a.fileName || '图片' }),
+            el('div', { class: 'attach-sub', text: '图片' })
+          ),
+          el('div', { class: 'attach-actions' }, delBtn(a))
+        );
+      }
+      const link = el('a', {
+        class: 'attach-link attach-title',
+        href: a.url, target: '_blank', rel: 'noopener noreferrer',
+        text: a.label || a.url
+      });
+      return el('div', { class: 'attach-row' },
+        el('div', { class: 'attach-icon', text: '链' }),
+        el('div', { class: 'attach-name' }, link, el('div', { class: 'attach-sub', text: a.url })),
+        el('div', { class: 'attach-actions' }, delBtn(a))
+      );
+    }
+
+    function delBtn(a) {
+      return el('button', {
+        class: 'icon-btn', html: ui.ICONS.close, title: '删除附件',
+        onclick: async function () {
+          if (await ui.confirmDialog('删除此附件？', { danger: true, okText: '删除' })) {
+            model.removeAttachment(doc, a.id);
+            app.save();
+            build();
+          }
+        }
+      });
+    }
+
+    function pickImage() {
+      const inp = document.createElement('input');
+      inp.type = 'file';
+      inp.accept = 'image/*';
+      inp.addEventListener('change', async function () {
+        const f = inp.files && inp.files[0];
+        if (!f) return;
+        try {
+          ui.toast('正在处理图片…');
+          const dataUrl = await RS.images.compressImage(f);
+          model.addAttachment(doc, { type: 'image', dataUrl: dataUrl, fileName: f.name });
+          app.save();
+          build();
+        } catch (e) {
+          ui.toast('图片添加失败：' + (e.message || '未知错误'));
+        }
+      });
+      inp.click();
+    }
+
+    function addLink() {
+      let m = null;
+      const urlInput = el('input', { class: 'text-input', type: 'text', placeholder: '例如：https://www.example.com' });
+      const labelInput = el('input', { class: 'text-input', type: 'text', placeholder: '给链接起个名字（可留空）' });
+      const body = el('div', null,
+        el('div', { class: 'field-label', text: '链接地址' }), urlInput,
+        el('div', { class: 'field-label', text: '链接名称' }), labelInput
+      );
+      m = ui.openModal({
+        title: '添加链接',
+        body: body,
+        actions: [
+          { label: '取消' },
+          {
+            label: '添加', kind: 'primary',
+            onClick: function (close) {
+              const url = normUrl(urlInput.value);
+              if (!url) { ui.toast('请输入链接地址'); return; }
+              model.addAttachment(doc, { type: 'link', url: url, label: labelInput.value.trim() || url });
+              app.save();
+              close();
+              build();
+            }
+          }
+        ]
+      });
+      setTimeout(function () { urlInput.focus(); }, 60);
+      void m; void linkBtn;
+    }
+
+    build();
+    return box;
+  }
+
+  RS.components = {
+    pinToggle: pinToggle,
+    attachmentsEditor: attachmentsEditor,
+    normUrl: normUrl
+  };
+})();

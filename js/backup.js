@@ -1,0 +1,38 @@
+(function () {
+  const RS = (window.RS = window.RS || {});
+  const util = RS.util;
+
+  function makeBackupJson(db) {
+    return JSON.stringify({
+      app: '人生底稿',
+      version: RS.storage.VERSION,
+      exportedAt: new Date().toISOString(),
+      db: db
+    }, null, 2);
+  }
+
+  function backupFilename(d) {
+    d = d || new Date();
+    const p = util.pad2;
+    return '人生底稿备份-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + '.json';
+  }
+
+  function parseBackup(text) {
+    let obj;
+    try { obj = JSON.parse(String(text)); }
+    catch (e) { return { ok: false, error: '文件不是有效的备份文件（JSON 解析失败）' }; }
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+      return { ok: false, error: '备份文件内容不正确' };
+    }
+    const raw = ('db' in obj && obj.db && typeof obj.db === 'object') ? obj.db : obj;
+    const looksLikeDb = ('plans' in raw) || ('favorites' in raw) || ('study' in raw) || ('feelings' in raw) || ('note' in raw) || ('pins' in raw);
+    if (!looksLikeDb) return { ok: false, error: '备份文件内容不正确，无法识别为人生底稿的数据' };
+    return { ok: true, db: RS.storage.normalizeDb(raw) };
+  }
+
+  RS.backup = {
+    makeBackupJson: makeBackupJson,
+    backupFilename: backupFilename,
+    parseBackup: parseBackup
+  };
+})();

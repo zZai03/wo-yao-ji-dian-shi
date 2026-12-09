@@ -1,0 +1,215 @@
+(function () {
+  const RS = (window.RS = window.RS || {});
+  RS.views = RS.views || {};
+  const el = RS.util.el;
+  const ui = RS.ui;
+  const model = RS.model;
+  const comp = RS.components;
+
+  let activeTab = 'lesson';
+
+  function docRow(app, doc, kind) {
+    const db = app.db;
+    const isLesson = kind === 'lesson';
+    const open = function () {
+      app.go(isLesson ? 'study-lesson' : 'study-qa', { id: doc.id });
+    };
+    return el('div', { class: 'doc-row', onclick: open },
+      el('div', { class: 'type-icon' + (isLesson ? '' : ' book'), text: isLesson ? '悟' : '问' }),
+      el('div', { class: 'doc-main' },
+        el('div', { class: 'doc-name', text: doc.name }),
+        el('div', {
+          class: 'doc-meta',
+          text: isLesson ? (RS.util.snippet(doc.topic, 40) || '暂无内容') : (RS.util.snippet(doc.question, 40) || '暂无疑问')
+        })
+      ),
+      el('div', { class: 'doc-actions' },
+        comp.pinToggle(app, 'study', kind, doc.id),
+        el('button', {
+          class: 'icon-btn', html: ui.ICONS.more, title: '更多操作',
+          onclick: function (e) {
+            e.stopPropagation();
+            ui.moreMenu([
+              {
+                label: '重命名',
+                onClick: async function () {
+                  const v = await ui.promptDialog('重命名', { label: '名称', value: doc.name });
+                  if (v != null && v.trim()) { model.renameDoc(doc, v); app.save(); app.rerender(); }
+                }
+              },
+              {
+                label: '删除', danger: true,
+                onClick: async function () {
+                  const ok = await ui.confirmDialog('删除「' + doc.name + '」？删除后无法恢复。', { danger: true, okText: '删除' });
+                  if (!ok) return;
+                  if (isLesson) model.deleteLesson(db, doc.id);
+                  else model.deleteQa(db, doc.id);
+                  app.save();
+                  app.rerender();
+                }
+              }
+            ]);
+          }
+        })
+      )
+    );
+  }
+
+  RS.views.study = function (app) {
+    const db = app.db;
+    const view = el('section', { class: 'view' });
+    view.append(ui.viewHeader('学与思', { onBack: function () { app.home(); } }));
+
+    const seg = el('div', { class: 'segmented' });
+    const tabs = [['lesson', '感悟教训'], ['qa', '问答']];
+    for (const t of tabs) {
+      seg.append(el('button', {
+        class: t[0] === activeTab ? 'active' : '',
+        text: t[1],
+        onclick: function () { activeTab = t[0]; app.rerender(); }
+      }));
+    }
+    view.append(seg);
+
+    const list = el('div', { class: 'doc-list' });
+    const docs = activeTab === 'lesson' ? db.study.lessons : db.study.qas;
+    if (!docs.length) {
+      list.append(el('div', {
+        class: 'empty',
+        text: activeTab === 'lesson'
+          ? '还没有感悟教训\n点击下方按钮，记录第一条感悟'
+          : '还没有问答\n点击下方按钮，记录第一条疑问'
+      }));
+    } else {
+      const sorted = docs.slice().sort(function (a, b) { return b.updatedAt - a.updatedAt; });
+      for (const d of sorted) list.append(docRow(app, d, activeTab));
+    }
+    view.append(list);
+
+    view.append(el('button', {
+      class: 'primary-btn create-btn',
+      text: activeTab === 'lesson' ? '＋ 新建感悟教训' : '＋ 新建问答',
+      onclick: function () {
+        if (activeTab === 'lesson') {
+          const d = model.createLesson(db);
+          app.save();
+          app.go('study-lesson', { id: d.id });
+        } else {
+          const d = model.createQa(db);
+          app.save();
+          app.go('study-qa', { id: d.id });
+        }
+      }
+    }));
+
+    return view;
+  };
+
+  function nameField(app, doc) {
+    return el('div', { class: 'panel' },
+      el('div', { class: 'field-label', text: '名称' }),
+      el('input', {
+        class: 'title-input', type: 'text', value: doc.name, 'aria-label': '文件名称',
+        oninput: function (e) { doc.name = e.target.value; model.touch(doc); app.save(); },
+        onblur: function (e) {
+          if (!doc.name.trim()) {
+            doc.name = RS.util.snippet(doc.topic || doc.question || '未命名', 12) || '未命名';
+            e.target.value = doc.name;
+            app.save();
+          }
+        }
+      })
+    );
+  }
+
+  function boundTextarea(app, doc, field, placeholder, label, ariaLabel) {
+    const ta = el('textarea', { class: 'text-area', placeholder: placeholder, 'aria-label': ariaLabel || label });
+    ta.value = doc[field];
+    ta.addEventListener('input', function () {
+      doc[field] = ta.value;
+      model.touch(doc);
+      app.save();
+    });
+    return el('div', { class: 'panel' },
+      el('div', { class: 'field-label', text: label }),
+      ta
+    );
+  }
+
+  function missing(app, what) {
+    ui.toast(what + '不存在或已被删除');
+    app.home();
+    return el('section', { class: 'view' });
+  }
+
+  function deleteAction(app, doc, kind) {
+    return {
+      label: '删除' + (kind === 'lesson' ? '感悟' : '问答'), danger: true,
+      onClick: async function () {
+        const ok = await ui.confirmDialog('删除「' + doc.name + '」？删除后无法恢复。', { danger: true, okText: '删除' });
+        if (!ok) return;
+        if (kind === 'lesson') model.deleteLesson(app.db, doc.id);
+        else model.deleteQa(app.db, doc.id);
+        app.save();
+        app.back();
+      }
+    };
+  }
+
+  RS.views.studyLesson = function (app, params) {
+    const doc = model.findLesson(app.db, params.id);
+    if (!doc) return missing(app, '该感悟教训');
+
+    const view = el('section', { class: 'view' });
+    view.append(el('header', { class: 'view-header' },
+      el('button', {
+        class: 'icon-btn back-btn', html: ui.ICONS.back, title: '返回',
+        onclick: function () { app.back(); }
+      }),
+      el('div', { class: 'view-title', text: '感悟教训' }),
+      el('div', { class: 'header-actions' },
+        comp.pinToggle(app, 'study', 'lesson', doc.id),
+        el('button', {
+          class: 'icon-btn', html: ui.ICONS.more, title: '更多操作',
+          onclick: function () { ui.moreMenu([deleteAction(app, doc, 'lesson')]); }
+        })
+      )
+    ));
+
+    view.append(nameField(app, doc));
+    view.append(boundTextarea(app, doc, 'topic', '写下感悟、教训与反思……', '主题', '主题内容'));
+    view.append(comp.attachmentsEditor(app, doc));
+    view.append(el('div', { class: 'meta-line', text: '更新于 ' + RS.util.fmtTime(doc.updatedAt) }));
+
+    return view;
+  };
+
+  RS.views.studyQa = function (app, params) {
+    const doc = model.findQa(app.db, params.id);
+    if (!doc) return missing(app, '该问答');
+
+    const view = el('section', { class: 'view' });
+    view.append(el('header', { class: 'view-header' },
+      el('button', {
+        class: 'icon-btn back-btn', html: ui.ICONS.back, title: '返回',
+        onclick: function () { app.back(); }
+      }),
+      el('div', { class: 'view-title', text: '问答' }),
+      el('div', { class: 'header-actions' },
+        comp.pinToggle(app, 'study', 'qa', doc.id),
+        el('button', {
+          class: 'icon-btn', html: ui.ICONS.more, title: '更多操作',
+          onclick: function () { ui.moreMenu([deleteAction(app, doc, 'qa')]); }
+        })
+      )
+    ));
+
+    view.append(nameField(app, doc));
+    view.append(boundTextarea(app, doc, 'question', '写下你的疑问……', '疑问', '疑问内容'));
+    view.append(boundTextarea(app, doc, 'answer', '写下答案与思考……', '答案', '答案内容'));
+    view.append(comp.attachmentsEditor(app, doc, '答案附件（图片 / 链接）'));
+    view.append(el('div', { class: 'meta-line', text: '更新于 ' + RS.util.fmtTime(doc.updatedAt) }));
+
+    return view;
+  };
+})();

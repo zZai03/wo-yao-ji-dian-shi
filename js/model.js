@@ -1,0 +1,435 @@
+(function () {
+  const RS = (window.RS = window.RS || {});
+  const uid = RS.util.uid;
+  const now = function () { return Date.now(); };
+
+  function touch(doc) { doc.updatedAt = now(); }
+
+  function uniqueName(list, base) {
+    const names = new Set(list.map(function (d) { return d.name; }));
+    let i = 1;
+    while (names.has(base + ' ' + i)) i++;
+    return base + ' ' + i;
+  }
+
+  // ---------- 便签 ----------
+  function setNote(db, text) {
+    db.note = typeof text === 'string' ? text : '';
+  }
+
+  // ---------- 计划表 · 表格 ----------
+  function createTable(db, rows, cols) {
+    rows = rows || 6; cols = cols || 4;
+    const t = {
+      id: uid(),
+      name: uniqueName(db.plans.tables, '表格'),
+      cells: Array.from({ length: rows }, function () {
+        return Array.from({ length: cols }, function () { return ''; });
+      }),
+      createdAt: now(), updatedAt: now()
+    };
+    db.plans.tables.push(t);
+    return t;
+  }
+
+  function findTable(db, id) {
+    return db.plans.tables.find(function (x) { return x.id === id; }) || null;
+  }
+
+  function deleteTable(db, id) {
+    const i = db.plans.tables.findIndex(function (x) { return x.id === id; });
+    if (i < 0) return false;
+    db.plans.tables.splice(i, 1);
+    removePinsFor(db, 'plans', id);
+    return true;
+  }
+
+  function setCell(t, r, c, v) {
+    if (!t.cells[r] || c < 0 || c >= t.cells[r].length) return false;
+    t.cells[r][c] = v == null ? '' : String(v);
+    touch(t);
+    return true;
+  }
+
+  function addRow(t) {
+    const cols = t.cells.length ? t.cells[0].length : 1;
+    t.cells.push(Array.from({ length: cols }, function () { return ''; }));
+    touch(t);
+  }
+
+  function addCol(t) {
+    if (!t.cells.length) t.cells.push([]);
+    for (const row of t.cells) row.push('');
+    touch(t);
+  }
+
+  function removeRow(t) {
+    if (t.cells.length <= 1) return false;
+    t.cells.pop();
+    touch(t);
+    return true;
+  }
+
+  function removeCol(t) {
+    if (!t.cells.length || t.cells[0].length <= 1) return false;
+    for (const row of t.cells) row.pop();
+    touch(t);
+    return true;
+  }
+
+  // ---------- 计划表 · 流程图 ----------
+  function createFlowchart(db) {
+    const f = {
+      id: uid(),
+      name: uniqueName(db.plans.flowcharts, '流程图'),
+      nodes: [], edges: [],
+      createdAt: now(), updatedAt: now()
+    };
+    db.plans.flowcharts.push(f);
+    return f;
+  }
+
+  function findFlowchart(db, id) {
+    return db.plans.flowcharts.find(function (x) { return x.id === id; }) || null;
+  }
+
+  function deleteFlowchart(db, id) {
+    const i = db.plans.flowcharts.findIndex(function (x) { return x.id === id; });
+    if (i < 0) return false;
+    db.plans.flowcharts.splice(i, 1);
+    removePinsFor(db, 'plans', id);
+    return true;
+  }
+
+  function addNode(fc, x, y, text) {
+    const n = {
+      id: uid(),
+      x: Math.max(0, Math.round(x == null ? 40 : x)),
+      y: Math.max(0, Math.round(y == null ? 40 : y)),
+      w: 150, h: 58,
+      text: text == null ? '新阶段' : String(text)
+    };
+    fc.nodes.push(n);
+    touch(fc);
+    return n;
+  }
+
+  function findNode(fc, id) {
+    return fc.nodes.find(function (n) { return n.id === id; }) || null;
+  }
+
+  function moveNode(fc, id, x, y) {
+    const n = findNode(fc, id);
+    if (!n) return false;
+    n.x = Math.max(0, Math.round(x));
+    n.y = Math.max(0, Math.round(y));
+    touch(fc);
+    return true;
+  }
+
+  function setNodeText(fc, id, text) {
+    const n = findNode(fc, id);
+    if (!n) return false;
+    n.text = text == null ? '' : String(text);
+    touch(fc);
+    return true;
+  }
+
+  function deleteNode(fc, id) {
+    const i = fc.nodes.findIndex(function (n) { return n.id === id; });
+    if (i < 0) return false;
+    fc.nodes.splice(i, 1);
+    fc.edges = fc.edges.filter(function (e) { return e.from !== id && e.to !== id; });
+    touch(fc);
+    return true;
+  }
+
+  function addEdge(fc, from, to, label) {
+    if (!from || !to || from === to) return null;
+    if (!findNode(fc, from) || !findNode(fc, to)) return null;
+    const dup = fc.edges.some(function (e) { return e.from === from && e.to === to; });
+    if (dup) return null;
+    const e = { id: uid(), from: from, to: to, label: label == null ? '' : String(label) };
+    fc.edges.push(e);
+    touch(fc);
+    return e;
+  }
+
+  function setEdgeLabel(fc, id, label) {
+    const e = fc.edges.find(function (x) { return x.id === id; });
+    if (!e) return false;
+    e.label = label == null ? '' : String(label);
+    touch(fc);
+    return true;
+  }
+
+  function deleteEdge(fc, id) {
+    const i = fc.edges.findIndex(function (e) { return e.id === id; });
+    if (i < 0) return false;
+    fc.edges.splice(i, 1);
+    touch(fc);
+    return true;
+  }
+
+  // ---------- 通用文档改名 ----------
+  function renameDoc(doc, name) {
+    const t = String(name == null ? '' : name).trim();
+    if (t) doc.name = t;
+    touch(doc);
+  }
+
+  // ---------- 收藏夹 ----------
+  function getFavNode(db, id) {
+    return db.favorites.nodes[id] || null;
+  }
+
+  function favChildren(db, id) {
+    const n = getFavNode(db, id);
+    if (!n || n.type !== 'collection') return [];
+    return n.children.map(function (cid) { return db.favorites.nodes[cid]; }).filter(Boolean);
+  }
+
+  function createCollection(db, parentId, name) {
+    const parent = getFavNode(db, parentId);
+    if (!parent || parent.type !== 'collection') return null;
+    const node = {
+      id: uid(), type: 'collection', name: String(name || '').trim() || uniqueName(favChildren(db, parentId), '收藏夹'),
+      parentId: parentId, children: [],
+      createdAt: now(), updatedAt: now()
+    };
+    db.favorites.nodes[node.id] = node;
+    parent.children.push(node.id);
+    touch(parent);
+    return node;
+  }
+
+  function createItem(db, parentId, name) {
+    const parent = getFavNode(db, parentId);
+    if (!parent || parent.type !== 'collection') return null;
+    const node = {
+      id: uid(), type: 'item', name: String(name || '').trim() || uniqueName(favChildren(db, parentId), '新收藏'),
+      parentId: parentId, topic: '', attachments: [],
+      createdAt: now(), updatedAt: now()
+    };
+    db.favorites.nodes[node.id] = node;
+    parent.children.push(node.id);
+    touch(parent);
+    return node;
+  }
+
+  function renameFavNode(db, id, name) {
+    const n = getFavNode(db, id);
+    if (!n) return false;
+    renameDoc(n, name);
+    return true;
+  }
+
+  function favPath(db, id) {
+    const path = [];
+    const seen = new Set();
+    let cur = getFavNode(db, id);
+    while (cur && !seen.has(cur.id)) {
+      path.unshift(cur);
+      seen.add(cur.id);
+      cur = cur.parentId ? getFavNode(db, cur.parentId) : null;
+    }
+    return path.length ? path : [];
+  }
+
+  function deleteFavNode(db, id) {
+    if (id === db.favorites.rootId) return false;
+    const node = getFavNode(db, id);
+    if (!node) return false;
+    const toDelete = [];
+    (function collect(nid) {
+      const n = db.favorites.nodes[nid];
+      if (!n) return;
+      toDelete.push(nid);
+      if (n.type === 'collection') n.children.forEach(collect);
+    })(id);
+    const parent = node.parentId ? getFavNode(db, node.parentId) : null;
+    if (parent && parent.type === 'collection') {
+      parent.children = parent.children.filter(function (c) { return c !== id; });
+      touch(parent);
+    }
+    for (const did of toDelete) {
+      delete db.favorites.nodes[did];
+      removePinsFor(db, 'favorites', did);
+    }
+    return true;
+  }
+
+  // ---------- 附件 ----------
+  function addAttachment(doc, att) {
+    if (!doc || !Array.isArray(doc.attachments) || !att) return null;
+    if (att.type === 'image') {
+      if (!att.dataUrl) return null;
+      const a = { id: uid(), type: 'image', dataUrl: att.dataUrl, fileName: att.fileName || '图片' };
+      doc.attachments.push(a); touch(doc);
+      return a;
+    }
+    if (att.type === 'link') {
+      if (!att.url) return null;
+      const a = { id: uid(), type: 'link', url: att.url, label: att.label || att.url };
+      doc.attachments.push(a); touch(doc);
+      return a;
+    }
+    return null;
+  }
+
+  function removeAttachment(doc, attId) {
+    if (!doc || !Array.isArray(doc.attachments)) return false;
+    const i = doc.attachments.findIndex(function (a) { return a.id === attId; });
+    if (i < 0) return false;
+    doc.attachments.splice(i, 1);
+    touch(doc);
+    return true;
+  }
+
+  // ---------- 学与思 ----------
+  function createLesson(db) {
+    const doc = { id: uid(), name: uniqueName(db.study.lessons, '感悟教训'), topic: '', attachments: [], createdAt: now(), updatedAt: now() };
+    db.study.lessons.push(doc);
+    return doc;
+  }
+
+  function findLesson(db, id) {
+    return db.study.lessons.find(function (d) { return d.id === id; }) || null;
+  }
+
+  function deleteLesson(db, id) {
+    const i = db.study.lessons.findIndex(function (d) { return d.id === id; });
+    if (i < 0) return false;
+    db.study.lessons.splice(i, 1);
+    removePinsFor(db, 'study', id);
+    return true;
+  }
+
+  function createQa(db) {
+    const doc = { id: uid(), name: uniqueName(db.study.qas, '问答'), question: '', answer: '', attachments: [], createdAt: now(), updatedAt: now() };
+    db.study.qas.push(doc);
+    return doc;
+  }
+
+  function findQa(db, id) {
+    return db.study.qas.find(function (d) { return d.id === id; }) || null;
+  }
+
+  function deleteQa(db, id) {
+    const i = db.study.qas.findIndex(function (d) { return d.id === id; });
+    if (i < 0) return false;
+    db.study.qas.splice(i, 1);
+    removePinsFor(db, 'study', id);
+    return true;
+  }
+
+  // ---------- 感与得 ----------
+  function createFeeling(db) {
+    const doc = { id: uid(), name: uniqueName(db.feelings, '感与得'), topic: '', attachments: [], createdAt: now(), updatedAt: now() };
+    db.feelings.push(doc);
+    return doc;
+  }
+
+  function findFeeling(db, id) {
+    return db.feelings.find(function (d) { return d.id === id; }) || null;
+  }
+
+  function deleteFeeling(db, id) {
+    const i = db.feelings.findIndex(function (d) { return d.id === id; });
+    if (i < 0) return false;
+    db.feelings.splice(i, 1);
+    removePinsFor(db, 'feelings', id);
+    return true;
+  }
+
+  // ---------- 置顶 ----------
+  const AREA_LABELS = { plans: '计划表', favorites: '收藏夹', study: '学与思', feelings: '感与得' };
+  const AREA_KINDS = {
+    plans: ['table', 'flowchart'],
+    favorites: ['node'],
+    study: ['lesson', 'qa'],
+    feelings: ['feeling']
+  };
+
+  function pinDoc(db, area, kind, docId) {
+    if (!AREA_KINDS[area] || AREA_KINDS[area].indexOf(kind) < 0) return false;
+    if (!docId) return false;
+    const exists = db.pins.some(function (p) { return p.area === area && p.kind === kind && p.docId === docId; });
+    if (exists) return false;
+    db.pins.push({ area: area, kind: kind, docId: docId, createdAt: now() });
+    return true;
+  }
+
+  function unpinDoc(db, area, kind, docId) {
+    const i = db.pins.findIndex(function (p) { return p.area === area && p.kind === kind && p.docId === docId; });
+    if (i < 0) return false;
+    db.pins.splice(i, 1);
+    return true;
+  }
+
+  function isPinned(db, area, kind, docId) {
+    return db.pins.some(function (p) { return p.area === area && p.kind === kind && p.docId === docId; });
+  }
+
+  function removePinsFor(db, area, docId) {
+    const before = db.pins.length;
+    db.pins = db.pins.filter(function (p) { return !(p.area === area && p.docId === docId); });
+    return before - db.pins.length;
+  }
+
+  function resolvePin(db, pin) {
+    if (!pin) return null;
+    if (pin.area === 'plans') {
+      const doc = pin.kind === 'table' ? findTable(db, pin.docId) : pin.kind === 'flowchart' ? findFlowchart(db, pin.docId) : null;
+      return doc ? { title: doc.name, areaLabel: AREA_LABELS.plans } : null;
+    }
+    if (pin.area === 'favorites' && pin.kind === 'node') {
+      const n = getFavNode(db, pin.docId);
+      return n ? { title: n.name, areaLabel: AREA_LABELS.favorites } : null;
+    }
+    if (pin.area === 'study') {
+      const doc = pin.kind === 'lesson' ? findLesson(db, pin.docId) : pin.kind === 'qa' ? findQa(db, pin.docId) : null;
+      return doc ? { title: doc.name, areaLabel: AREA_LABELS.study } : null;
+    }
+    if (pin.area === 'feelings' && pin.kind === 'feeling') {
+      const doc = findFeeling(db, pin.docId);
+      return doc ? { title: doc.name, areaLabel: AREA_LABELS.feelings } : null;
+    }
+    return null;
+  }
+
+  function resolvedPins(db) {
+    const out = [];
+    for (const p of db.pins) {
+      const r = resolvePin(db, p);
+      if (r) out.push({ pin: p, title: r.title, areaLabel: r.areaLabel });
+    }
+    return out;
+  }
+
+  function cleanupPins(db) {
+    const before = db.pins.length;
+    db.pins = db.pins.filter(function (p) { return !!resolvePin(db, p); });
+    return before - db.pins.length;
+  }
+
+  RS.model = {
+    AREA_LABELS: AREA_LABELS,
+    touch: touch,
+    setNote: setNote,
+    createTable: createTable, findTable: findTable, deleteTable: deleteTable,
+    setCell: setCell, addRow: addRow, addCol: addCol, removeRow: removeRow, removeCol: removeCol,
+    createFlowchart: createFlowchart, findFlowchart: findFlowchart, deleteFlowchart: deleteFlowchart,
+    addNode: addNode, findNode: findNode, moveNode: moveNode, setNodeText: setNodeText, deleteNode: deleteNode,
+    addEdge: addEdge, setEdgeLabel: setEdgeLabel, deleteEdge: deleteEdge,
+    renameDoc: renameDoc,
+    getFavNode: getFavNode, favChildren: favChildren, createCollection: createCollection, createItem: createItem,
+    renameFavNode: renameFavNode, favPath: favPath, deleteFavNode: deleteFavNode,
+    addAttachment: addAttachment, removeAttachment: removeAttachment,
+    createLesson: createLesson, findLesson: findLesson, deleteLesson: deleteLesson,
+    createQa: createQa, findQa: findQa, deleteQa: deleteQa,
+    createFeeling: createFeeling, findFeeling: findFeeling, deleteFeeling: deleteFeeling,
+    pinDoc: pinDoc, unpinDoc: unpinDoc, isPinned: isPinned, removePinsFor: removePinsFor,
+    resolvePin: resolvePin, resolvedPins: resolvedPins, cleanupPins: cleanupPins
+  };
+})();

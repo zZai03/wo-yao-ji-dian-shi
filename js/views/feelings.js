@@ -1,0 +1,142 @@
+(function () {
+  const RS = (window.RS = window.RS || {});
+  RS.views = RS.views || {};
+  const el = RS.util.el;
+  const ui = RS.ui;
+  const model = RS.model;
+  const comp = RS.components;
+
+  function docRow(app, doc) {
+    const db = app.db;
+    return el('div', { class: 'doc-row', onclick: function () { app.go('feelings-doc', { id: doc.id }); } },
+      el('div', { class: 'type-icon book', text: '感' }),
+      el('div', { class: 'doc-main' },
+        el('div', { class: 'doc-name', text: doc.name }),
+        el('div', { class: 'doc-meta', text: RS.util.snippet(doc.topic, 40) || '暂无内容' })
+      ),
+      el('div', { class: 'doc-actions' },
+        comp.pinToggle(app, 'feelings', 'feeling', doc.id),
+        el('button', {
+          class: 'icon-btn', html: ui.ICONS.more, title: '更多操作',
+          onclick: function (e) {
+            e.stopPropagation();
+            ui.moreMenu([
+              {
+                label: '重命名',
+                onClick: async function () {
+                  const v = await ui.promptDialog('重命名', { label: '名称', value: doc.name });
+                  if (v != null && v.trim()) { model.renameDoc(doc, v); app.save(); app.rerender(); }
+                }
+              },
+              {
+                label: '删除', danger: true,
+                onClick: async function () {
+                  const ok = await ui.confirmDialog('删除「' + doc.name + '」？删除后无法恢复。', { danger: true, okText: '删除' });
+                  if (!ok) return;
+                  model.deleteFeeling(db, doc.id);
+                  app.save();
+                  app.rerender();
+                }
+              }
+            ]);
+          }
+        })
+      )
+    );
+  }
+
+  RS.views.feelings = function (app) {
+    const db = app.db;
+    const view = el('section', { class: 'view' });
+    view.append(ui.viewHeader('感与得', { onBack: function () { app.home(); } }));
+
+    const list = el('div', { class: 'doc-list' });
+    if (!db.feelings.length) {
+      list.append(el('div', { class: 'empty', text: '还没有记录\n点击下方按钮，写下第一份感与得' }));
+    } else {
+      const sorted = db.feelings.slice().sort(function (a, b) { return b.updatedAt - a.updatedAt; });
+      for (const d of sorted) list.append(docRow(app, d));
+    }
+    view.append(list);
+
+    view.append(el('button', {
+      class: 'primary-btn create-btn', text: '＋ 新建感与得',
+      onclick: function () {
+        const d = model.createFeeling(db);
+        app.save();
+        app.go('feelings-doc', { id: d.id });
+      }
+    }));
+
+    return view;
+  };
+
+  RS.views.feelingsDoc = function (app, params) {
+    const db = app.db;
+    const doc = model.findFeeling(db, params.id);
+    if (!doc) {
+      ui.toast('该内容不存在或已被删除');
+      app.home();
+      return el('section', { class: 'view' });
+    }
+
+    const view = el('section', { class: 'view' });
+    view.append(el('header', { class: 'view-header' },
+      el('button', {
+        class: 'icon-btn back-btn', html: ui.ICONS.back, title: '返回',
+        onclick: function () { app.back(); }
+      }),
+      el('div', { class: 'view-title', text: '感与得' }),
+      el('div', { class: 'header-actions' },
+        comp.pinToggle(app, 'feelings', 'feeling', doc.id),
+        el('button', {
+          class: 'icon-btn', html: ui.ICONS.more, title: '更多操作',
+          onclick: function () {
+            ui.moreMenu([{
+              label: '删除感与得', danger: true,
+              onClick: async function () {
+                const ok = await ui.confirmDialog('删除「' + doc.name + '」？删除后无法恢复。', { danger: true, okText: '删除' });
+                if (!ok) return;
+                model.deleteFeeling(db, doc.id);
+                app.save();
+                app.back();
+              }
+            }]);
+          }
+        })
+      )
+    ));
+
+    view.append(el('div', { class: 'panel' },
+      el('div', { class: 'field-label', text: '名称' }),
+      el('input', {
+        class: 'title-input', type: 'text', value: doc.name, 'aria-label': '文件名称',
+        oninput: function (e) { doc.name = e.target.value; model.touch(doc); app.save(); },
+        onblur: function (e) {
+          if (!doc.name.trim()) {
+            doc.name = RS.util.snippet(doc.topic, 12) || '未命名感与得';
+            e.target.value = doc.name;
+            app.save();
+          }
+        }
+      })
+    ));
+
+    const ta = el('textarea', { class: 'text-area', placeholder: '写下事件、感触与收获……', 'aria-label': '主题内容' });
+    ta.value = doc.topic;
+    ta.addEventListener('input', function () {
+      doc.topic = ta.value;
+      model.touch(doc);
+      app.save();
+    });
+    view.append(el('div', { class: 'panel' },
+      el('div', { class: 'field-label', text: '主题' }),
+      ta
+    ));
+
+    view.append(comp.attachmentsEditor(app, doc));
+    view.append(el('div', { class: 'meta-line', text: '更新于 ' + RS.util.fmtTime(doc.updatedAt) }));
+
+    return view;
+  };
+})();

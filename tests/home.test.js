@@ -1,0 +1,70 @@
+// 阶段2：主界面（便签 / 置顶速达 / 入口）逻辑测试
+const M2 = RS.model;
+const S2 = RS.storage;
+
+function freshDb2() { return S2.makeDefaultDb(); }
+
+test('便签：设置文字并保存在数据中', function () {
+  const db = freshDb2();
+  M2.setNote(db, '上午：写周报；下午：复盘会议');
+  assert.equal(db.note, '上午：写周报；下午：复盘会议');
+  M2.setNote(db, 12345);
+  assert.equal(db.note, '', '非字符串输入当作清空');
+});
+
+test('便签：刷新/重启后内容不丢失（经存储往返）', async function () {
+  const backend = S2.createMemoryBackend();
+  const db = freshDb2();
+  M2.setNote(db, '重要事项：明天交材料');
+  await backend.save(JSON.stringify(db));
+  const reloaded = await S2.loadDb(backend);
+  assert.equal(reloaded.db.note, '重要事项：明天交材料');
+});
+
+test('置顶：添加后可解析出标题与区域名称', function () {
+  const db = freshDb2();
+  const t = M2.createTable(db);
+  M2.renameDoc(t, '年度计划');
+  assert.ok(M2.pinDoc(db, 'plans', 'table', t.id));
+  const list = M2.resolvedPins(db);
+  assert.equal(list.length, 1);
+  assert.equal(list[0].title, '年度计划');
+  assert.equal(list[0].areaLabel, '计划表');
+  assert.equal(list[0].pin.docId, t.id);
+});
+
+test('置顶：重复置顶被拒绝，取消后不再出现在列表', function () {
+  const db = freshDb2();
+  const t = M2.createTable(db);
+  assert.ok(M2.pinDoc(db, 'plans', 'table', t.id));
+  assert.notOk(M2.pinDoc(db, 'plans', 'table', t.id), '同一内容不能重复置顶');
+  assert.ok(M2.isPinned(db, 'plans', 'table', t.id));
+  M2.unpinDoc(db, 'plans', 'table', t.id);
+  assert.notOk(M2.isPinned(db, 'plans', 'table', t.id));
+  assert.equal(M2.resolvedPins(db).length, 0);
+});
+
+test('置顶：无效区域或类型被拒绝', function () {
+  const db = freshDb2();
+  assert.notOk(M2.pinDoc(db, 'nope', 'table', 'x'));
+  assert.notOk(M2.pinDoc(db, 'plans', 'bad', 'x'));
+  assert.equal(db.pins.length, 0);
+});
+
+test('置顶：内容改名后主页显示新名称', function () {
+  const db = freshDb2();
+  const t = M2.createTable(db);
+  M2.pinDoc(db, 'plans', 'table', t.id);
+  M2.renameDoc(t, '新名字');
+  assert.equal(M2.resolvedPins(db)[0].title, '新名字');
+});
+
+test('置顶：内容消失后自动清理无效置顶', function () {
+  const db = freshDb2();
+  const t = M2.createTable(db);
+  M2.pinDoc(db, 'plans', 'table', t.id);
+  M2.pinDoc(db, 'plans', 'table', 'ghost-id');
+  const removed = M2.cleanupPins(db);
+  assert.equal(removed, 1);
+  assert.equal(db.pins.length, 1);
+});

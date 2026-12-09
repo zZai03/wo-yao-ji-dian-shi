@@ -1,0 +1,150 @@
+(function () {
+  const RS = (window.RS = window.RS || {});
+  RS.views = RS.views || {};
+  const el = RS.util.el;
+  const ui = RS.ui;
+  const model = RS.model;
+
+  const AREA_BUTTONS = [
+    { view: 'plans', name: '计划表' },
+    { view: 'favorites', name: '收藏夹' },
+    { view: 'study', name: '学与思' },
+    { view: 'feelings', name: '感与得' }
+  ];
+
+  function openPin(app, pin) {
+    if (pin.area === 'plans') app.go(pin.kind === 'table' ? 'plans-table' : 'plans-flow', { id: pin.docId });
+    else if (pin.area === 'favorites') app.go('favorites-node', { id: pin.docId });
+    else if (pin.area === 'study') app.go(pin.kind === 'lesson' ? 'study-lesson' : 'study-qa', { id: pin.docId });
+    else if (pin.area === 'feelings') app.go('feelings-doc', { id: pin.docId });
+  }
+
+  function exportBackup(app) {
+    app.saveNow().then(function () {
+      RS.util.downloadText(RS.backup.backupFilename(), RS.backup.makeBackupJson(app.db));
+      ui.toast('备份文件已导出');
+    });
+  }
+
+  function importBackupPick(app) {
+    const inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = '.json,application/json';
+    inp.addEventListener('change', function () {
+      const f = inp.files && inp.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = async function () {
+        const r = RS.backup.parseBackup(String(reader.result));
+        if (!r.ok) { ui.toast(r.error); return; }
+        const yes = await ui.confirmDialog('导入将覆盖当前全部数据，且无法撤销。是否继续？', { danger: true, okText: '覆盖导入' });
+        if (!yes) return;
+        for (const k of Object.keys(app.db)) delete app.db[k];
+        Object.assign(app.db, r.db);
+        await app.saveNow();
+        app.home();
+        ui.toast('备份导入成功');
+      };
+      reader.readAsText(f);
+    });
+    inp.click();
+  }
+
+  function openBackup(app) {
+    let m = null;
+    const body = el('div');
+    body.append(el('button', {
+      class: 'menu-item', text: '导出备份文件',
+      onclick: function () { m.close(); exportBackup(app); }
+    }));
+    body.append(el('button', {
+      class: 'menu-item', text: '导入备份文件（会覆盖当前数据）',
+      onclick: function () { m.close(); importBackupPick(app); }
+    }));
+    body.append(el('div', {
+      class: 'hint',
+      text: '数据保存在本机浏览器中。建议定期导出备份，防止清除浏览器数据或更换设备时丢失。'
+    }));
+    m = ui.openModal({ title: '数据备份', body: body, actions: [{ label: '关闭' }] });
+  }
+
+  RS.views.home = function (app) {
+    const db = app.db;
+    model.cleanupPins(db);
+
+    const view = el('section', { class: 'view home-view' });
+
+    view.append(el('header', { class: 'home-head' },
+      el('div', null,
+        el('h1', { text: '人生底稿' }),
+        el('p', { class: 'sub', text: '个人工作底稿 · 本机保存' })
+      ),
+      el('button', { class: 'ghost-btn', text: '备份', onclick: function () { openBackup(app); } })
+    ));
+
+    const noteInput = el('textarea', {
+      class: 'note-input',
+      placeholder: '记录当前的任务、注意事项……',
+      'aria-label': '便签'
+    });
+    noteInput.value = db.note;
+    noteInput.addEventListener('input', function () {
+      model.setNote(db, noteInput.value);
+      app.save();
+    });
+
+    const pinsList = el('div', { class: 'pins-list' });
+    const resolved = model.resolvedPins(db);
+    if (!resolved.length) {
+      pinsList.append(el('div', {
+        class: 'pins-empty',
+        text: '暂无置顶内容。\n在各区域点击星标，即可置顶到这里。'
+      }));
+    } else {
+      for (const r of resolved) {
+        const chip = el('div', {
+          class: 'pin-chip',
+          onclick: function () { openPin(app, r.pin); }
+        },
+          el('div', { class: 'pin-area', text: r.areaLabel }),
+          el('div', { class: 'pin-title', text: r.title }),
+          el('button', {
+            class: 'pin-del', html: ui.ICONS.close, title: '取消置顶',
+            onclick: function (e) {
+              e.stopPropagation();
+              model.unpinDoc(db, r.pin.area, r.pin.kind, r.pin.docId);
+              app.save();
+              app.rerender();
+            }
+          })
+        );
+        pinsList.append(chip);
+      }
+    }
+
+    view.append(el('div', { class: 'top-zone' },
+      el('div', { class: 'note-pane' },
+        el('div', { class: 'pane-label', text: '便签' }),
+        noteInput
+      ),
+      el('div', { class: 'pins-pane' },
+        el('div', { class: 'pane-label', text: '置顶速达' }),
+        pinsList
+      )
+    ));
+
+    const grid = el('div', { class: 'area-grid' });
+    for (const b of AREA_BUTTONS) {
+      grid.append(el('button', {
+        class: 'area-btn',
+        onclick: function () { app.go(b.view); }
+      },
+        el('span', { class: 'area-name', text: b.name }),
+        el('span', { class: 'area-dot' })
+      ));
+    }
+    view.append(grid);
+
+    return view;
+  };
+})();
