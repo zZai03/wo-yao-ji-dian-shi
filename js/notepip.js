@@ -4,6 +4,30 @@
 
   let state = null;
 
+  const STORE_KEY = 'rsdg_note_float';
+
+  function readSaved() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return {};
+      const obj = JSON.parse(raw);
+      return obj && typeof obj === 'object' ? obj : {};
+    } catch (_) { return {}; }
+  }
+
+  function writeRaw(obj) {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(obj)); } catch (_) { /* ignore */ }
+  }
+
+  function saveState() {
+    if (!state || !state.panel) return;
+    writeRaw({
+      fixed: !!state.fixed,
+      left: parseFloat(state.panel.style.left) || 0,
+      top: parseFloat(state.panel.style.top) || 0
+    });
+  }
+
   function isSupported() {
     return typeof document !== 'undefined';
   }
@@ -26,6 +50,19 @@
     hint.textContent = opts.hint || '拖动移动 · 实时同步';
 
     head.append(label, hint);
+
+    let fixBtn = null;
+    if (opts.onToggleFix) {
+      fixBtn = doc.createElement('button');
+      fixBtn.type = 'button';
+      fixBtn.className = 'note-float-fix';
+      fixBtn.title = '固定小窗位置';
+      fixBtn.setAttribute('aria-label', '固定小窗位置');
+      fixBtn.setAttribute('aria-pressed', 'false');
+      fixBtn.textContent = '固定';
+      fixBtn.addEventListener('click', opts.onToggleFix);
+      head.append(fixBtn);
+    }
 
     if (opts.onClose) {
       const close = doc.createElement('button');
@@ -59,7 +96,7 @@
     wrap.setAttribute('role', 'dialog');
     wrap.setAttribute('aria-label', '便签悬浮窗');
     wrap.append(head, root);
-    return { wrap: wrap, head: head, root: root };
+    return { wrap: wrap, head: head, root: root, hint: hint, fixBtn: fixBtn };
   }
 
   function placeInitial(panel) {
@@ -95,11 +132,12 @@
     panel.style.top = clamp(top, 8, vh - h - 8) + 'px';
   }
 
-  function enableDrag(panel, head) {
+  function enableDrag(panel, head, isLocked) {
     let drag = null;
 
     head.addEventListener('pointerdown', function (e) {
       if (e.target.closest('button')) return;
+      if (isLocked && isLocked()) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       drag = {
         id: e.pointerId,
@@ -127,6 +165,7 @@
       drag = null;
       panel.classList.remove('dragging');
       try { head.releasePointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+      saveState();
     }
 
     head.addEventListener('pointerup', stop);
@@ -138,6 +177,27 @@
     if (!root || root === document.activeElement || root.contains(document.activeElement)) return;
     const next = RS.richtext.render(html);
     if (root.innerHTML !== next) root.innerHTML = next;
+  }
+
+  function applyFixedUI() {
+    if (!state) return;
+    const panel = state.panel;
+    panel.classList.toggle('fixed', !!state.fixed);
+    state.hint.textContent = state.fixed ? '已固定 · 位置锁定' : '拖动移动 · 实时同步';
+    if (state.fixBtn) {
+      state.fixBtn.textContent = state.fixed ? '已固定' : '固定';
+      state.fixBtn.classList.toggle('active', !!state.fixed);
+      state.fixBtn.setAttribute('aria-pressed', state.fixed ? 'true' : 'false');
+      state.fixBtn.title = state.fixed ? '取消固定，恢复拖动' : '固定小窗位置';
+    }
+  }
+
+  function setFixed(flag) {
+    if (!state || !state.panel) return false;
+    state.fixed = !!flag;
+    applyFixedUI();
+    saveState();
+    return state.fixed;
   }
 
   function open(app) {
@@ -153,23 +213,58 @@
       RS.model.setNote(app.db, html);
       app.save();
       syncMain(html);
-    }, { onClose: close });
+    }, {
+      onClose: close,
+      onToggleFix: function () { setFixed(!(state && state.fixed)); }
+    });
 
     document.body.append(parts.wrap);
     placeInitial(parts.wrap);
-    enableDrag(parts.wrap, parts.head);
-    state = { app: app, panel: parts.wrap, root: parts.root };
+    enableDrag(parts.wrap, parts.head, function () { return !!(state && state.fixed); });
+    state = {
+      app: app, panel: parts.wrap, root: parts.root,
+      hint: parts.hint, fixBtn: parts.fixBtn, fixed: false
+    };
+
+    const saved = readSaved();
+    if (saved.fixed) state.fixed = true;
+    applyFixedUI();
+    if (isFinite(saved.left) && isFinite(saved.top) && (saved.left || saved.top)) {
+      state.panel.style.left = saved.left + 'px';
+      state.panel.style.top = saved.top + 'px';
+      keepInView(state.panel);
+    }
     return parts.wrap;
   }
 
   function close() {
     if (!state) return;
+    const saved = readSaved();
+    if (saved.fixed) {
+      saved.fixed = false;
+      writeRaw(saved);
+    }
     if (state.panel) state.panel.remove();
     state = null;
   }
 
   function isOpen() {
     return !!(state && state.panel && state.panel.isConnected);
+  }
+
+  function isFixed() {
+    return isOpen() && !!state.fixed;
+  }
+
+  function restore(app) {
+    const saved = readSaved();
+    if (!saved.fixed) return false;
+    if (state) {
+      if (state.panel) state.panel.remove();
+      state = null;
+    }
+    open(app);
+    return isFixed();
   }
 
   function push(html) {
@@ -182,6 +277,9 @@
   window.addEventListener('resize', function () {
     if (isOpen()) keepInView(state.panel);
   });
+  window.addEventListener('pagehide', function () {
+    if (isOpen()) saveState();
+  });
 
   RS.notePip = {
     isSupported: isSupported,
@@ -189,6 +287,10 @@
     open: open,
     close: close,
     isOpen: isOpen,
-    push: push
+    isFixed: isFixed,
+    setFixed: setFixed,
+    restore: restore,
+    push: push,
+    STORE_KEY: STORE_KEY
   };
 })();

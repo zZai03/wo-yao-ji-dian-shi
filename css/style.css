@@ -135,6 +135,16 @@ input, textarea { color: var(--ink); }
   flex-shrink: 0;
 }
 .note-float-close:hover { background: var(--line); color: var(--ink); }
+.note-float-fix {
+  height: 24px; padding: 0 9px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--card); color: var(--ink-2); font-size: 10.5px; letter-spacing: 1px;
+  cursor: pointer; flex-shrink: 0;
+}
+.note-float-fix:hover { background: var(--accent-soft); }
+.note-float-fix.active { color: var(--accent-ink); border-color: #bfe3de; background: var(--accent-soft); font-weight: 600; }
+.note-float.fixed { box-shadow: 0 0 0 1px #bfe3de, 0 18px 48px rgba(28, 52, 46, 0.18); }
+.note-float.fixed .note-float-head { cursor: default; }
+.note-float.fixed .note-float-hint { color: var(--accent-ink); }
 .note-float-content {
   flex: 1; min-height: 0; overflow-y: auto; outline: none;
   padding: 12px 14px; font-size: 14.5px; line-height: 1.75;

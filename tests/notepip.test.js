@@ -96,3 +96,70 @@ test('便签悬浮窗：不依赖 Document PiP 或弹窗，拖动标题栏可移
   assert.ok(btn.title.indexOf('置顶') >= 0, '按钮说明置顶小窗');
   view.remove();
 });
+
+test('便签悬浮窗：固定后锁定位置并可随页面恢复，关闭后解除固定', function () {
+  RS.notePip.close();
+  try { localStorage.removeItem(RS.notePip.STORE_KEY); } catch (_) { /* ignore */ }
+  const db = RS.storage.makeDefaultDb();
+  db.note = '固定便签内容';
+  const app = fakeApp25(db);
+
+  const panel = RS.notePip.open(app);
+  const fixBtn = panel.querySelector('.note-float-fix');
+  assert.ok(fixBtn, '小窗提供固定按钮');
+  assert.equal(fixBtn.textContent, '固定');
+  panel.style.left = '20px';
+  panel.style.top = '30px';
+  fixBtn.click();
+
+  assert.ok(RS.notePip.isFixed(), '点击后进入固定状态');
+  assert.ok(panel.classList.contains('fixed'), '固定状态有视觉样式');
+  assert.ok(fixBtn.classList.contains('active'), '固定按钮呈激活态');
+  assert.equal(fixBtn.getAttribute('aria-pressed'), 'true');
+  assert.equal(fixBtn.textContent, '已固定');
+  assert.ok(panel.querySelector('.note-float-hint').textContent.indexOf('已固定') >= 0, '提示文案显示已固定');
+  const saved = JSON.parse(localStorage.getItem(RS.notePip.STORE_KEY));
+  assert.equal(saved.fixed, true, '固定状态写入本地存储');
+  assert.equal(saved.left, 20, '固定位置写入本地存储');
+  assert.equal(saved.top, 30);
+
+  const head = panel.querySelector('.note-float-head');
+  const base = { bubbles: true, pointerType: 'mouse', button: 0, pointerId: 91, clientX: 100, clientY: 60 };
+  head.dispatchEvent(new PointerEvent('pointerdown', base));
+  head.dispatchEvent(new PointerEvent('pointermove', Object.assign({}, base, { clientX: 150, clientY: 120 })));
+  head.dispatchEvent(new PointerEvent('pointerup', Object.assign({}, base, { clientX: 150, clientY: 120 })));
+  assert.equal(parseFloat(panel.style.left), 20, '固定后拖动不再移动');
+  assert.equal(parseFloat(panel.style.top), 30);
+
+  const restored = RS.notePip.restore(app);
+  assert.ok(restored, '刷新后按固定状态自动打开');
+  const panel2 = document.querySelector('.note-float');
+  assert.ok(panel2 && panel2 !== panel, '重新创建固定小窗');
+  assert.ok(RS.notePip.isFixed(), '恢复后仍为固定状态');
+  assert.equal(panel2.style.left, '20px', '恢复固定位置');
+  assert.equal(panel2.style.top, '30px');
+  assert.equal(panel2.querySelector('.note-float-content').innerHTML, '固定便签内容', '恢复后内容仍与数据同步');
+
+  const fix2 = panel2.querySelector('.note-float-fix');
+  fix2.click();
+  assert.notOk(RS.notePip.isFixed(), '再次点击解除固定');
+  assert.notOk(panel2.classList.contains('fixed'));
+  assert.equal(fix2.textContent, '固定');
+  panel2.style.left = '20px';
+  head.dispatchEvent(new PointerEvent('pointermove', Object.assign({}, base, { clientX: 125, clientY: 60 })));
+  assert.equal(parseFloat(panel2.style.left), 20, '解除固定后需重新按下才能拖动');
+  const head2 = panel2.querySelector('.note-float-head');
+  head2.dispatchEvent(new PointerEvent('pointerdown', Object.assign({}, base, { pointerId: 92 })));
+  head2.dispatchEvent(new PointerEvent('pointermove', Object.assign({}, base, { pointerId: 92, clientX: 105, clientY: 60 })));
+  head2.dispatchEvent(new PointerEvent('pointerup', Object.assign({}, base, { pointerId: 92, clientX: 105, clientY: 60 })));
+  assert.equal(parseFloat(panel2.style.left), 25, '解除固定后拖动恢复生效');
+
+  fix2.click();
+  assert.ok(RS.notePip.isFixed());
+  panel2.querySelector('.note-float-close').click();
+  assert.notOk(RS.notePip.isOpen(), '关闭小窗');
+  const savedAfter = JSON.parse(localStorage.getItem(RS.notePip.STORE_KEY));
+  assert.equal(savedAfter.fixed, false, '关闭后解除固定，避免下次启动自动弹出');
+  assert.equal(RS.notePip.restore(app), false, '未固定时不会自动恢复');
+  try { localStorage.removeItem(RS.notePip.STORE_KEY); } catch (_) { /* ignore */ }
+});
