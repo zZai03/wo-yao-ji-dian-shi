@@ -57,7 +57,7 @@
 
   RS.views.study = function (app) {
     const db = app.db;
-    const view = el('section', { class: 'view' });
+    const view = el('section', { class: 'view list-view' });
     view.append(ui.viewHeader('省记本', { onBack: function () { app.home(); } }));
 
     const seg = el('div', { class: 'segmented' });

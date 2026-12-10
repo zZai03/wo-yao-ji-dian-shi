@@ -49,10 +49,16 @@ input, textarea { color: var(--ink); }
     border: 1px solid #dde8e4;
   }
 }
-#app { flex: 1; overflow-y: auto; overflow-x: hidden; position: relative; scrollbar-width: thin; }
+#app { flex: 1; min-height: 0; overflow: hidden; position: relative; }
 
 /* ---------- 基础视图 ---------- */
-.view { padding: 16px 16px calc(26px + env(safe-area-inset-bottom, 0px)); min-height: 100%; display: flex; flex-direction: column; }
+.view {
+  padding: 16px 16px calc(26px + env(safe-area-inset-bottom, 0px));
+  height: 100%; min-height: 0; display: flex; flex-direction: column;
+  overflow-y: auto; scrollbar-width: thin;
+}
+.view.list-view { overflow: hidden; }
+.view.list-view .doc-list { flex: 1; min-height: 0; overflow-y: auto; padding-right: 2px; scrollbar-width: thin; }
 .view-header { display: flex; align-items: center; gap: 6px; padding: 4px 0 12px; flex-shrink: 0; }
 .view-title { flex: 1; font-size: 19px; font-weight: 700; letter-spacing: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .view-header > .title-input { flex: 1; }
@@ -191,7 +197,7 @@ input, textarea { color: var(--ink); }
 .meta-line { font-size: 11px; color: var(--muted); margin: 2px 2px 12px; letter-spacing: .5px; }
 
 /* ---------- 表格编辑器 ---------- */
-.sheet-wrap { overflow: auto; background: var(--card); border-radius: 14px; box-shadow: var(--shadow); flex: 1; min-height: 240px; }
+.sheet-wrap { overflow: auto; background: var(--card); border-radius: 14px; box-shadow: var(--shadow); flex: 1; min-height: 0; }
 .sheet { border-collapse: collapse; min-width: 100%; }
 .sheet td {
   border: 1px solid var(--line); min-width: 92px; max-width: 280px;
@@ -214,9 +220,8 @@ input, textarea { color: var(--ink); }
 /* ---------- 流程图编辑器 ---------- */
 .flow-wrap {
   position: relative; background: var(--card); border-radius: 16px; box-shadow: var(--shadow);
-  height: calc(100dvh - 300px); min-height: 360px; overflow: auto; overscroll-behavior: contain;
+  flex: 1; min-height: 280px; overflow: auto; overscroll-behavior: contain;
 }
-@media (min-width: 520px) { .flow-wrap { height: min(560px, calc(100dvh - 330px)); } }
 .flow-canvas {
   position: relative; width: 1600px; height: 1100px;
   background-image: radial-gradient(#dbe6e2 1px, transparent 1px);

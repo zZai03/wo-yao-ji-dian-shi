@@ -73,18 +73,21 @@
       rerender: function () { app.renderView(true); },
       renderView: function (keepScroll) {
         const root = document.getElementById('app');
-        const st = keepScroll ? root.scrollTop : 0;
+        const oldScroller = keepScroll ? (root.querySelector('.doc-list') || root.querySelector('.view')) : null;
+        const st = oldScroller ? oldScroller.scrollTop : 0;
         const cur = app.stack[app.stack.length - 1];
         const fn = ROUTES[cur.view];
         root.innerHTML = '';
         if (!fn) {
           app.stack = [{ view: 'home', params: {} }];
           root.append(ROUTES.home(app));
-          root.scrollTop = 0;
           return;
         }
         root.append(fn(app, cur.params));
-        root.scrollTop = st;
+        if (keepScroll) {
+          const newScroller = root.querySelector('.doc-list') || root.querySelector('.view');
+          if (newScroller) newScroller.scrollTop = st;
+        }
       }
     };
 

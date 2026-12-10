@@ -80,7 +80,7 @@
 
   function collectionView(app, node, isRoot) {
     const db = app.db;
-    const view = el('section', { class: 'view' });
+    const view = el('section', { class: 'view list-view' });
 
     const actions = [];
     if (!isRoot) {

@@ -10,6 +10,24 @@ function fakeApp15(db) {
   };
 }
 
+test('列表页：四大功能区列表使用固定高度、内部滚动结构', function () {
+  const db = RS.storage.makeDefaultDb();
+  RS.model.createTable(db);
+  RS.model.createLesson(db);
+  RS.model.createFeeling(db);
+  const app = fakeApp15(db);
+  const views = {
+    plans: RS.views.plans(app),
+    study: RS.views.study(app),
+    feelings: RS.views.feelings(app),
+    favorites: RS.views.favorites(app)
+  };
+  Object.keys(views).forEach(function (k) {
+    assert.ok(views[k].classList.contains('list-view'), k + ' 列表页应为固定高度视图');
+    assert.ok(views[k].querySelector('.doc-list'), k + ' 应包含可滚动列表容器');
+  });
+});
+
 test('主页置顶区：命名「置顶」、无角标删除、右键菜单取消置顶', function () {
   const db = RS.storage.makeDefaultDb();
   const f = RS.model.createFeeling(db);

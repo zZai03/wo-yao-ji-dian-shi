@@ -47,7 +47,7 @@
 
   RS.views.feelings = function (app) {
     const db = app.db;
-    const view = el('section', { class: 'view' });
+    const view = el('section', { class: 'view list-view' });
     view.append(ui.viewHeader('闻道录', { onBack: function () { app.home(); } }));
 
     const list = el('div', { class: 'doc-list' });
