@@ -12,12 +12,13 @@
     const open = function () {
       app.go(kind === 'table' ? 'plans-table' : 'plans-flow', { id: doc.id });
     };
-    return el('div', { class: 'doc-row', onclick: open },
+    return el('div', { class: 'doc-row' + (doc.areaPinned ? ' pinned' : ''), onclick: open },
       el('div', { class: 'doc-main' },
         el('div', { class: 'doc-name', text: doc.name }),
         el('div', { class: 'doc-meta', text: '更新于 ' + RS.util.fmtTime(doc.updatedAt) })
       ),
       el('div', { class: 'doc-actions' },
+        comp.areaPinToggle(app, doc),
         comp.pinToggle(app, 'plans', kind, doc.id),
         el('button', {
           class: 'icon-btn', html: ui.ICONS.more, title: '更多操作',
@@ -73,7 +74,7 @@
         text: activeTab === 'table' ? '还没有表格\n点击下方按钮，创建第一张计划表' : '还没有流程图\n点击下方按钮，创建第一张流程图'
       }));
     } else {
-      const sorted = docs.slice().sort(function (a, b) { return b.updatedAt - a.updatedAt; });
+      const sorted = model.areaSorted(docs.slice().sort(function (a, b) { return b.updatedAt - a.updatedAt; }));
       for (const d of sorted) list.append(docRow(app, d, activeTab));
     }
     view.append(list);

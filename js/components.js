@@ -23,6 +23,24 @@
     return btn;
   }
 
+  function areaPinToggle(app, doc) {
+    const btn = el('button', { class: 'icon-btn area-pin-btn' });
+    function paint() {
+      const on = !!doc.areaPinned;
+      btn.classList.toggle('active', on);
+      btn.innerHTML = on ? ui.ICONS.pinFill : ui.ICONS.pin;
+      btn.title = on ? '取消区内置顶' : '区内置顶';
+    }
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      model.setAreaPin(doc, !doc.areaPinned);
+      app.save();
+      app.rerender();
+    });
+    paint();
+    return btn;
+  }
+
   const URL_RE = /https?:\/\/[^\s<>"'，。；！？、（）【】「」《》\u4e00-\u9fff]+/i;
   const BARE_RE = /[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:[\/?#][^\s<>"'，。；！？、（）【】「」《》\u4e00-\u9fff]*)?/i;
 
@@ -181,6 +199,7 @@
 
   RS.components = {
     pinToggle: pinToggle,
+    areaPinToggle: areaPinToggle,
     attachmentsEditor: attachmentsEditor,
     normUrl: normUrl
   };

@@ -183,6 +183,21 @@
     touch(doc);
   }
 
+  // ---------- 区内置顶（小置顶） ----------
+  function setAreaPin(doc, on) {
+    if (!doc) return false;
+    doc.areaPinned = !!on;
+    touch(doc);
+    return true;
+  }
+
+  // 稳定排序：区内置顶的文档排在最前，其余保持原相对顺序
+  function areaSorted(list) {
+    return list.slice().sort(function (a, b) {
+      return (b.areaPinned ? 1 : 0) - (a.areaPinned ? 1 : 0);
+    });
+  }
+
   // ---------- 收藏夹 ----------
   function getFavNode(db, id) {
     return db.favorites.nodes[id] || null;
@@ -440,6 +455,7 @@
     addNode: addNode, findNode: findNode, moveNode: moveNode, setNodeText: setNodeText, deleteNode: deleteNode,
     addEdge: addEdge, setEdgeLabel: setEdgeLabel, deleteEdge: deleteEdge,
     renameDoc: renameDoc,
+    setAreaPin: setAreaPin, areaSorted: areaSorted,
     getFavNode: getFavNode, favChildren: favChildren, createCollection: createCollection, createItem: createItem,
     renameFavNode: renameFavNode, favPath: favPath, deleteFavNode: deleteFavNode,
     addAttachment: addAttachment, removeAttachment: removeAttachment, renameAttachment: renameAttachment,

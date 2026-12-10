@@ -28,6 +28,53 @@ test('列表页：四大功能区列表使用固定高度、内部滚动结构',
   });
 });
 
+test('区内置顶：四大功能区列表行均提供小置顶按钮（与总置顶星标并存）', function () {
+  const db = RS.storage.makeDefaultDb();
+  RS.model.createTable(db);
+  RS.model.createLesson(db);
+  RS.model.createFeeling(db);
+  RS.model.createCollection(db, 'root');
+  RS.model.createItem(db, 'root');
+  const app = fakeApp15(db);
+  const views = [RS.views.plans(app), RS.views.study(app), RS.views.feelings(app), RS.views.favorites(app)];
+  views.forEach(function (v, i) {
+    const row = v.querySelector('.doc-row');
+    assert.ok(row, '列表应有文档行 #' + i);
+    assert.ok(row.querySelector('.area-pin-btn'), '文档行应含区内置顶按钮 #' + i);
+    assert.ok(row.querySelector('.pin-btn'), '总置顶星标仍然保留 #' + i);
+  });
+});
+
+test('区内置顶：点击小置顶后该项排到最前并高亮，再点取消恢复', function () {
+  const db = RS.storage.makeDefaultDb();
+  const a = RS.model.createFeeling(db);
+  const b = RS.model.createFeeling(db);
+  a.name = '甲'; b.name = '乙';
+  a.updatedAt = 1000; b.updatedAt = 2000;
+  const app = fakeApp15(db);
+
+  let view = RS.views.feelings(app);
+  let rows = view.querySelectorAll('.doc-row');
+  assert.equal(rows[0].querySelector('.doc-name').textContent, '乙', '默认按更新时间倒序');
+
+  const aRow = Array.from(rows).find(function (r) { return r.querySelector('.doc-name').textContent === '甲'; });
+  aRow.querySelector('.area-pin-btn').click();
+  assert.ok(a.areaPinned, '点击后开启区内置顶');
+
+  view = RS.views.feelings(app);
+  rows = view.querySelectorAll('.doc-row');
+  assert.equal(rows[0].querySelector('.doc-name').textContent, '甲', '置顶项排到最前');
+  assert.ok(rows[0].classList.contains('pinned'), '置顶行带高亮样式');
+  assert.ok(rows[0].querySelector('.area-pin-btn').classList.contains('active'), '按钮呈激活态');
+
+  b.updatedAt = Date.now() + 60000;
+  rows[0].querySelector('.area-pin-btn').click();
+  assert.notOk(a.areaPinned);
+  view = RS.views.feelings(app);
+  assert.equal(view.querySelector('.doc-row .doc-name').textContent, '乙', '取消后恢复更新时间排序');
+  assert.notOk(view.querySelector('.doc-row').classList.contains('pinned'));
+});
+
 test('主页置顶区：命名「置顶」、无角标删除、右键菜单取消置顶', function () {
   const db = RS.storage.makeDefaultDb();
   const f = RS.model.createFeeling(db);

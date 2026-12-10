@@ -14,7 +14,7 @@
     const open = function () {
       app.go(isLesson ? 'study-lesson' : 'study-qa', { id: doc.id });
     };
-    return el('div', { class: 'doc-row', onclick: open },
+    return el('div', { class: 'doc-row' + (doc.areaPinned ? ' pinned' : ''), onclick: open },
       el('div', { class: 'type-icon' + (isLesson ? '' : ' book'), text: isLesson ? '堑' : '问' }),
       el('div', { class: 'doc-main' },
         el('div', { class: 'doc-name', text: doc.name }),
@@ -24,6 +24,7 @@
         })
       ),
       el('div', { class: 'doc-actions' },
+        comp.areaPinToggle(app, doc),
         comp.pinToggle(app, 'study', kind, doc.id),
         el('button', {
           class: 'icon-btn', html: ui.ICONS.more, title: '更多操作',
@@ -81,7 +82,7 @@
           : '还没有路漫漫\n点击下方按钮，记录第一条疑问'
       }));
     } else {
-      const sorted = docs.slice().sort(function (a, b) { return b.updatedAt - a.updatedAt; });
+      const sorted = model.areaSorted(docs.slice().sort(function (a, b) { return b.updatedAt - a.updatedAt; }));
       for (const d of sorted) list.append(docRow(app, d, activeTab));
     }
     view.append(list);

@@ -47,6 +47,7 @@
     const doc = {
       id: str(n.id) || util.uid(),
       name: str(n.name) || '未命名',
+      areaPinned: n.areaPinned === true,
       attachments: normalizeAttachments(n.attachments),
       createdAt: num(n.createdAt) || Date.now(),
       updatedAt: num(n.updatedAt) || Date.now()
@@ -72,6 +73,7 @@
     return {
       id: str(t.id) || util.uid(),
       name: str(t.name) || '未命名表格',
+      areaPinned: t.areaPinned === true,
       cells: cells,
       createdAt: num(t.createdAt) || Date.now(),
       updatedAt: num(t.updatedAt) || Date.now()
@@ -111,6 +113,7 @@
     return {
       id: str(f.id) || util.uid(),
       name: str(f.name) || '未命名流程图',
+      areaPinned: f.areaPinned === true,
       nodes: nodes,
       edges: edges,
       createdAt: num(f.createdAt) || Date.now(),
@@ -131,6 +134,7 @@
         if (n.type === 'collection') {
           nodes[id] = {
             id: id, type: 'collection', name: str(n.name) || '收藏夹',
+            areaPinned: n.areaPinned === true,
             parentId: n.parentId == null ? null : str(n.parentId),
             children: Array.isArray(n.children) ? n.children.filter(function (c) { return typeof c === 'string'; }) : [],
             createdAt: num(n.createdAt), updatedAt: num(n.updatedAt)
@@ -138,6 +142,7 @@
         } else {
           nodes[id] = {
             id: id, type: 'item', name: str(n.name) || '未命名收藏',
+            areaPinned: n.areaPinned === true,
             parentId: n.parentId == null ? null : str(n.parentId),
             topic: str(n.topic),
             attachments: normalizeAttachments(n.attachments),
@@ -150,6 +155,7 @@
     const root = nodes.root;
     root.type = 'collection';
     root.parentId = null;
+    root.areaPinned = false;
     if (!Array.isArray(root.children)) root.children = [];
 
     for (const id of Object.keys(nodes)) {
