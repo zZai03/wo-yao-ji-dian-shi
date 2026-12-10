@@ -199,3 +199,41 @@ test('富文本加粗按钮：激活态与普通态有可见的颜色差异', as
   assert.equal(activeColor, 'rgb(255, 255, 255)', '激活态文字为白色');
   sandbox.host.remove();
 });
+
+test('富文本颜色盘：7 列圆形色块网格，按钮内含当前色圆点', async function () {
+  const db = RS.storage.makeDefaultDb();
+  const sandbox = await styledSandbox(db, function () {
+    const wrap = document.createElement('div');
+    wrap.className = 'rt-color-wrap';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'rt-btn rt-color-btn';
+    const dot = document.createElement('span');
+    dot.className = 'rt-color-dot';
+    btn.append(dot);
+    const palette = document.createElement('div');
+    palette.className = 'rt-palette';
+    for (let i = 0; i < 28; i++) {
+      const s = document.createElement('button');
+      s.className = 'rt-swatch' + (i === 0 ? ' active' : '');
+      palette.append(s);
+    }
+    wrap.append(btn, palette);
+    return wrap;
+  });
+  const dot = sandbox.view.querySelector('.rt-color-dot');
+  const dotStyle = getComputedStyle(dot);
+  assert.equal(dotStyle.borderRadius, '50%', '按钮圆点为圆形');
+  assert.equal(dotStyle.width, '14px');
+
+  const palette = sandbox.view.querySelector('.rt-palette');
+  const palStyle = getComputedStyle(palette);
+  assert.equal(palStyle.display, 'grid', '色盘使用网格布局');
+  assert.equal(palStyle.gridTemplateColumns.split(' ').length, 7, '色盘为 7 列：' + palStyle.gridTemplateColumns);
+  assert.equal(palStyle.position, 'absolute', '色盘悬浮于工具条之上');
+
+  const swatch = sandbox.view.querySelector('.rt-swatch');
+  assert.equal(getComputedStyle(swatch).borderRadius, '50%', '色块为圆形');
+  assert.equal(getComputedStyle(swatch).width, '18px');
+  sandbox.host.remove();
+});

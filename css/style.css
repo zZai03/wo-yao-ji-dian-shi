@@ -347,10 +347,24 @@ input, textarea { color: var(--ink); }
   background: var(--accent); border-color: var(--accent); color: #fff;
   box-shadow: 0 2px 7px rgba(47, 163, 155, 0.28);
 }
-.rt-color {
-  width: 32px; height: 28px; padding: 2px 3px; border: 1px solid var(--line);
-  border-radius: 8px; background: var(--card); cursor: pointer; flex-shrink: 0;
+.rt-color-wrap { position: relative; display: inline-flex; flex-shrink: 0; }
+.rt-color-btn { width: 32px; }
+.rt-color-dot {
+  width: 14px; height: 14px; border-radius: 50%;
+  border: 1px solid rgba(38, 51, 47, 0.28); pointer-events: none;
 }
+.rt-palette {
+  position: absolute; top: calc(100% + 7px); right: 0; z-index: 40;
+  display: grid; grid-template-columns: repeat(7, 18px); gap: 7px;
+  background: var(--paper); border: 1px solid var(--line); border-radius: 14px;
+  padding: 10px; box-shadow: 0 14px 34px rgba(28, 52, 46, 0.22);
+}
+.rt-swatch {
+  width: 18px; height: 18px; border-radius: 50%; padding: 0; cursor: pointer;
+  border: 1px solid rgba(38, 51, 47, 0.18); transition: transform .1s;
+}
+.rt-swatch:hover { transform: scale(1.18); }
+.rt-swatch.active { box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px var(--accent); }
 .rt-content {
   border: 1px solid var(--line); background: var(--card); border-radius: 12px;
   padding: 11px 12px; font-size: 14.5px; line-height: 1.75; min-height: 130px;

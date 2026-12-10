@@ -81,11 +81,14 @@ test('富文本编辑器：样式工具条对选中文字生效并写回净化 H
   selects[1].dispatchEvent(new Event('change', { bubbles: true }));
   assert.ok(/font-size:\s*20px/.test(got), '字号写入存储：' + got);
 
-  const color = box.querySelector('.rt-color');
-  color.focus();
-  color.value = '#d66a5f';
-  color.dispatchEvent(new Event('change', { bubbles: true }));
+  const colorBtn = box.querySelector('.rt-color-btn');
+  colorBtn.click();
+  const swatch = box.querySelector('.rt-palette .rt-swatch[data-color="#d66a5f"]');
+  assert.ok(swatch, '色盘提供珊瑚色块');
+  swatch.click();
   assert.ok(/color:/.test(got), '颜色写入存储：' + got);
+  assert.equal(box.querySelector('.rt-palette'), null, '选色后色盘自动收起');
+  assert.equal(colorBtn.dataset.color, '#d66a5f', '颜色按钮记住当前颜色');
   assert.ok(/<script|onclick/.test(got) === false, '存储内容无危险代码');
 
   box.remove();
@@ -115,6 +118,36 @@ test('富文本：字体列表提供行楷，写入与净化往返均保留', fu
   assert.ok(back.indexOf('STXingkai') >= 0, '行楷在白名单内，存取往返保留：' + back);
   box.remove();
   sel.removeAllRanges();
+});
+
+test('富文本编辑器：颜色改为 7×4 色盘，点选色块应用并记住当前色', function () {
+  const box = RT.editor({ value: '色盘' });
+  document.body.append(box);
+  assert.equal(box.querySelector('input[type="color"]'), null, '不再使用系统取色器');
+
+  const btn = box.querySelector('.rt-color-btn');
+  assert.ok(btn, '工具条提供颜色按钮');
+  assert.equal(btn.getAttribute('aria-expanded'), 'false');
+  btn.click();
+  let palette = box.querySelector('.rt-palette');
+  assert.ok(palette, '点击展开颜色盘');
+  assert.equal(btn.getAttribute('aria-expanded'), 'true');
+  assert.equal(palette.querySelectorAll('.rt-swatch').length, 28, '色盘为 7×4 共 28 色');
+  assert.equal(palette.querySelector('.rt-swatch.active').dataset.color, '#26332f', '默认色带激活标记');
+
+  btn.click();
+  assert.equal(box.querySelector('.rt-palette'), null, '再次点击收起色盘');
+  assert.equal(btn.getAttribute('aria-expanded'), 'false');
+
+  btn.click();
+  palette = box.querySelector('.rt-palette');
+  palette.querySelector('.rt-swatch[data-color="#c9a227"]').click();
+  assert.equal(btn.dataset.color, '#c9a227', '点选后按钮记住金色');
+  assert.equal(box.querySelector('.rt-palette'), null, '点选后收起');
+  btn.click();
+  assert.equal(box.querySelector('.rt-swatch.active').dataset.color, '#c9a227', '重新打开时激活标记跟随当前色');
+  btn.click();
+  box.remove();
 });
 
 test('富文本编辑器：加粗按钮随光标所在文字切换普通/加粗视觉状态', function () {
@@ -189,10 +222,9 @@ test('富文本编辑器：未选中文字时设置字体/字号/颜色，随后
   assert.ok(/font-size:\s*20px/.test(root.innerHTML), '输入文字带字号：' + root.innerHTML);
 
   caretAtEnd();
-  const color = box.querySelector('.rt-color');
-  color.focus();
-  color.value = '#d66a5f';
-  color.dispatchEvent(new Event('change', { bubbles: true }));
+  const colorBtn2 = box.querySelector('.rt-color-btn');
+  colorBtn2.click();
+  box.querySelector('.rt-palette .rt-swatch[data-color="#d66a5f"]').click();
   document.execCommand('insertText', false, '丙');
   assert.ok(/color:/.test(root.innerHTML), '输入文字带颜色：' + root.innerHTML);
 

@@ -118,6 +118,12 @@
     ['KaiTi', '楷体'], ['STXingkai', '行楷'], ['FangSong', '仿宋'], ['PingFang SC', '苹方']
   ];
   const SIZE_OPTIONS = [['14px', '默认'], ['12px', '12'], ['13px', '13'], ['15px', '15'], ['16px', '16'], ['18px', '18'], ['20px', '20'], ['24px', '24'], ['28px', '28']];
+  const PALETTE = [
+    ['#26332f', '墨黑'], ['#6b7673', '中灰'], ['#9aa5a1', '浅灰'], ['#b3402f', '朱红'], ['#d66a5f', '珊瑚'], ['#e08e45', '橙'], ['#c9a227', '金'],
+    ['#7f8f5a', '橄榄'], ['#4f7f5f', '草绿'], ['#2f6f6a', '墨绿'], ['#4f8586', '青'], ['#4f7fb0', '蓝'], ['#5b6fb0', '靛'], ['#8a6fb0', '紫'],
+    ['#b06f9a', '玫紫'], ['#b0765f', '棕'], ['#a08155', '卡其'], ['#b08e4f', '赭黄'], ['#5b7c99', '灰蓝'], ['#8a7aa5', '灰紫'], ['#6f9a8f', '灰绿'],
+    ['#f2d7ca', '浅粉'], ['#f6e7c8', '浅黄'], ['#e6f0d8', '浅绿'], ['#d8e8f2', '浅蓝'], ['#e6def0', '浅紫'], ['#f0dede', '浅红'], ['#dff0ee', '浅青']
+  ];
 
   function exec(cmd, value) {
     try {
@@ -255,12 +261,62 @@
       onclick: function () { apply('bold'); }
     });
 
-    const color = el('input', {
-      class: 'rt-color', type: 'color', value: '#26332f', title: '文字颜色', 'aria-label': '文字颜色'
-    });
-    color.addEventListener('focus', saveSel);
-    color.addEventListener('mousedown', saveSel);
-    color.addEventListener('change', function () { apply('foreColor', color.value); });
+    let lastColor = '#26332f';
+    const colorWrap = el('div', { class: 'rt-color-wrap' });
+    const colorDot = el('span', { class: 'rt-color-dot' });
+    colorDot.style.background = lastColor;
+    const colorBtn = el('button', {
+      class: 'rt-btn rt-color-btn', type: 'button', title: '文字颜色', 'aria-label': '文字颜色',
+      'aria-expanded': 'false', 'data-color': lastColor,
+      onmousedown: function (e) { saveSel(); e.preventDefault(); },
+      onclick: function () { togglePalette(); }
+    }, colorDot);
+    colorWrap.append(colorBtn);
+    let palette = null;
+
+    function closePalette() {
+      if (!palette) return;
+      palette.remove();
+      palette = null;
+      colorBtn.setAttribute('aria-expanded', 'false');
+      document.removeEventListener('pointerdown', onDocDown, true);
+    }
+
+    function onDocDown(e) {
+      if (!colorBtn.isConnected) {
+        closePalette();
+        return;
+      }
+      if (palette && !palette.contains(e.target) && !colorBtn.contains(e.target)) closePalette();
+    }
+
+    function togglePalette() {
+      if (palette) {
+        closePalette();
+        return;
+      }
+      palette = el('div', { class: 'rt-palette', role: 'listbox', 'aria-label': '颜色盘' });
+      for (const entry of PALETTE) {
+        const swatch = el('button', {
+          class: 'rt-swatch' + (entry[0] === lastColor ? ' active' : ''),
+          type: 'button', title: entry[1], 'aria-label': entry[1], 'data-color': entry[0],
+          style: { background: entry[0] },
+          onmousedown: function (e) { e.preventDefault(); },
+          onclick: function (e) {
+            e.stopPropagation();
+            lastColor = entry[0];
+            colorDot.style.background = lastColor;
+            colorBtn.dataset.color = lastColor;
+            closePalette();
+            apply('foreColor', lastColor);
+          }
+        });
+        palette.append(swatch);
+      }
+      colorWrap.append(palette);
+      colorBtn.setAttribute('aria-expanded', 'true');
+      setTimeout(function () { document.addEventListener('pointerdown', onDocDown, true); }, 0);
+    }
 
     const ed = getEditor();
     if (ed) {
@@ -278,7 +334,7 @@
     document.addEventListener('selectionchange', onSelectionChange);
     updateBoldState();
 
-    return el('div', { class: 'rt-toolbar' + (opts.inline ? ' rt-toolbar-inline' : '') }, fontSel, sizeSel, bold, color);
+    return el('div', { class: 'rt-toolbar' + (opts.inline ? ' rt-toolbar-inline' : '') }, fontSel, sizeSel, bold, colorWrap);
   }
 
   function editor(opts) {
