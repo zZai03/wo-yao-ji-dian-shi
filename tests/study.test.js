@@ -1,33 +1,33 @@
-// 阶段6：学与思（感悟教训 + 问答）测试
+// 阶段6：省记本（吃一堑 + 路漫漫）测试
 const M6 = RS.model;
 const S6 = RS.storage;
 
 function freshDb6() { return S6.makeDefaultDb(); }
 
-test('学与思：新建感悟教训默认字段与命名递增', function () {
+test('省记本：新建吃一堑默认字段与命名递增', function () {
   const db = freshDb6();
   const a = M6.createLesson(db);
   const b = M6.createLesson(db);
-  assert.equal(a.name, '感悟教训 1');
-  assert.equal(b.name, '感悟教训 2');
+  assert.equal(a.name, '吃一堑 1');
+  assert.equal(b.name, '吃一堑 2');
   assert.equal(a.topic, '');
   assert.deep(a.attachments, []);
   assert.ok(a.createdAt > 0 && a.updatedAt > 0);
   assert.equal(db.study.lessons.length, 2);
 });
 
-test('学与思：新建问答默认字段与命名递增', function () {
+test('省记本：新建路漫漫默认字段与命名递增', function () {
   const db = freshDb6();
   const a = M6.createQa(db);
   const b = M6.createQa(db);
-  assert.equal(a.name, '问答 1');
-  assert.equal(b.name, '问答 2');
+  assert.equal(a.name, '路漫漫 1');
+  assert.equal(b.name, '路漫漫 2');
   assert.equal(a.question, '');
   assert.equal(a.answer, '');
   assert.ok(Array.isArray(a.attachments));
 });
 
-test('学与思：查找与重命名', function () {
+test('省记本：查找与重命名', function () {
   const db = freshDb6();
   const a = M6.createLesson(db);
   M6.createQa(db);
@@ -38,7 +38,7 @@ test('学与思：查找与重命名', function () {
   assert.equal(M6.findLesson(db, a.id).name, '复盘：时间管理');
 });
 
-test('学与思：删除感悟教训并清理其置顶', function () {
+test('省记本：删除吃一堑并清理其置顶', function () {
   const db = freshDb6();
   const a = M6.createLesson(db);
   M6.pinDoc(db, 'study', 'lesson', a.id);
@@ -48,7 +48,7 @@ test('学与思：删除感悟教训并清理其置顶', function () {
   assert.notOk(M6.deleteLesson(db, a.id));
 });
 
-test('学与思：删除问答并清理其置顶', function () {
+test('省记本：删除路漫漫并清理其置顶', function () {
   const db = freshDb6();
   const q = M6.createQa(db);
   M6.pinDoc(db, 'study', 'qa', q.id);
@@ -58,7 +58,7 @@ test('学与思：删除问答并清理其置顶', function () {
   assert.equal(M6.resolvedPins(db).length, 0);
 });
 
-test('学与思：问答支持答案附件（图片+链接）', function () {
+test('省记本：路漫漫支持答案附件（图片+链接）', function () {
   const db = freshDb6();
   const q = M6.createQa(db);
   M6.addAttachment(q, { type: 'image', dataUrl: 'data:image/png;base64,DDDD', fileName: '推导图.png' });
@@ -69,7 +69,7 @@ test('学与思：问答支持答案附件（图片+链接）', function () {
   assert.equal(q.attachments[0].type, 'link');
 });
 
-test('学与思：存取往返后内容完整保留', async function () {
+test('省记本：存取往返后内容完整保留', async function () {
   const db = freshDb6();
   const l = M6.createLesson(db);
   l.topic = '先想清楚再动手，比返工快得多';
@@ -86,7 +86,7 @@ test('学与思：存取往返后内容完整保留', async function () {
   assert.equal(re.study.qas[0].answer, '先列目标，再拆任务，最后排时间。');
 });
 
-test('学与思：normalizeDb 修复损坏的学与思数据', function () {
+test('省记本：normalizeDb 修复损坏的省记本数据', function () {
   const raw = {
     study: {
       lessons: [null, 42, { id: 'l1', name: '感悟', topic: 123, attachments: [{ type: 'image' }, { type: 'link', url: 'https://ok.com' }] }],
@@ -103,7 +103,7 @@ test('学与思：normalizeDb 修复损坏的学与思数据', function () {
   assert.deep(db.feelings, []);
 });
 
-test('学与思：置顶解析显示区标签与标题', function () {
+test('省记本：置顶解析显示区标签与标题', function () {
   const db = freshDb6();
   const l = M6.createLesson(db);
   const q = M6.createQa(db);
@@ -113,6 +113,6 @@ test('学与思：置顶解析显示区标签与标题', function () {
   const r = M6.resolvedPins(db);
   assert.equal(r.length, 2);
   assert.equal(r[0].title, '改过的感悟名');
-  assert.equal(r[0].areaLabel, '学与思');
-  assert.equal(r[1].title, '问答 1');
+  assert.equal(r[0].areaLabel, '省记本');
+  assert.equal(r[1].title, '路漫漫 1');
 });

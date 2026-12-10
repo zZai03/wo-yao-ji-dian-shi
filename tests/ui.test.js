@@ -10,6 +10,28 @@ function fakeApp15(db) {
   };
 }
 
+test('省记本：标题、模块名与图标使用新命名', function () {
+  const db = RS.storage.makeDefaultDb();
+  RS.model.createLesson(db);
+  RS.model.createQa(db);
+  const app = fakeApp15(db);
+
+  const view = RS.views.study(app);
+  assert.equal(view.querySelector('.view-title').textContent, '省记本');
+  const tabs = Array.from(view.querySelectorAll('.segmented button')).map(function (b) { return b.textContent; });
+  assert.deep(tabs, ['吃一堑', '路漫漫']);
+  const lessonRow = view.querySelector('.doc-row');
+  assert.equal(lessonRow.querySelector('.type-icon').textContent, '堑', '吃一堑使用「堑」图标');
+
+  const qaTabBtn = view.querySelectorAll('.segmented button')[1];
+  qaTabBtn.click();
+  const qaView = RS.views.study(app);
+  const qaRow = qaView.querySelector('.doc-row');
+  assert.equal(qaRow.querySelector('.type-icon').textContent, '问', '路漫漫仍使用「问」图标');
+  assert.ok(qaView.querySelector('.segmented button.active').textContent === '路漫漫');
+  view.querySelectorAll('.segmented button')[0].click();
+});
+
 test('收藏夹：区域本身（根）不显示置顶按钮，子收藏夹与收藏条目可置顶', function () {
   const db = RS.storage.makeDefaultDb();
   const c = RS.model.createCollection(db, 'root');

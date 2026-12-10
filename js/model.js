@@ -302,9 +302,9 @@
     return true;
   }
 
-  // ---------- 学与思 ----------
+  // ---------- 省记本 ----------
   function createLesson(db) {
-    const doc = { id: uid(), name: uniqueName(db.study.lessons, '感悟教训'), topic: '', attachments: [], createdAt: now(), updatedAt: now() };
+    const doc = { id: uid(), name: uniqueName(db.study.lessons, '吃一堑'), topic: '', attachments: [], createdAt: now(), updatedAt: now() };
     db.study.lessons.push(doc);
     return doc;
   }
@@ -322,7 +322,7 @@
   }
 
   function createQa(db) {
-    const doc = { id: uid(), name: uniqueName(db.study.qas, '问答'), question: '', answer: '', attachments: [], createdAt: now(), updatedAt: now() };
+    const doc = { id: uid(), name: uniqueName(db.study.qas, '路漫漫'), question: '', answer: '', attachments: [], createdAt: now(), updatedAt: now() };
     db.study.qas.push(doc);
     return doc;
   }
@@ -359,7 +359,7 @@
   }
 
   // ---------- 置顶 ----------
-  const AREA_LABELS = { plans: '计划表', favorites: '收藏夹', study: '学与思', feelings: '感与得' };
+  const AREA_LABELS = { plans: '计划表', favorites: '收藏夹', study: '省记本', feelings: '感与得' };
   const AREA_KINDS = {
     plans: ['table', 'flowchart'],
     favorites: ['node'],

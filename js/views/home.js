@@ -8,7 +8,7 @@
   const AREA_BUTTONS = [
     { view: 'plans', name: '计划表' },
     { view: 'favorites', name: '收藏夹' },
-    { view: 'study', name: '学与思' },
+    { view: 'study', name: '省记本' },
     { view: 'feelings', name: '感与得' }
   ];
 

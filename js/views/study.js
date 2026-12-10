@@ -15,7 +15,7 @@
       app.go(isLesson ? 'study-lesson' : 'study-qa', { id: doc.id });
     };
     return el('div', { class: 'doc-row', onclick: open },
-      el('div', { class: 'type-icon' + (isLesson ? '' : ' book'), text: isLesson ? '悟' : '问' }),
+      el('div', { class: 'type-icon' + (isLesson ? '' : ' book'), text: isLesson ? '堑' : '问' }),
       el('div', { class: 'doc-main' },
         el('div', { class: 'doc-name', text: doc.name }),
         el('div', {
@@ -58,10 +58,10 @@
   RS.views.study = function (app) {
     const db = app.db;
     const view = el('section', { class: 'view' });
-    view.append(ui.viewHeader('学与思', { onBack: function () { app.home(); } }));
+    view.append(ui.viewHeader('省记本', { onBack: function () { app.home(); } }));
 
     const seg = el('div', { class: 'segmented' });
-    const tabs = [['lesson', '感悟教训'], ['qa', '问答']];
+    const tabs = [['lesson', '吃一堑'], ['qa', '路漫漫']];
     for (const t of tabs) {
       seg.append(el('button', {
         class: t[0] === activeTab ? 'active' : '',
@@ -77,8 +77,8 @@
       list.append(el('div', {
         class: 'empty',
         text: activeTab === 'lesson'
-          ? '还没有感悟教训\n点击下方按钮，记录第一条感悟'
-          : '还没有问答\n点击下方按钮，记录第一条疑问'
+          ? '还没有吃一堑\n点击下方按钮，记下第一条经验'
+          : '还没有路漫漫\n点击下方按钮，记录第一条疑问'
       }));
     } else {
       const sorted = docs.slice().sort(function (a, b) { return b.updatedAt - a.updatedAt; });
@@ -88,7 +88,7 @@
 
     view.append(el('button', {
       class: 'primary-btn create-btn',
-      text: activeTab === 'lesson' ? '＋ 新建感悟教训' : '＋ 新建问答',
+      text: activeTab === 'lesson' ? '＋ 新建吃一堑' : '＋ 新建路漫漫',
       onclick: function () {
         if (activeTab === 'lesson') {
           const d = model.createLesson(db);
@@ -144,7 +144,7 @@
 
   function deleteAction(app, doc, kind) {
     return {
-      label: '删除' + (kind === 'lesson' ? '感悟' : '问答'), danger: true,
+      label: '删除' + (kind === 'lesson' ? '吃一堑' : '路漫漫'), danger: true,
       onClick: async function () {
         const ok = await ui.confirmDialog('删除「' + doc.name + '」？删除后无法恢复。', { danger: true, okText: '删除' });
         if (!ok) return;
@@ -158,7 +158,7 @@
 
   RS.views.studyLesson = function (app, params) {
     const doc = model.findLesson(app.db, params.id);
-    if (!doc) return missing(app, '该感悟教训');
+    if (!doc) return missing(app, '该记录');
 
     const view = el('section', { class: 'view' });
     view.append(el('header', { class: 'view-header' },
@@ -166,7 +166,7 @@
         class: 'icon-btn back-btn', html: ui.ICONS.back, title: '返回',
         onclick: function () { app.back(); }
       }),
-      el('div', { class: 'view-title', text: '感悟教训' }),
+      el('div', { class: 'view-title', text: '吃一堑' }),
       el('div', { class: 'header-actions' },
         comp.pinToggle(app, 'study', 'lesson', doc.id),
         el('button', {
@@ -186,7 +186,7 @@
 
   RS.views.studyQa = function (app, params) {
     const doc = model.findQa(app.db, params.id);
-    if (!doc) return missing(app, '该问答');
+    if (!doc) return missing(app, '该记录');
 
     const view = el('section', { class: 'view' });
     view.append(el('header', { class: 'view-header' },
@@ -194,7 +194,7 @@
         class: 'icon-btn back-btn', html: ui.ICONS.back, title: '返回',
         onclick: function () { app.back(); }
       }),
-      el('div', { class: 'view-title', text: '问答' }),
+      el('div', { class: 'view-title', text: '路漫漫' }),
       el('div', { class: 'header-actions' },
         comp.pinToggle(app, 'study', 'qa', doc.id),
         el('button', {
