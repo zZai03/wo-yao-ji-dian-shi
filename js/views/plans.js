@@ -13,6 +13,7 @@
       app.go(kind === 'table' ? 'plans-table' : 'plans-flow', { id: doc.id });
     };
     return el('div', { class: 'doc-row' + (doc.areaPinned ? ' pinned' : ''), 'data-id': doc.id, onclick: open },
+      el('div', { class: 'type-icon type-' + (kind === 'table' ? 'table' : 'flowchart'), text: kind === 'table' ? '表' : '图' }),
       el('div', { class: 'doc-main' },
         el('div', { class: 'doc-name', text: doc.name }),
         el('div', { class: 'doc-meta', text: '更新于 ' + RS.util.fmtTime(doc.updatedAt) })

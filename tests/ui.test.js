@@ -201,3 +201,24 @@ test('列表图标：五类既有文件图标带各自的类型色类', function
   assert.equal(feelIcon.textContent, '闻');
   assert.ok(feelIcon.classList.contains('type-feeling'), '闻道录图标使用 feeling 类型色');
 });
+
+test('列表图标：计划表的表格与流程图分别显示【表】【图】及类型色', function () {
+  const db = RS.storage.makeDefaultDb();
+  RS.model.createTable(db);
+  RS.model.createFlowchart(db);
+  const app = fakeApp15(db);
+
+  let view = RS.views.plans(app);
+  view.querySelectorAll('.segmented button')[0].click();
+  view = RS.views.plans(app);
+  let icon = view.querySelector('.doc-row .type-icon');
+  assert.equal(icon.textContent, '表', '表格文件使用【表】图标');
+  assert.ok(icon.classList.contains('type-table'), '表格图标使用 table 类型色');
+
+  view.querySelectorAll('.segmented button')[1].click();
+  view = RS.views.plans(app);
+  icon = view.querySelector('.doc-row .type-icon');
+  assert.equal(icon.textContent, '图', '流程图文件使用【图】图标');
+  assert.ok(icon.classList.contains('type-flowchart'), '流程图图标使用 flowchart 类型色');
+  view.querySelectorAll('.segmented button')[0].click();
+});
