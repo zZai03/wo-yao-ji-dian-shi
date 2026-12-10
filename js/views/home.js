@@ -74,10 +74,25 @@
 
     const view = el('section', { class: 'view home-view' });
 
+    async function editMotto() {
+      const v = await ui.promptDialog('编辑座右铭', { label: '座右铭', value: db.motto, placeholder: '写一句给自己的话' });
+      if (v == null) return;
+      model.setMotto(db, v);
+      app.save();
+      app.rerender();
+    }
+
+    const motto = el('p', {
+      class: 'sub motto' + (db.motto ? '' : ' motto-empty'),
+      text: db.motto || '点击设置座右铭',
+      title: '点击编辑座右铭',
+      onclick: editMotto
+    });
+
     view.append(el('header', { class: 'home-head' },
       el('div', null,
         el('h1', { text: '人生底稿' }),
-        el('p', { class: 'sub', text: '个人工作底稿 · 本机保存' })
+        motto
       ),
       el('button', { class: 'ghost-btn', text: '备份', onclick: function () { openBackup(app); } })
     ));

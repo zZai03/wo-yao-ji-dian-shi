@@ -17,6 +17,11 @@
     db.note = typeof text === 'string' ? text : '';
   }
 
+  // ---------- 座右铭 ----------
+  function setMotto(db, text) {
+    db.motto = typeof text === 'string' ? text.trim() : '';
+  }
+
   // ---------- 计划表 · 表格 ----------
   function createTable(db, rows, cols) {
     rows = rows || 6; cols = cols || 4;
@@ -417,6 +422,7 @@
     AREA_LABELS: AREA_LABELS,
     touch: touch,
     setNote: setNote,
+    setMotto: setMotto,
     createTable: createTable, findTable: findTable, deleteTable: deleteTable,
     setCell: setCell, addRow: addRow, addCol: addCol, removeRow: removeRow, removeCol: removeCol,
     createFlowchart: createFlowchart, findFlowchart: findFlowchart, deleteFlowchart: deleteFlowchart,

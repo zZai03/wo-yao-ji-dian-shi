@@ -12,6 +12,7 @@
     return {
       version: VERSION,
       note: '',
+      motto: '',
       pins: [],
       plans: { tables: [], flowcharts: [] },
       favorites: {
@@ -195,6 +196,7 @@
     const db = makeDefaultDb();
     if (!isObj(raw)) return db;
     db.note = str(raw.note);
+    db.motto = str(raw.motto);
     if (Array.isArray(raw.pins)) {
       const seen = new Set();
       for (const p of raw.pins) {

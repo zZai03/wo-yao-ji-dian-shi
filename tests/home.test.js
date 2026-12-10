@@ -21,6 +21,26 @@ test('便签：刷新/重启后内容不丢失（经存储往返）', async func
   assert.equal(reloaded.db.note, '重要事项：明天交材料');
 });
 
+test('座右铭：默认空，设置时去除首尾空格，非字符串视为清空', function () {
+  const db = freshDb2();
+  assert.equal(db.motto, '');
+  M2.setMotto(db, '  行而不辍，未来可期  ');
+  assert.equal(db.motto, '行而不辍，未来可期');
+  M2.setMotto(db, 42);
+  assert.equal(db.motto, '');
+});
+
+test('座右铭：存取往返后不丢失，旧数据缺字段时回退为空', async function () {
+  const backend = S2.createMemoryBackend();
+  const db = freshDb2();
+  M2.setMotto(db, '每天进步一点点');
+  await backend.save(JSON.stringify(db));
+  const re = (await S2.loadDb(backend)).db;
+  assert.equal(re.motto, '每天进步一点点');
+  const old = S2.normalizeDb({ note: '旧数据' });
+  assert.equal(old.motto, '');
+});
+
 test('置顶：添加后可解析出标题与区域名称', function () {
   const db = freshDb2();
   const t = M2.createTable(db);
