@@ -9,7 +9,8 @@
     function paint() {
       const on = model.isPinned(app.db, area, kind, docId);
       btn.classList.toggle('active', on);
-      btn.innerHTML = on ? ui.ICONS.starFill : ui.ICONS.star;
+      btn.dataset.icon = on ? 'pin-fill' : 'pin';
+      btn.innerHTML = on ? ui.ICONS.pinFill : ui.ICONS.pin;
       btn.title = on ? '取消置顶' : '置顶到主页';
     }
     btn.addEventListener('click', function (e) {
@@ -28,7 +29,8 @@
     function paint() {
       const on = !!doc.areaPinned;
       btn.classList.toggle('active', on);
-      btn.innerHTML = on ? ui.ICONS.pinFill : ui.ICONS.pin;
+      btn.dataset.icon = on ? 'star-fill' : 'star';
+      btn.innerHTML = on ? ui.ICONS.starFill : ui.ICONS.star;
       btn.title = on ? '取消区内置顶' : '区内置顶';
     }
     btn.addEventListener('click', function (e) {

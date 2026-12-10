@@ -28,7 +28,7 @@ test('列表页：四大功能区列表使用固定高度、内部滚动结构',
   });
 });
 
-test('区内置顶：四大功能区列表行均提供小置顶按钮（与总置顶星标并存）', function () {
+test('区内置顶：四大功能区列表行均提供小置顶按钮（五角星）与主页置顶（图钉）并存', function () {
   const db = RS.storage.makeDefaultDb();
   RS.model.createTable(db);
   RS.model.createLesson(db);
@@ -40,8 +40,12 @@ test('区内置顶：四大功能区列表行均提供小置顶按钮（与总�
   views.forEach(function (v, i) {
     const row = v.querySelector('.doc-row');
     assert.ok(row, '列表应有文档行 #' + i);
-    assert.ok(row.querySelector('.area-pin-btn'), '文档行应含区内置顶按钮 #' + i);
-    assert.ok(row.querySelector('.pin-btn'), '总置顶星标仍然保留 #' + i);
+    const areaBtn = row.querySelector('.area-pin-btn');
+    const homeBtn = row.querySelector('.pin-btn');
+    assert.ok(areaBtn, '文档行应含区内置顶按钮 #' + i);
+    assert.ok(homeBtn, '文档行应含主页置顶按钮 #' + i);
+    assert.equal(areaBtn.dataset.icon, 'star', '区内置顶使用五角星图标 #' + i);
+    assert.equal(homeBtn.dataset.icon, 'pin', '主页置顶使用图钉图标 #' + i);
   });
 });
 
@@ -65,7 +69,9 @@ test('区内置顶：点击小置顶后该项排到最前并高亮，再点取�
   rows = view.querySelectorAll('.doc-row');
   assert.equal(rows[0].querySelector('.doc-name').textContent, '甲', '置顶项排到最前');
   assert.ok(rows[0].classList.contains('pinned'), '置顶行带高亮样式');
-  assert.ok(rows[0].querySelector('.area-pin-btn').classList.contains('active'), '按钮呈激活态');
+  const activeAreaBtn = rows[0].querySelector('.area-pin-btn');
+  assert.ok(activeAreaBtn.classList.contains('active'), '按钮呈激活态');
+  assert.equal(activeAreaBtn.dataset.icon, 'star-fill', '激活后显示实心五角星');
 
   b.updatedAt = Date.now() + 60000;
   rows[0].querySelector('.area-pin-btn').click();
