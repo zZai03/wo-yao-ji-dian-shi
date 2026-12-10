@@ -53,7 +53,8 @@
     function walk(node, parent) {
       for (const child of Array.from(node.childNodes)) {
         if (child.nodeType === Node.TEXT_NODE) {
-          parent.append(document.createTextNode(child.nodeValue));
+          const text = child.nodeValue.replace(/\u200b/g, '');
+          if (text) parent.append(document.createTextNode(text));
           continue;
         }
         if (child.nodeType !== Node.ELEMENT_NODE) continue;
@@ -74,6 +75,8 @@
         if (name !== 'br') walk(child, clean);
         if (name === 'span' && !style) {
           while (clean.firstChild) parent.append(clean.firstChild);
+        } else if (name !== 'br' && name !== 'div' && !clean.firstChild) {
+          // 空的内联格式标签（如输入占位标记）直接丢弃
         } else {
           parent.append(clean);
         }
@@ -177,14 +180,61 @@
       bold.setAttribute('aria-pressed', on ? 'true' : 'false');
     }
 
+    function applyCaretStyle(cmd, value, px) {
+      const ed = getEditor();
+      if (!ed) return;
+      const ZW = '\u200b';
+      let html = '';
+      if (cmd === 'bold') {
+        let on = false;
+        try { on = document.queryCommandState('bold'); } catch (_) { on = false; }
+        html = on
+          ? '<span data-rt-caret="1" style="font-weight:normal">' + ZW + '</span>'
+          : '<b data-rt-caret="1">' + ZW + '</b>';
+      } else if (cmd === 'fontName') {
+        const fam = canonFamily(value);
+        if (!fam) return;
+        html = '<span data-rt-caret="1" style="font-family:\'' + fam + '\'">' + ZW + '</span>';
+      } else if (cmd === 'foreColor') {
+        const color = String(value || '').trim();
+        if (!COLOR_RE.test(color)) return;
+        html = '<span data-rt-caret="1" style="color:' + color + '">' + ZW + '</span>';
+      } else if (cmd === 'fontSize') {
+        const size = String(px || '').trim();
+        if (!/^\d+(\.\d+)?px$/.test(size)) return;
+        html = '<span data-rt-caret="1" style="font-size:' + size + '">' + ZW + '</span>';
+      }
+      if (!html) return;
+      for (const old of Array.from(ed.querySelectorAll('[data-rt-caret]'))) old.removeAttribute('data-rt-caret');
+      exec('insertHTML', html);
+      const marker = ed.querySelector('[data-rt-caret="1"]');
+      if (!marker) return;
+      const r = document.createRange();
+      r.selectNodeContents(marker);
+      r.collapse(false);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(r);
+    }
+
     function apply(cmd, value, px) {
       const ed = getEditor();
       if (!ed) return;
       saveSel();
       ed.focus();
       restoreSel();
-      exec(cmd, value);
-      if (cmd === 'fontSize' && px) convertFontSize(ed, px);
+      const sel = window.getSelection();
+      let collapsed = false;
+      if (sel && sel.rangeCount) {
+        const r = sel.getRangeAt(0);
+        collapsed = r.collapsed && ed.contains(r.commonAncestorContainer);
+      }
+      if (collapsed && (cmd === 'bold' || cmd === 'fontName' || cmd === 'foreColor' || cmd === 'fontSize')) {
+        applyCaretStyle(cmd, value, px);
+      } else {
+        exec(cmd, value);
+        if (cmd === 'fontSize' && px) convertFontSize(ed, px);
+      }
       afterChange();
       updateBoldState();
     }

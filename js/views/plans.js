@@ -208,6 +208,7 @@
         row.forEach(function (v, c) {
           const td = el('td', { contenteditable: 'true', 'data-r': String(r), 'data-c': String(c) });
           td.innerHTML = RS.richtext.render(v);
+          td.addEventListener('pointerdown', function () { lastTd = td; });
           td.addEventListener('focus', function () { lastTd = td; });
           td.addEventListener('input', function () { commitCell(td); });
           td.addEventListener('paste', function (e) {

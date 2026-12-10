@@ -134,6 +134,91 @@ test('富文本编辑器：加粗按钮随光标所在文字切换普通/加粗�
   sel.removeAllRanges();
 });
 
+test('富文本编辑器：未选中文字时设置字体/字号/颜色，随后输入自动带上样式', function () {
+  const box = RT.editor({ value: '' });
+  document.body.append(box);
+  const root = box.querySelector('.rt-content');
+  const sel = window.getSelection();
+  function caretAtEnd() {
+    root.focus();
+    const r = document.createRange();
+    r.selectNodeContents(root);
+    r.collapse(false);
+    sel.removeAllRanges();
+    sel.addRange(r);
+  }
+
+  caretAtEnd();
+  const selects = box.querySelectorAll('.rt-select');
+  selects[0].focus();
+  selects[0].value = 'SimHei';
+  selects[0].dispatchEvent(new Event('change', { bubbles: true }));
+  document.execCommand('insertText', false, '甲');
+  assert.ok(/font-family:\s*['"]?SimHei/.test(root.innerHTML), '输入文字带字体：' + root.innerHTML);
+
+  caretAtEnd();
+  selects[1].focus();
+  selects[1].value = '20px';
+  selects[1].dispatchEvent(new Event('change', { bubbles: true }));
+  document.execCommand('insertText', false, '乙');
+  assert.ok(/font-size:\s*20px/.test(root.innerHTML), '输入文字带字号：' + root.innerHTML);
+
+  caretAtEnd();
+  const color = box.querySelector('.rt-color');
+  color.focus();
+  color.value = '#d66a5f';
+  color.dispatchEvent(new Event('change', { bubbles: true }));
+  document.execCommand('insertText', false, '丙');
+  assert.ok(/color:/.test(root.innerHTML), '输入文字带颜色：' + root.innerHTML);
+
+  caretAtEnd();
+  const bold = box.querySelector('.rt-btn');
+  bold.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+  bold.click();
+  document.execCommand('insertText', false, '丁');
+  assert.ok(/丁/.test(root.innerHTML) && /<b[\s>]|font-weight:\s*(bold|700)/.test(root.innerHTML), '输入文字带加粗：' + root.innerHTML);
+  assert.ok(bold.classList.contains('active'), '加粗后按钮进入激活态');
+
+  box.remove();
+  sel.removeAllRanges();
+});
+
+test('表格：选中新单元格后先设样式再输入，样式保持而不回退默认', function () {
+  const db = RS.storage.makeDefaultDb();
+  const t = RS.model.createTable(db, 2, 2);
+  const app = fakeApp24(db);
+  const view = RS.views.plansTable(app, { id: t.id });
+  document.body.append(view);
+  const sel = window.getSelection();
+
+  const td = view.querySelector('td[data-r="0"][data-c="0"]');
+  td.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse', button: 0, pointerId: 71 }));
+  td.focus();
+  const r = document.createRange();
+  r.selectNodeContents(td);
+  r.collapse(true);
+  sel.removeAllRanges();
+  sel.addRange(r);
+
+  const fontSel = view.querySelectorAll('.rt-select')[0];
+  fontSel.focus();
+  fontSel.value = 'KaiTi';
+  fontSel.dispatchEvent(new Event('change', { bubbles: true }));
+  document.execCommand('insertText', false, '楷');
+  assert.ok(/font-family:\s*['"]?KaiTi/.test(td.innerHTML), '新单元格中输入的字体生效：' + td.innerHTML);
+  assert.ok(/font-family:\s*['"]?KaiTi/.test(t.cells[0][0]), '字体写入单元格数据：' + t.cells[0][0]);
+
+  const bold = view.querySelector('.rt-btn');
+  bold.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+  bold.click();
+  document.execCommand('insertText', false, '粗');
+  assert.ok(/<b[\s>]|font-weight:\s*(bold|700)/.test(td.innerHTML), '继续输入的加粗生效：' + td.innerHTML);
+  assert.ok(/楷[\s\S]*粗|粗[\s\S]*楷/.test(RS.richtext.plain(t.cells[0][0])), '两次输入都写入同一单元格');
+
+  view.remove();
+  sel.removeAllRanges();
+});
+
 test('便签：旧纯文本原样显示，编辑后以净化 HTML 保存', function () {
   const db = RS.storage.makeDefaultDb();
   db.note = '第一行\n第二行';
