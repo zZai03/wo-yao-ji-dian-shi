@@ -83,7 +83,7 @@
             el('div', { class: 'attach-title', text: a.fileName || '图片' }),
             el('div', { class: 'attach-sub', text: '图片' })
           ),
-          el('div', { class: 'attach-actions' }, delBtn(a))
+          el('div', { class: 'attach-actions' }, renameBtn(a), delBtn(a))
         );
       }
       const link = el('a', {
@@ -96,6 +96,20 @@
         el('div', { class: 'attach-name' }, link, el('div', { class: 'attach-sub', text: a.url })),
         el('div', { class: 'attach-actions' }, delBtn(a))
       );
+    }
+
+    function renameBtn(a) {
+      return el('button', {
+        class: 'icon-btn', html: ui.ICONS.edit, title: '重命名图片',
+        onclick: async function () {
+          const v = await ui.promptDialog('重命名图片', { label: '图片名称', value: a.fileName || '图片' });
+          if (v == null || !v.trim()) return;
+          if (model.renameAttachment(doc, a.id, v)) {
+            app.save();
+            build();
+          }
+        }
+      });
     }
 
     function delBtn(a) {

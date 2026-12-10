@@ -31,3 +31,28 @@ test('链接：非法输入与危险协议被拒绝', function () {
   assert.equal(CMP.normUrl('javascript:alert(1)'), '');
   assert.equal(CMP.normUrl('bilibili://video/123'), '');
 });
+
+test('附件：图片可重命名，空白名称与链接不受影响', function () {
+  const db = RS.storage.makeDefaultDb();
+  const doc = RS.model.createFeeling(db);
+  const img = RS.model.addAttachment(doc, { type: 'image', dataUrl: 'data:image/png;base64,AAAA', fileName: '原图.png' });
+  const link = RS.model.addAttachment(doc, { type: 'link', url: 'https://example.com/a', label: '链接' });
+  assert.ok(RS.model.renameAttachment(doc, img.id, '  封面图  '));
+  assert.equal(img.fileName, '封面图');
+  assert.notOk(RS.model.renameAttachment(doc, img.id, '   '), '空白名称应被拒绝');
+  assert.notOk(RS.model.renameAttachment(doc, link.id, '新名'), '链接附件不支持改名');
+  assert.equal(link.label, '链接');
+});
+
+test('附件编辑器：图片行带有重命名按钮', function () {
+  const db = RS.storage.makeDefaultDb();
+  const doc = RS.model.createFeeling(db);
+  RS.model.addAttachment(doc, { type: 'image', dataUrl: 'data:image/png;base64,AAAA', fileName: '原图.png' });
+  RS.model.addAttachment(doc, { type: 'link', url: 'https://example.com/a', label: '链接' });
+  const app = { db: db, save: function () {} };
+  const box = RS.components.attachmentsEditor(app, doc);
+  const rows = box.querySelectorAll('.attach-row');
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].querySelectorAll('[title="重命名图片"]').length, 1, '图片行应有重命名按钮');
+  assert.equal(rows[1].querySelectorAll('[title="重命名图片"]').length, 0, '链接行不应出现图片改名按钮');
+});

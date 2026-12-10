@@ -291,6 +291,17 @@
     return true;
   }
 
+  function renameAttachment(doc, attId, name) {
+    if (!doc || !Array.isArray(doc.attachments)) return false;
+    const a = doc.attachments.find(function (x) { return x.id === attId; });
+    if (!a || a.type !== 'image') return false;
+    const t = String(name == null ? '' : name).trim();
+    if (!t) return false;
+    a.fileName = t;
+    touch(doc);
+    return true;
+  }
+
   // ---------- 学与思 ----------
   function createLesson(db) {
     const doc = { id: uid(), name: uniqueName(db.study.lessons, '感悟教训'), topic: '', attachments: [], createdAt: now(), updatedAt: now() };
@@ -431,7 +442,7 @@
     renameDoc: renameDoc,
     getFavNode: getFavNode, favChildren: favChildren, createCollection: createCollection, createItem: createItem,
     renameFavNode: renameFavNode, favPath: favPath, deleteFavNode: deleteFavNode,
-    addAttachment: addAttachment, removeAttachment: removeAttachment,
+    addAttachment: addAttachment, removeAttachment: removeAttachment, renameAttachment: renameAttachment,
     createLesson: createLesson, findLesson: findLesson, deleteLesson: deleteLesson,
     createQa: createQa, findQa: findQa, deleteQa: deleteQa,
     createFeeling: createFeeling, findFeeling: findFeeling, deleteFeeling: deleteFeeling,
