@@ -62,6 +62,54 @@ test('排序：长按鼠标拖动改变列表顺序并写入数据，不误触�
   view.remove();
 });
 
+async function quickMouseDrag(row, targetY) {
+  const box = row.getBoundingClientRect();
+  const base = { bubbles: true, pointerType: 'mouse', button: 0, pointerId: 42 };
+  row.dispatchEvent(new PointerEvent('pointerdown', Object.assign({ clientX: box.left + 20, clientY: box.top + box.height / 2 }, base)));
+  await new Promise(function (r) { setTimeout(r, 20); });
+  row.dispatchEvent(new PointerEvent('pointermove', Object.assign({ clientX: box.left + 20, clientY: box.top + box.height / 2 + 20 }, base)));
+  row.dispatchEvent(new PointerEvent('pointermove', Object.assign({ clientX: box.left + 20, clientY: targetY }, base)));
+  row.dispatchEvent(new PointerEvent('pointerup', Object.assign({ clientX: box.left + 20, clientY: targetY }, base)));
+}
+
+test('排序：鼠标按下后移动即开始拖拽，无需保持完全静止等待', async function () {
+  const db = S21.makeDefaultDb();
+  M21.createFeeling(db).name = '甲';
+  M21.createFeeling(db).name = '乙';
+  M21.createFeeling(db).name = '丙';
+  const app = fakeApp21(db);
+  const view = RS.views.feelings(app);
+  document.body.append(view);
+
+  const rows = view.querySelectorAll('.doc-row');
+  const before = Array.from(rows).map(function (r) { return r.querySelector('.doc-name').textContent; });
+  const last = rows[rows.length - 1].getBoundingClientRect();
+  await quickMouseDrag(rows[0], last.bottom - 4);
+
+  const after = Array.from(view.querySelectorAll('.doc-row')).map(function (r) { return r.querySelector('.doc-name').textContent; });
+  assert.deep(after, before.slice(1).concat(before[0]), '移动数像素后即完成拖拽换位');
+  assert.ok(app.saveCount >= 1);
+  view.remove();
+});
+
+test('排序：原地点击仍正常打开文档', async function () {
+  const db = S21.makeDefaultDb();
+  M21.createFeeling(db).name = '甲';
+  const app = fakeApp21(db);
+  const view = RS.views.feelings(app);
+  document.body.append(view);
+
+  const row = view.querySelector('.doc-row');
+  const box = row.getBoundingClientRect();
+  const base = { bubbles: true, pointerType: 'mouse', button: 0, pointerId: 43 };
+  row.dispatchEvent(new PointerEvent('pointerdown', Object.assign({ clientX: box.left + 20, clientY: box.top + 10 }, base)));
+  await new Promise(function (r) { setTimeout(r, 420); });
+  row.dispatchEvent(new PointerEvent('pointerup', Object.assign({ clientX: box.left + 20, clientY: box.top + 10 }, base)));
+  row.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.equal(app.goCount, 1, '长按但未移动的点击不应被拖拽逻辑吞掉');
+  view.remove();
+});
+
 test('排序：区内置顶行只能在置顶分组内移动', async function () {
   const db = S21.makeDefaultDb();
   const a = M21.createFeeling(db);

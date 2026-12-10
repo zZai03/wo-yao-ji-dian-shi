@@ -9,12 +9,14 @@
 
   function attach(listEl, opts) {
     opts = opts || {};
-    const hold = opts.hold || 350;
+    const touchHold = opts.hold || 350;
     let timer = null;
     let dragRow = null;
     let startX = 0;
     let startY = 0;
     let active = false;
+    let isMouse = false;
+    let pointerId = null;
     let justDragged = false;
 
     function cancelTimer() {
@@ -25,34 +27,44 @@
       return a.classList.contains('pinned') === b.classList.contains('pinned');
     }
 
-    listEl.addEventListener('pointerdown', function (e) {
-      if (listEl.classList.contains('select-mode')) return;
-      if (e.pointerType === 'mouse' && e.button !== 0) return;
-      const row = e.target.closest ? e.target.closest('.doc-row') : null;
-      if (!row || row.parentElement !== listEl) return;
-      if (e.target.closest('button, a, input, textarea, [contenteditable="true"]')) return;
-      cancelTimer();
-      dragRow = row;
-      startX = e.clientX;
-      startY = e.clientY;
-      active = false;
-      timer = setTimeout(function () {
-        timer = null;
-        if (!dragRow) return;
-        active = true;
-        dragRow.classList.add('drag-active');
-        listEl.classList.add('sorting');
-        try { dragRow.setPointerCapture(e.pointerId); } catch (_) { /* 合成事件可能无捕获 */ }
-        if (opts.onStart) opts.onStart();
-      }, hold);
-    });
+    function unbindDocument() {
+      document.removeEventListener('pointermove', onDocMove, true);
+      document.removeEventListener('pointerup', onDocUp, true);
+      document.removeEventListener('pointercancel', onDocCancel, true);
+    }
 
-    listEl.addEventListener('pointermove', function (e) {
-      if (timer) {
-        if (Math.abs(e.clientX - startX) + Math.abs(e.clientY - startY) > 8) cancelTimer();
-        return;
+    function reset() {
+      cancelTimer();
+      unbindDocument();
+      if (dragRow) dragRow.classList.remove('drag-active');
+      listEl.classList.remove('sorting');
+      dragRow = null;
+      active = false;
+      pointerId = null;
+    }
+
+    function activate() {
+      if (active || !dragRow) return;
+      cancelTimer();
+      active = true;
+      dragRow.classList.add('drag-active');
+      listEl.classList.add('sorting');
+      try { dragRow.setPointerCapture(pointerId); } catch (_) { /* 合成事件可能无捕获 */ }
+      if (opts.onStart) opts.onStart();
+    }
+
+    function onDocMove(e) {
+      if (pointerId == null || e.pointerId !== pointerId) return;
+      if (!active) {
+        if (!dragRow) return;
+        const dist = Math.abs(e.clientX - startX) + Math.abs(e.clientY - startY);
+        if (isMouse && dist > 8) activate();
+        else if (!isMouse) {
+          if (dist > 10) reset();
+          return;
+        }
+        if (!active) return;
       }
-      if (!active || !dragRow) return;
       e.preventDefault();
       const y = e.clientY;
       const rows = rowsOf(listEl);
@@ -76,28 +88,46 @@
       const lb = listEl.getBoundingClientRect();
       if (y < lb.top + 28) listEl.scrollTop -= 12;
       else if (y > lb.bottom - 28) listEl.scrollTop += 12;
-    });
+    }
 
-    function finish(e) {
-      cancelTimer();
-      if (!active || !dragRow) { dragRow = null; return; }
+    function onDocUp(e) {
+      if (pointerId == null || e.pointerId !== pointerId) return;
+      if (!active || !dragRow) { reset(); return; }
       const row = dragRow;
       dragRow = null;
       active = false;
+      cancelTimer();
+      unbindDocument();
       row.classList.remove('drag-active');
       listEl.classList.remove('sorting');
       try { row.releasePointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+      pointerId = null;
       justDragged = true;
       setTimeout(function () { justDragged = false; }, 300);
       if (opts.onDrop) opts.onDrop(rowsOf(listEl));
     }
-    listEl.addEventListener('pointerup', finish);
-    listEl.addEventListener('pointercancel', function () {
-      cancelTimer();
-      if (dragRow) dragRow.classList.remove('drag-active');
-      dragRow = null;
-      active = false;
-      listEl.classList.remove('sorting');
+
+    function onDocCancel(e) {
+      if (pointerId == null || e.pointerId !== pointerId) return;
+      reset();
+    }
+
+    listEl.addEventListener('pointerdown', function (e) {
+      if (listEl.classList.contains('select-mode')) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      const row = e.target.closest ? e.target.closest('.doc-row') : null;
+      if (!row || row.parentElement !== listEl) return;
+      if (e.target.closest('button, a, input, textarea, [contenteditable="true"], .select-check')) return;
+      reset();
+      dragRow = row;
+      startX = e.clientX;
+      startY = e.clientY;
+      pointerId = e.pointerId;
+      isMouse = e.pointerType === 'mouse';
+      if (!isMouse) timer = setTimeout(activate, touchHold);
+      document.addEventListener('pointermove', onDocMove, true);
+      document.addEventListener('pointerup', onDocUp, true);
+      document.addEventListener('pointercancel', onDocCancel, true);
     });
 
     // 拖拽结束后拦截紧随其后的 click，避免误触打开文档
