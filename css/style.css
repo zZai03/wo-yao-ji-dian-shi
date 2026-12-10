@@ -94,7 +94,7 @@ input, textarea { color: var(--ink); }
 .top-zone {
   display: grid; grid-template-columns: 1.85fr 1fr;
   background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow);
-  overflow: hidden; flex: 1; min-height: 310px;
+  overflow: hidden; height: 420px; flex: none;
 }
 .note-pane { padding: 14px 14px 10px; display: flex; flex-direction: column; min-width: 0; }
 .pins-pane { border-left: 1px solid var(--line); padding: 14px 10px 6px; display: flex; flex-direction: column; min-width: 0; }
@@ -130,6 +130,7 @@ input, textarea { color: var(--ink); }
 .pins-empty { color: var(--muted); font-size: 11.5px; line-height: 1.8; white-space: pre-line; }
 
 .area-grid { margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.home-blank { flex: 1; min-height: 96px; }
 .area-btn {
   background: var(--card); border-radius: 16px; box-shadow: var(--shadow);
   border: none; padding: 0; height: 104px;

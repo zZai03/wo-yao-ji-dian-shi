@@ -207,6 +207,7 @@
       ));
     }
     view.append(grid);
+    view.append(el('div', { class: 'home-blank', 'aria-hidden': 'true' }));
 
     return view;
   };
