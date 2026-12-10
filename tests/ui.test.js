@@ -202,6 +202,27 @@ test('列表图标：五类既有文件图标带各自的类型色类', function
   assert.ok(feelIcon.classList.contains('type-feeling'), '闻道录图标使用 feeling 类型色');
 });
 
+test('编辑器：省记本/收藏/闻道录的主题字段统一改称「书与笔」', function () {
+  const db = RS.storage.makeDefaultDb();
+  const lesson = RS.model.createLesson(db);
+  const item = RS.model.createItem(db, 'root');
+  const feeling = RS.model.createFeeling(db);
+  const app = fakeApp15(db);
+
+  const views = [
+    RS.views.studyLesson(app, { id: lesson.id }),
+    RS.views.favoritesNode(app, { id: item.id }),
+    RS.views.feelingsDoc(app, { id: feeling.id })
+  ];
+  views.forEach(function (v, i) {
+    const labels = Array.from(v.querySelectorAll('.field-label')).map(function (n) { return n.textContent; });
+    assert.ok(labels.indexOf('书与笔') >= 0, '编辑页 #' + (i + 1) + ' 应显示「书与笔」：' + labels.join('/'));
+    assert.notOk(labels.indexOf('主题') >= 0, '编辑页 #' + (i + 1) + ' 不应再出现「主题」');
+    const aria = v.querySelector('.rt-content').getAttribute('aria-label');
+    assert.ok(aria.indexOf('书与笔') === 0, '编辑区无障碍标签同步更新：' + aria);
+  });
+});
+
 test('列表图标：计划表的表格与流程图分别显示【表】【图】及类型色', function () {
   const db = RS.storage.makeDefaultDb();
   RS.model.createTable(db);

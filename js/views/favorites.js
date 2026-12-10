@@ -203,7 +203,7 @@
     const topicBox = RS.richtext.editor({
       value: node.topic,
       placeholder: '写下主要内容……',
-      ariaLabel: '主题',
+      ariaLabel: '书与笔',
       onChange: function (html) {
         node.topic = html;
         model.touch(node);
@@ -211,7 +211,7 @@
       }
     });
     view.append(el('div', { class: 'panel' },
-      el('div', { class: 'field-label', text: '主题' }),
+      el('div', { class: 'field-label', text: '书与笔' }),
       topicBox
     ));
 

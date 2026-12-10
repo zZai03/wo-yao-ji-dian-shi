@@ -202,7 +202,7 @@
     ));
 
     view.append(nameField(app, doc));
-    view.append(boundRich(app, doc, 'topic', '写下感悟、教训与反思……', '主题', '主题内容'));
+    view.append(boundRich(app, doc, 'topic', '写下感悟、教训与反思……', '书与笔', '书与笔内容'));
     view.append(comp.attachmentsEditor(app, doc));
     view.append(el('div', { class: 'meta-line', text: '更新于 ' + RS.util.fmtTime(doc.updatedAt) }));
 
