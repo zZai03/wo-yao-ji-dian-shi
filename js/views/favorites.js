@@ -46,7 +46,7 @@
     const isCol = node.type === 'collection';
     const count = isCol ? model.favChildren(db, node.id).length : 0;
     return el('div', { class: 'doc-row' + (node.areaPinned ? ' pinned' : ''), 'data-id': node.id, onclick: function () { app.go('favorites-node', { id: node.id }); } },
-      el('div', { class: 'type-icon' + (isCol ? '' : ' book'), text: isCol ? '夹' : '藏' }),
+      el('div', { class: 'type-icon type-' + (isCol ? 'collection' : 'item'), text: isCol ? '夹' : '藏' }),
       el('div', { class: 'doc-main' },
         el('div', { class: 'doc-name', text: node.name }),
         el('div', { class: 'doc-meta', text: isCol ? ('收藏夹 · ' + count + ' 项') : (RS.util.snippet(RS.richtext.plain(node.topic), 40) || '暂无内容') })

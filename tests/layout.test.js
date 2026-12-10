@@ -125,3 +125,37 @@ test('置顶词条：七类文件分别显示具体类型并使用不同中性�
   assert.equal(chips[3].title, '收藏夹 · 收藏');
   sandbox.host.remove();
 });
+
+test('列表图标：七类文件图标与置顶词条使用同一套类型色', async function () {
+  const db = RS.storage.makeDefaultDb();
+  const keys = ['table', 'flowchart', 'collection', 'item', 'lesson', 'qa', 'feeling'];
+  const sandbox = await styledSandbox(db, function () {
+    const box = document.createElement('div');
+    keys.forEach(function (k) {
+      const row = document.createElement('div');
+      const icon = document.createElement('div');
+      icon.className = 'type-icon type-' + k;
+      icon.textContent = 'X';
+      const chip = document.createElement('span');
+      chip.className = 'pin-item-area type-' + k;
+      chip.textContent = 'X';
+      row.append(icon, chip);
+      box.append(row);
+    });
+    return box;
+  });
+
+  const icons = Array.from(sandbox.view.querySelectorAll('.type-icon'));
+  const chips = Array.from(sandbox.view.querySelectorAll('.pin-item-area'));
+  assert.equal(icons.length, 7);
+  assert.equal(chips.length, 7);
+  const iconColors = icons.map(function (n) { return getComputedStyle(n).color; });
+  const iconBgs = icons.map(function (n) { return getComputedStyle(n).backgroundColor; });
+  const chipColors = chips.map(function (n) { return getComputedStyle(n).color; });
+  const chipBgs = chips.map(function (n) { return getComputedStyle(n).backgroundColor; });
+  assert.deep(iconColors, chipColors, '每类图标文字色与置顶词条一致');
+  assert.deep(iconBgs, chipBgs, '每类图标底色与置顶词条一致');
+  assert.equal(new Set(iconColors).size, 7, '七类图标文字色互不相同');
+  assert.equal(new Set(iconBgs).size, 7, '七类图标底色互不相同');
+  sandbox.host.remove();
+});

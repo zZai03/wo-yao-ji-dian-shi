@@ -172,3 +172,32 @@ test('收藏夹：区域本身（根）不显示置顶按钮，子收藏夹与�
   const subView = RS.views.favoritesNode(app, { id: c.id });
   assert.ok(subView.querySelector('.view-header .pin-btn'), '子收藏夹详情页可置顶自身');
 });
+
+test('列表图标：五类既有文件图标带各自的类型色类', function () {
+  const db = RS.storage.makeDefaultDb();
+  RS.model.createCollection(db, 'root');
+  RS.model.createItem(db, 'root');
+  RS.model.createLesson(db);
+  RS.model.createQa(db);
+  RS.model.createFeeling(db);
+  const app = fakeApp15(db);
+
+  const favIcons = Array.from(RS.views.favorites(app).querySelectorAll('.type-icon'));
+  const colIcon = favIcons.find(function (n) { return n.textContent === '夹'; });
+  const itemIcon = favIcons.find(function (n) { return n.textContent === '藏'; });
+  assert.ok(colIcon.classList.contains('type-collection'), '收藏夹图标使用 collection 类型色');
+  assert.ok(itemIcon.classList.contains('type-item'), '收藏条目图标使用 item 类型色');
+
+  const studyView = RS.views.study(app);
+  assert.ok(studyView.querySelector('.type-icon').classList.contains('type-lesson'), '吃一堑图标使用 lesson 类型色');
+  studyView.querySelectorAll('.segmented button')[1].click();
+  const qaView = RS.views.study(app);
+  const qaIcon = qaView.querySelector('.type-icon');
+  assert.equal(qaIcon.textContent, '惑');
+  assert.ok(qaIcon.classList.contains('type-qa'), '惑与解图标使用 qa 类型色');
+  qaView.querySelectorAll('.segmented button')[0].click();
+
+  const feelIcon = RS.views.feelings(app).querySelector('.type-icon');
+  assert.equal(feelIcon.textContent, '闻');
+  assert.ok(feelIcon.classList.contains('type-feeling'), '闻道录图标使用 feeling 类型色');
+});

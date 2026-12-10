@@ -15,7 +15,7 @@
       app.go(isLesson ? 'study-lesson' : 'study-qa', { id: doc.id });
     };
     return el('div', { class: 'doc-row' + (doc.areaPinned ? ' pinned' : ''), 'data-id': doc.id, onclick: open },
-      el('div', { class: 'type-icon' + (isLesson ? '' : ' book'), text: isLesson ? '堑' : '惑' }),
+      el('div', { class: 'type-icon type-' + (isLesson ? 'lesson' : 'qa'), text: isLesson ? '堑' : '惑' }),
       el('div', { class: 'doc-main' },
         el('div', { class: 'doc-name', text: doc.name }),
         el('div', {

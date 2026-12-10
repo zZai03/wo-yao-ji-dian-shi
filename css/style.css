@@ -423,11 +423,11 @@ input, textarea { color: var(--ink); }
 .breadcrumb .crumb-cur { color: var(--ink-2); padding: 2px 4px; }
 .breadcrumb .sep { opacity: .6; }
 .type-icon {
-  width: 34px; height: 34px; border-radius: 10px; background: var(--accent-soft);
-  color: var(--accent-ink); display: flex; align-items: center; justify-content: center;
+  width: 34px; height: 34px; border-radius: 10px;
+  background: var(--type-soft, var(--accent-soft)); color: var(--type-color, var(--accent-ink));
+  display: flex; align-items: center; justify-content: center;
   font-size: 13px; font-weight: 700; flex-shrink: 0;
 }
-.type-icon.book { background: #fdf3e2; color: #b07d2b; }
 
 /* ---------- 附件 ---------- */
 .attach-list { display: flex; flex-direction: column; gap: 8px; }

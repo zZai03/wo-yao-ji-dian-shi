@@ -9,7 +9,7 @@
   function docRow(app, doc, onMulti) {
     const db = app.db;
     return el('div', { class: 'doc-row' + (doc.areaPinned ? ' pinned' : ''), 'data-id': doc.id, onclick: function () { app.go('feelings-doc', { id: doc.id }); } },
-      el('div', { class: 'type-icon book', text: '闻' }),
+      el('div', { class: 'type-icon type-feeling', text: '闻' }),
       el('div', { class: 'doc-main' },
         el('div', { class: 'doc-name', text: doc.name }),
         el('div', { class: 'doc-meta', text: RS.util.snippet(RS.richtext.plain(doc.topic), 40) || '暂无内容' })
