@@ -14,7 +14,7 @@
     const open = function () {
       app.go(isLesson ? 'study-lesson' : 'study-qa', { id: doc.id });
     };
-    return el('div', { class: 'doc-row' + (doc.areaPinned ? ' pinned' : ''), onclick: open },
+    return el('div', { class: 'doc-row' + (doc.areaPinned ? ' pinned' : ''), 'data-id': doc.id, onclick: open },
       el('div', { class: 'type-icon' + (isLesson ? '' : ' book'), text: isLesson ? '堑' : '问' }),
       el('div', { class: 'doc-main' },
         el('div', { class: 'doc-name', text: doc.name }),
@@ -82,8 +82,13 @@
           : '还没有路漫漫\n点击下方按钮，记录第一条疑问'
       }));
     } else {
-      const sorted = model.areaSorted(docs.slice().sort(function (a, b) { return b.updatedAt - a.updatedAt; }));
-      for (const d of sorted) list.append(docRow(app, d, activeTab));
+      for (const d of model.areaSorted(docs)) list.append(docRow(app, d, activeTab));
+      RS.sortable.attach(list, {
+        onDrop: function (rows) {
+          model.reorderByIds(docs, rows.map(function (r) { return r.dataset.id; }));
+          app.save();
+        }
+      });
     }
     view.append(list);
 

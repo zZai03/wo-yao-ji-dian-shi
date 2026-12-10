@@ -33,7 +33,7 @@
       }),
       createdAt: now(), updatedAt: now()
     };
-    db.plans.tables.push(t);
+    db.plans.tables.unshift(t);
     return t;
   }
 
@@ -90,7 +90,7 @@
       nodes: [], edges: [],
       createdAt: now(), updatedAt: now()
     };
-    db.plans.flowcharts.push(f);
+    db.plans.flowcharts.unshift(f);
     return f;
   }
 
@@ -181,6 +181,22 @@
     const t = String(name == null ? '' : name).trim();
     if (t) doc.name = t;
     touch(doc);
+  }
+
+  // ---------- 列表排序 ----------
+  function reorderByIds(list, ids) {
+    if (!Array.isArray(list) || !Array.isArray(ids)) return false;
+    const byId = new Map(list.map(function (d) { return [d.id, d]; }));
+    const out = [];
+    const used = new Set();
+    for (const id of ids) {
+      const d = byId.get(id);
+      if (d && !used.has(id)) { out.push(d); used.add(id); }
+    }
+    for (const d of list) if (!used.has(d.id)) out.push(d);
+    if (out.length !== list.length) return false;
+    list.splice.apply(list, [0, list.length].concat(out));
+    return true;
   }
 
   // ---------- 区内置顶（小置顶） ----------
@@ -320,7 +336,7 @@
   // ---------- 省记本 ----------
   function createLesson(db) {
     const doc = { id: uid(), name: uniqueName(db.study.lessons, '吃一堑'), topic: '', attachments: [], createdAt: now(), updatedAt: now() };
-    db.study.lessons.push(doc);
+    db.study.lessons.unshift(doc);
     return doc;
   }
 
@@ -338,7 +354,7 @@
 
   function createQa(db) {
     const doc = { id: uid(), name: uniqueName(db.study.qas, '路漫漫'), question: '', answer: '', attachments: [], createdAt: now(), updatedAt: now() };
-    db.study.qas.push(doc);
+    db.study.qas.unshift(doc);
     return doc;
   }
 
@@ -357,7 +373,7 @@
   // ---------- 闻道录 ----------
   function createFeeling(db) {
     const doc = { id: uid(), name: uniqueName(db.feelings, '闻道录'), topic: '', attachments: [], createdAt: now(), updatedAt: now() };
-    db.feelings.push(doc);
+    db.feelings.unshift(doc);
     return doc;
   }
 
@@ -449,6 +465,7 @@
     touch: touch,
     setNote: setNote,
     setMotto: setMotto,
+    reorderByIds: reorderByIds,
     createTable: createTable, findTable: findTable, deleteTable: deleteTable,
     setCell: setCell, addRow: addRow, addCol: addCol, removeRow: removeRow, removeCol: removeCol,
     createFlowchart: createFlowchart, findFlowchart: findFlowchart, deleteFlowchart: deleteFlowchart,

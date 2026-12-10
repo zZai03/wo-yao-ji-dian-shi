@@ -12,7 +12,7 @@
     const open = function () {
       app.go(kind === 'table' ? 'plans-table' : 'plans-flow', { id: doc.id });
     };
-    return el('div', { class: 'doc-row' + (doc.areaPinned ? ' pinned' : ''), onclick: open },
+    return el('div', { class: 'doc-row' + (doc.areaPinned ? ' pinned' : ''), 'data-id': doc.id, onclick: open },
       el('div', { class: 'doc-main' },
         el('div', { class: 'doc-name', text: doc.name }),
         el('div', { class: 'doc-meta', text: '更新于 ' + RS.util.fmtTime(doc.updatedAt) })
@@ -74,8 +74,13 @@
         text: activeTab === 'table' ? '还没有表格\n点击下方按钮，创建第一张计划表' : '还没有流程图\n点击下方按钮，创建第一张流程图'
       }));
     } else {
-      const sorted = model.areaSorted(docs.slice().sort(function (a, b) { return b.updatedAt - a.updatedAt; }));
-      for (const d of sorted) list.append(docRow(app, d, activeTab));
+      for (const d of model.areaSorted(docs)) list.append(docRow(app, d, activeTab));
+      RS.sortable.attach(list, {
+        onDrop: function (rows) {
+          model.reorderByIds(docs, rows.map(function (r) { return r.dataset.id; }));
+          app.save();
+        }
+      });
     }
     view.append(list);
 

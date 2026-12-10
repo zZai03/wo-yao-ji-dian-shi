@@ -43,7 +43,7 @@
     const db = app.db;
     const isCol = node.type === 'collection';
     const count = isCol ? model.favChildren(db, node.id).length : 0;
-    return el('div', { class: 'doc-row' + (node.areaPinned ? ' pinned' : ''), onclick: function () { app.go('favorites-node', { id: node.id }); } },
+    return el('div', { class: 'doc-row' + (node.areaPinned ? ' pinned' : ''), 'data-id': node.id, onclick: function () { app.go('favorites-node', { id: node.id }); } },
       el('div', { class: 'type-icon' + (isCol ? '' : ' book'), text: isCol ? '夹' : '藏' }),
       el('div', { class: 'doc-main' },
         el('div', { class: 'doc-name', text: node.name }),
@@ -108,6 +108,16 @@
       list.append(el('div', { class: 'empty', text: '这里还没有内容\n可新建收藏夹或收藏条目' }));
     } else {
       for (const c of children) list.append(childRow(app, c));
+      RS.sortable.attach(list, {
+        onDrop: function (rows) {
+          const ids = rows.map(function (r) { return r.dataset.id; });
+          if (ids.length === node.children.length) {
+            node.children = ids;
+            model.touch(node);
+            app.save();
+          }
+        }
+      });
     }
     view.append(list);
 

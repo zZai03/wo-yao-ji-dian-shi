@@ -8,7 +8,7 @@
 
   function docRow(app, doc) {
     const db = app.db;
-    return el('div', { class: 'doc-row' + (doc.areaPinned ? ' pinned' : ''), onclick: function () { app.go('feelings-doc', { id: doc.id }); } },
+    return el('div', { class: 'doc-row' + (doc.areaPinned ? ' pinned' : ''), 'data-id': doc.id, onclick: function () { app.go('feelings-doc', { id: doc.id }); } },
       el('div', { class: 'type-icon book', text: '闻' }),
       el('div', { class: 'doc-main' },
         el('div', { class: 'doc-name', text: doc.name }),
@@ -55,8 +55,13 @@
     if (!db.feelings.length) {
       list.append(el('div', { class: 'empty', text: '还没有记录\n点击下方按钮，写下第一份闻道录' }));
     } else {
-      const sorted = model.areaSorted(db.feelings.slice().sort(function (a, b) { return b.updatedAt - a.updatedAt; }));
-      for (const d of sorted) list.append(docRow(app, d));
+      for (const d of model.areaSorted(db.feelings)) list.append(docRow(app, d));
+      RS.sortable.attach(list, {
+        onDrop: function (rows) {
+          model.reorderByIds(db.feelings, rows.map(function (r) { return r.dataset.id; }));
+          app.save();
+        }
+      });
     }
     view.append(list);
 
