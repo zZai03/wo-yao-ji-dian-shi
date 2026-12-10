@@ -160,10 +160,13 @@
     view.append(meta);
 
     const wrap = el('div', { class: 'sheet-wrap' });
+    let tableEl = null;
+    let zoomValue = 1;
 
     function rebuildGrid() {
       wrap.innerHTML = '';
       const table = el('table', { class: 'sheet' });
+      table.style.zoom = zoomValue;
       const thead = el('thead');
       const headRow = el('tr');
       headRow.append(el('th', { class: 'row-num corner' }));
@@ -194,6 +197,7 @@
         tbody.append(tr);
       });
       table.append(tbody);
+      tableEl = table;
       wrap.append(table);
     }
     rebuildGrid();
@@ -210,7 +214,21 @@
       el('button', { class: 'tool-btn', text: '－ 行', title: '删除最后一行', onclick: function () { dimChange(function () { model.removeRow(t); }); } }),
       el('button', { class: 'tool-btn', text: '＋ 列', title: '在右侧添加一列', onclick: function () { dimChange(function () { model.addCol(t); }); } }),
       el('button', { class: 'tool-btn', text: '－ 列', title: '删除最后一列', onclick: function () { dimChange(function () { model.removeCol(t); }); } }),
-      el('button', { class: 'tool-btn', text: '导出 PDF', onclick: function () { RS.printers.printTable(t); } })
+      el('button', { class: 'tool-btn', text: '导出 PDF', onclick: function () { RS.printers.printTable(t); } }),
+      comp.zoomControls({
+        onChange: function (z) {
+          zoomValue = z;
+          if (tableEl) tableEl.style.zoom = z;
+        },
+        getFitScale: function () {
+          if (!tableEl) return 1;
+          tableEl.style.zoom = 1;
+          const tw = tableEl.offsetWidth, th = tableEl.offsetHeight;
+          const cw = Math.max(0, wrap.clientWidth - 12), ch = Math.max(0, wrap.clientHeight - 12);
+          if (!tw || !th || !cw || !ch) return 1;
+          return Math.min(cw / tw, ch / th, 1);
+        }
+      })
     );
     view.append(toolbar);
     view.append(wrap);
@@ -282,9 +300,39 @@
 
     const selBar = el('div', { class: 'selection-bar', style: { display: 'none' } });
 
+    let canvas = null;
+    let fitScroll = null;
+
     const toolbar = el('div', { class: 'toolbar' },
       el('button', { class: 'tool-btn', text: '＋ 框', onclick: function () { addNewNode(); } }),
-      el('button', { class: 'tool-btn', text: '导出 PDF', onclick: function () { RS.printers.printFlowchart(fc); } })
+      el('button', { class: 'tool-btn', text: '导出 PDF', onclick: function () { RS.printers.printFlowchart(fc); } }),
+      comp.zoomControls({
+        onChange: function (z) {
+          if (canvas) canvas.style.zoom = z;
+        },
+        getFitScale: function () {
+          if (!fc.nodes.length) return 1;
+          let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+          for (const n of fc.nodes) {
+            minX = Math.min(minX, n.x); minY = Math.min(minY, n.y);
+            maxX = Math.max(maxX, n.x + n.w); maxY = Math.max(maxY, n.y + n.h);
+          }
+          const w = Math.max(maxX - minX + 80, 200);
+          const h = Math.max(maxY - minY + 80, 150);
+          const cw = Math.max(0, wrap.clientWidth - 24), ch = Math.max(0, wrap.clientHeight - 24);
+          if (!cw || !ch) return 1;
+          const z = Math.max(0.3, Math.min(cw / w, ch / h, 1));
+          fitScroll = { x: Math.max(0, (minX - 40) * z), y: Math.max(0, (minY - 40) * z) };
+          return z;
+        },
+        afterFit: function () {
+          if (fitScroll) {
+            wrap.scrollLeft = fitScroll.x;
+            wrap.scrollTop = fitScroll.y;
+            fitScroll = null;
+          }
+        }
+      })
     );
     view.append(toolbar);
 
@@ -298,7 +346,7 @@
     view.append(hint);
 
     const wrap = el('div', { class: 'flow-wrap' });
-    const canvas = el('div', { class: 'flow-canvas' });
+    canvas = el('div', { class: 'flow-canvas' });
     const svg = document.createElementNS(SVG_NS, 'svg');
     svg.setAttribute('class', 'flow-svg');
     canvas.append(svg);
@@ -417,7 +465,8 @@
       });
       nodeEl.addEventListener('pointermove', function (e) {
         if (!dragging) return;
-        const dx = e.clientX - startX, dy = e.clientY - startY;
+        const z = parseFloat(canvas.style.zoom) || 1;
+        const dx = (e.clientX - startX) / z, dy = (e.clientY - startY) / z;
         if (!moved && Math.abs(dx) + Math.abs(dy) < 5) return;
         moved = true;
         nodeEl.classList.add('dragging');
@@ -450,8 +499,9 @@
 
     function addNewNode() {
       const idx = fc.nodes.length;
-      const x = wrap.scrollLeft + 60 + (idx % 6) * 30;
-      const y = wrap.scrollTop + 60 + (idx % 6) * 26;
+      const z = parseFloat(canvas.style.zoom) || 1;
+      const x = wrap.scrollLeft / z + 60 + (idx % 6) * 30;
+      const y = wrap.scrollTop / z + 60 + (idx % 6) * 26;
       const n = model.addNode(fc, x, y, '新阶段');
       buildNodeEl(n);
       selected = { type: 'node', id: n.id };

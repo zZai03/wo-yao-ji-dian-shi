@@ -183,6 +183,9 @@ input, textarea { color: var(--ink); }
 }
 .tool-btn:active { background: var(--accent-soft); }
 .toolbar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; align-items: center; flex-shrink: 0; }
+.zoom-group { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.zoom-btn { min-width: 34px; padding: 8px 9px; }
+.zoom-label { font-size: 12px; color: var(--ink-2); min-width: 36px; text-align: center; }
 
 .title-input {
   border: none; background: transparent; font: inherit; font-size: 19px; font-weight: 700;

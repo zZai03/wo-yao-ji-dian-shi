@@ -41,6 +41,24 @@
     return btn;
   }
 
+  function zoomControls(opts) {
+    opts = opts || {};
+    let zoom = 1;
+    const label = el('span', { class: 'zoom-label', text: '100%' });
+    function apply(z, isFit) {
+      zoom = Math.max(0.3, Math.min(2, Math.round(z * 100) / 100));
+      label.textContent = Math.round(zoom * 100) + '%';
+      if (opts.onChange) opts.onChange(zoom);
+      if (isFit && opts.afterFit) opts.afterFit(zoom);
+    }
+    const dec = el('button', { class: 'tool-btn zoom-btn', text: '－', title: '缩小', onclick: function () { apply(zoom - 0.1); } });
+    const inc = el('button', { class: 'tool-btn zoom-btn', text: '＋', title: '放大', onclick: function () { apply(zoom + 0.1); } });
+    const fit = el('button', { class: 'tool-btn', text: '适应', title: '缩放到适合窗口', onclick: function () { apply(opts.getFitScale ? opts.getFitScale() : 1, true); } });
+    const box = el('div', { class: 'zoom-group' }, dec, label, inc, fit);
+    apply(1);
+    return box;
+  }
+
   const URL_RE = /https?:\/\/[^\s<>"'，。；！？、（）【】「」《》\u4e00-\u9fff]+/i;
   const BARE_RE = /[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:[\/?#][^\s<>"'，。；！？、（）【】「」《》\u4e00-\u9fff]*)?/i;
 
@@ -200,6 +218,7 @@
   RS.components = {
     pinToggle: pinToggle,
     areaPinToggle: areaPinToggle,
+    zoomControls: zoomControls,
     attachmentsEditor: attachmentsEditor,
     normUrl: normUrl
   };
