@@ -202,6 +202,56 @@ test('列表图标：五类既有文件图标带各自的类型色类', function
   assert.ok(feelIcon.classList.contains('type-feeling'), '闻道录图标使用 feeling 类型色');
 });
 
+test('收藏夹：更多操作提供「移动到…」，收藏与收藏夹可移入其他收藏夹', function () {
+  const db = RS.storage.makeDefaultDb();
+  const a = RS.model.createCollection(db, 'root', '甲夹');
+  const b = RS.model.createCollection(db, 'root', '乙夹');
+  const sub = RS.model.createCollection(db, a.id, '甲夹子');
+  const item = RS.model.createItem(db, a.id, '条目甲');
+  const app = fakeApp15(db);
+  let rerenders = 0;
+  app.rerender = function () { rerenders++; };
+
+  const view = RS.views.favoritesNode(app, { id: a.id });
+  document.body.append(view);
+  const layer = document.getElementById('modal-layer');
+
+  const row = view.querySelector('.doc-row[data-id="' + item.id + '"]');
+  row.querySelector('.doc-actions .icon-btn[title="更多操作"]').click();
+  let labels = Array.from(layer.querySelectorAll('.menu-item')).map(function (n) { return n.textContent; });
+  assert.ok(labels.indexOf('移动到…') >= 0, '更多操作含「移动到…」：' + labels.join('/'));
+  layer.querySelectorAll('.menu-item')[labels.indexOf('移动到…')].click();
+
+  assert.equal(layer.querySelector('.modal-title').textContent, '移动到收藏夹');
+  const options = Array.from(layer.querySelectorAll('.menu-item')).map(function (n) { return n.textContent; });
+  assert.deep(options, ['收藏夹', '收藏夹 / 甲夹 / 甲夹子', '收藏夹 / 乙夹'], '列出根、同级子夹与其他收藏夹（排除当前所在夹）');
+  layer.querySelectorAll('.menu-item')[2].click();
+  assert.equal(item.parentId, b.id, '收藏条目移动到目标收藏夹');
+  assert.equal(rerenders, 1, '移动后刷新当前视图');
+  const toasts = Array.from(document.querySelectorAll('#toast-layer .toast')).map(function (n) { return n.textContent; });
+  assert.ok(toasts.indexOf('已移动到「乙夹」') >= 0, '移动成功有提示');
+
+  const subRow = view.querySelector('.doc-row[data-id="' + sub.id + '"]');
+  subRow.querySelector('.doc-actions .icon-btn[title="更多操作"]').click();
+  labels = Array.from(layer.querySelectorAll('.menu-item')).map(function (n) { return n.textContent; });
+  layer.querySelectorAll('.menu-item')[labels.indexOf('移动到…')].click();
+  const subOptions = Array.from(layer.querySelectorAll('.menu-item')).map(function (n) { return n.textContent; });
+  assert.deep(subOptions, ['收藏夹', '收藏夹 / 乙夹'], '收藏夹自身与子孙不可选为目标');
+  layer.querySelectorAll('.menu-item')[1].click();
+  assert.equal(sub.parentId, b.id, '收藏夹移动到目标收藏夹');
+  assert.equal(rerenders, 2);
+
+  const itemView = RS.views.favoritesNode(app, { id: item.id });
+  document.body.append(itemView);
+  itemView.querySelector('.header-actions .icon-btn[title="更多操作"]').click();
+  labels = Array.from(layer.querySelectorAll('.menu-item')).map(function (n) { return n.textContent; });
+  assert.ok(labels.indexOf('移动到…') >= 0, '收藏详情页同样提供「移动到…」');
+  RS.ui.closeTopModal();
+  RS.ui.closeTopModal();
+  itemView.remove();
+  view.remove();
+});
+
 test('编辑器：省记本/收藏/闻道录的主题字段统一改称「书与笔」', function () {
   const db = RS.storage.makeDefaultDb();
   const lesson = RS.model.createLesson(db);

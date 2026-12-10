@@ -295,6 +295,38 @@
     return true;
   }
 
+  function canMoveFavNode(db, id, newParentId) {
+    if (id === db.favorites.rootId) return false;
+    const node = getFavNode(db, id);
+    const target = getFavNode(db, newParentId);
+    if (!node || !target || target.type !== 'collection') return false;
+    if (node.parentId === newParentId) return false;
+    let cur = target;
+    const seen = new Set();
+    while (cur && !seen.has(cur.id)) {
+      if (cur.id === id) return false;
+      seen.add(cur.id);
+      cur = cur.parentId ? getFavNode(db, cur.parentId) : null;
+    }
+    return true;
+  }
+
+  function moveFavNode(db, id, newParentId) {
+    if (!canMoveFavNode(db, id, newParentId)) return false;
+    const node = getFavNode(db, id);
+    const oldParent = node.parentId ? getFavNode(db, node.parentId) : null;
+    const target = getFavNode(db, newParentId);
+    if (oldParent && oldParent.type === 'collection') {
+      oldParent.children = oldParent.children.filter(function (c) { return c !== id; });
+      touch(oldParent);
+    }
+    target.children.push(id);
+    node.parentId = newParentId;
+    touch(node);
+    touch(target);
+    return true;
+  }
+
   // ---------- 附件 ----------
   function addAttachment(doc, att) {
     if (!doc || !Array.isArray(doc.attachments) || !att) return null;
@@ -486,6 +518,7 @@
     setAreaPin: setAreaPin, areaSorted: areaSorted,
     getFavNode: getFavNode, favChildren: favChildren, createCollection: createCollection, createItem: createItem,
     renameFavNode: renameFavNode, favPath: favPath, deleteFavNode: deleteFavNode,
+    canMoveFavNode: canMoveFavNode, moveFavNode: moveFavNode,
     addAttachment: addAttachment, removeAttachment: removeAttachment, renameAttachment: renameAttachment,
     createLesson: createLesson, findLesson: findLesson, deleteLesson: deleteLesson,
     createQa: createQa, findQa: findQa, deleteQa: deleteQa,

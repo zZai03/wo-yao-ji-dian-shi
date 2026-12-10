@@ -76,6 +76,36 @@ test('收藏夹：根收藏夹不可删除', function () {
   assert.ok(db.favorites.nodes.root);
 });
 
+test('收藏夹：收藏与收藏夹可移动到其他收藏夹，防循环且置顶保留', function () {
+  const db = freshDb5();
+  const a = M5.createCollection(db, 'root', 'A');
+  const b = M5.createCollection(db, 'root', 'B');
+  const sub = M5.createCollection(db, a.id, 'A-子');
+  const item = M5.createItem(db, a.id, '条目');
+  M5.setAreaPin(item, true);
+  M5.pinDoc(db, 'favorites', 'node', item.id);
+
+  assert.notOk(M5.moveFavNode(db, 'root', a.id), '根收藏夹不可移动');
+  assert.notOk(M5.moveFavNode(db, a.id, a.id), '不可移入自身');
+  assert.notOk(M5.moveFavNode(db, a.id, sub.id), '不可移入自己的子孙收藏夹');
+  assert.notOk(M5.moveFavNode(db, a.id, 'root'), '已在目标收藏夹时视为失败');
+  assert.notOk(M5.moveFavNode(db, item.id, item.id), '收藏条目不能作为移动目标');
+  assert.notOk(M5.moveFavNode(db, 'ghost', a.id), '不存在的节点不可移动');
+  assert.notOk(M5.moveFavNode(db, item.id, 'ghost'), '目标不存在时不可移动');
+
+  assert.ok(M5.moveFavNode(db, item.id, b.id), '收藏条目可移动到其他收藏夹');
+  assert.equal(item.parentId, b.id);
+  assert.equal(a.children.indexOf(item.id), -1, '原收藏夹移除条目');
+  assert.equal(b.children[b.children.length - 1], item.id, '目标收藏夹末尾追加');
+  assert.ok(item.areaPinned, '区内置顶状态随移动保留');
+  assert.equal(M5.resolvedPins(db).length, 1, '主页置顶不受移动影响');
+
+  assert.ok(M5.moveFavNode(db, sub.id, 'root'), '收藏夹可移动到根');
+  assert.equal(sub.parentId, 'root');
+  assert.equal(a.children.indexOf(sub.id), -1, '原父收藏夹移除该子夹');
+  assert.ok(db.favorites.nodes.root.children.indexOf(sub.id) >= 0);
+});
+
 test('收藏夹：主题文字可保存并往返', async function () {
   const db = freshDb5();
   const item = M5.createItem(db, 'root', '参考网站');

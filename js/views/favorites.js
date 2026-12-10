@@ -6,6 +6,37 @@
   const model = RS.model;
   const comp = RS.components;
 
+  function moveDialog(app, node) {
+    const db = app.db;
+    const targets = [];
+    for (const id of Object.keys(db.favorites.nodes)) {
+      if (!model.canMoveFavNode(db, node.id, id)) continue;
+      const path = model.favPath(db, id).map(function (p) { return p.name; }).join(' / ');
+      targets.push({ id: id, name: db.favorites.nodes[id].name, path: path });
+    }
+    if (!targets.length) {
+      ui.toast('没有可移动到的收藏夹');
+      return;
+    }
+    targets.sort(function (a, b) { return a.path.localeCompare(b.path, 'zh'); });
+    const body = el('div', { class: 'move-list' });
+    let m = null;
+    for (const t of targets) {
+      body.append(el('button', {
+        class: 'menu-item', text: t.path, title: '移动到「' + t.name + '」',
+        onclick: function () {
+          m.close();
+          if (model.moveFavNode(db, node.id, t.id)) {
+            app.save();
+            app.rerender();
+            ui.toast('已移动到「' + t.name + '」');
+          }
+        }
+      }));
+    }
+    m = ui.openModal({ title: '移动到收藏夹', body: body, actions: [{ label: '取消' }] });
+  }
+
   function childMenu(app, node, onMulti) {
     const db = app.db;
     const items = [
@@ -19,7 +50,8 @@
             app.rerender();
           }
         }
-      }
+      },
+      { label: '移动到…', onClick: function () { moveDialog(app, node); } }
     ];
     if (onMulti) items.push({ label: '多选', onClick: onMulti });
     items.push({
@@ -162,16 +194,19 @@
     const moreBtn = el('button', {
       class: 'icon-btn', html: ui.ICONS.more, title: '更多操作',
       onclick: function () {
-        ui.moreMenu([{
-          label: '删除收藏', danger: true,
-          onClick: async function () {
-            const ok = await ui.confirmDialog('删除「' + node.name + '」？删除后无法恢复。', { danger: true, okText: '删除' });
-            if (!ok) return;
-            model.deleteFavNode(db, node.id);
-            app.save();
-            app.back();
+        ui.moreMenu([
+          { label: '移动到…', onClick: function () { moveDialog(app, node); } },
+          {
+            label: '删除收藏', danger: true,
+            onClick: async function () {
+              const ok = await ui.confirmDialog('删除「' + node.name + '」？删除后无法恢复。', { danger: true, okText: '删除' });
+              if (!ok) return;
+              model.deleteFavNode(db, node.id);
+              app.save();
+              app.back();
+            }
           }
-        }]);
+        ]);
       }
     });
 
