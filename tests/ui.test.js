@@ -32,6 +32,16 @@ test('省记本：标题、模块名与图标使用新命名', function () {
   view.querySelectorAll('.segmented button')[0].click();
 });
 
+test('闻道录：标题、图标与新建按钮使用新命名', function () {
+  const db = RS.storage.makeDefaultDb();
+  RS.model.createFeeling(db);
+  const app = fakeApp15(db);
+  const view = RS.views.feelings(app);
+  assert.equal(view.querySelector('.view-title').textContent, '闻道录');
+  assert.equal(view.querySelector('.doc-row .type-icon').textContent, '闻', '闻道录使用「闻」图标');
+  assert.ok(view.querySelector('.create-btn').textContent.indexOf('闻道录') >= 0);
+});
+
 test('收藏夹：区域本身（根）不显示置顶按钮，子收藏夹与收藏条目可置顶', function () {
   const db = RS.storage.makeDefaultDb();
   const c = RS.model.createCollection(db, 'root');

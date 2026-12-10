@@ -9,7 +9,7 @@
     { view: 'plans', name: '计划表' },
     { view: 'favorites', name: '收藏夹' },
     { view: 'study', name: '省记本' },
-    { view: 'feelings', name: '感与得' }
+    { view: 'feelings', name: '闻道录' }
   ];
 
   function openPin(app, pin) {

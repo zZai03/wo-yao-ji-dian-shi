@@ -1,22 +1,22 @@
-// 阶段7：感与得测试
+// 阶段7：闻道录测试
 const M7 = RS.model;
 const S7 = RS.storage;
 
 function freshDb7() { return S7.makeDefaultDb(); }
 
-test('感与得：新建默认字段与命名递增', function () {
+test('闻道录：新建默认字段与命名递增', function () {
   const db = freshDb7();
   const a = M7.createFeeling(db);
   const b = M7.createFeeling(db);
-  assert.equal(a.name, '感与得 1');
-  assert.equal(b.name, '感与得 2');
+  assert.equal(a.name, '闻道录 1');
+  assert.equal(b.name, '闻道录 2');
   assert.equal(a.topic, '');
   assert.deep(a.attachments, []);
   assert.ok(a.createdAt > 0 && a.updatedAt > 0);
   assert.equal(db.feelings.length, 2);
 });
 
-test('感与得：查找、重命名与删除', function () {
+test('闻道录：查找、重命名与删除', function () {
   const db = freshDb7();
   const a = M7.createFeeling(db);
   assert.ok(M7.findFeeling(db, a.id));
@@ -28,7 +28,7 @@ test('感与得：查找、重命名与删除', function () {
   assert.notOk(M7.deleteFeeling(db, a.id));
 });
 
-test('感与得：删除时清理其置顶', function () {
+test('闻道录：删除时清理其置顶', function () {
   const db = freshDb7();
   const a = M7.createFeeling(db);
   M7.pinDoc(db, 'feelings', 'feeling', a.id);
@@ -38,7 +38,7 @@ test('感与得：删除时清理其置顶', function () {
   assert.equal(M7.resolvedPins(db).length, 0);
 });
 
-test('感与得：附件图片与链接的增删', function () {
+test('闻道录：附件图片与链接的增删', function () {
   const db = freshDb7();
   const a = M7.createFeeling(db);
   const img = M7.addAttachment(a, { type: 'image', dataUrl: 'data:image/jpeg;base64,EEEE', fileName: '现场.jpg' });
@@ -49,7 +49,7 @@ test('感与得：附件图片与链接的增删', function () {
   assert.equal(a.attachments[0].id, link.id);
 });
 
-test('感与得：存取往返后主题与附件保留', async function () {
+test('闻道录：存取往返后主题与附件保留', async function () {
   const db = freshDb7();
   const a = M7.createFeeling(db);
   a.name = '产品发布会感想';
@@ -63,7 +63,7 @@ test('感与得：存取往返后主题与附件保留', async function () {
   assert.equal(re.feelings[0].attachments[0].label, '演示文稿');
 });
 
-test('感与得：置顶解析显示标题与区标签', function () {
+test('闻道录：置顶解析显示标题与区标签', function () {
   const db = freshDb7();
   const a = M7.createFeeling(db);
   M7.createFeeling(db);
@@ -72,7 +72,7 @@ test('感与得：置顶解析显示标题与区标签', function () {
   const r = M7.resolvedPins(db);
   assert.equal(r.length, 1);
   assert.equal(r[0].title, '周末思考');
-  assert.equal(r[0].areaLabel, '感与得');
+  assert.equal(r[0].areaLabel, '闻道录');
   assert.equal(r[0].pin.area, 'feelings');
   assert.equal(r[0].pin.kind, 'feeling');
 });
