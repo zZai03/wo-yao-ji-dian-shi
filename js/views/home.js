@@ -162,6 +162,7 @@
       onChange: function (html) {
         model.setNote(db, html);
         app.save();
+        RS.notePip.push(html);
       }
     });
     noteBox.classList.add('note-editor');
@@ -179,7 +180,14 @@
 
     view.append(el('div', { class: 'top-zone' },
       el('div', { class: 'note-pane' },
-        el('div', { class: 'pane-label', text: '便签' }),
+        el('div', { class: 'pane-head' },
+          el('div', { class: 'pane-label', text: '便签' }),
+          el('button', {
+            class: 'note-pip-btn', type: 'button', text: '悬浮',
+            title: '打开置顶便签小窗（手动开启）',
+            onclick: function () { RS.notePip.open(app); }
+          })
+        ),
         noteBox
       ),
       el('div', { class: 'pins-pane' },

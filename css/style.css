@@ -99,6 +99,14 @@ input, textarea { color: var(--ink); }
 .note-pane { padding: 14px 14px 10px; display: flex; flex-direction: column; min-width: 0; }
 .pins-pane { border-left: 1px solid var(--line); padding: 14px 10px 6px; display: flex; flex-direction: column; min-width: 0; }
 .pane-label { font-size: 11.5px; color: var(--muted); letter-spacing: 2.5px; font-weight: 600; margin-bottom: 9px; flex-shrink: 0; }
+.pane-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 9px; flex-shrink: 0; }
+.pane-head .pane-label { margin-bottom: 0; }
+.note-pip-btn {
+  border: 1px solid var(--line); background: var(--card); color: var(--accent-ink);
+  font-size: 11px; border-radius: 8px; padding: 3px 9px; cursor: pointer; letter-spacing: 1px;
+  flex-shrink: 0;
+}
+.note-pip-btn:active { background: var(--accent-soft); }
 .note-input {
   flex: 1; width: 100%; border: none; outline: none; resize: none; background: transparent;
   font: inherit; font-size: 14.5px; line-height: 1.75; min-height: 230px; padding: 0;
