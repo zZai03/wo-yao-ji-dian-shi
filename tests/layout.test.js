@@ -202,6 +202,22 @@ test('富文本加粗按钮：激活态与普通态有可见的颜色差异', as
   sandbox.host.remove();
 });
 
+test('拖拽排序：选中行有清新青色描边与弹性抬起动画', async function () {
+  const db = RS.storage.makeDefaultDb();
+  const sandbox = await styledSandbox(db, function () {
+    const row = document.createElement('div');
+    row.className = 'doc-row drag-active';
+    row.textContent = '行';
+    return row;
+  });
+  const cs = getComputedStyle(sandbox.view);
+  assert.equal(cs.animationName, 'dragPickup', '抬起瞬间播放弹性动画');
+  assert.ok(cs.boxShadow.indexOf('47, 163, 155') >= 0, '选中行带青色描边：' + cs.boxShadow);
+  assert.ok(cs.boxShadow.indexOf('14px') >= 0, '选中行带抬起阴影');
+  assert.equal(cs.zIndex, '5', '选中行浮于其他行之上');
+  sandbox.host.remove();
+});
+
 test('富文本颜色盘：7 列圆形色块网格，按钮内含当前色圆点', async function () {
   const db = RS.storage.makeDefaultDb();
   const sandbox = await styledSandbox(db, function () {

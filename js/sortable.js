@@ -7,6 +7,29 @@
     });
   }
 
+  function captureRects(listEl, skip) {
+    const map = new Map();
+    for (const r of rowsOf(listEl)) {
+      if (r !== skip) map.set(r, r.getBoundingClientRect());
+    }
+    return map;
+  }
+
+  // FLIP：换位前记录位置，换位后用弹性缓动把被挤开的行滑回新位置
+  function playMoveAnimation(listEl, before, skip) {
+    for (const r of rowsOf(listEl)) {
+      if (r === skip) continue;
+      const b = before.get(r);
+      if (!b) continue;
+      const dy = b.top - r.getBoundingClientRect().top;
+      if (Math.abs(dy) < 1 || typeof r.animate !== 'function') continue;
+      r.animate(
+        [{ transform: 'translateY(' + dy + 'px)' }, { transform: 'translateY(0)' }],
+        { duration: 300, easing: 'cubic-bezier(.34, 1.56, .64, 1)' }
+      );
+    }
+  }
+
   function attach(listEl, opts) {
     opts = opts || {};
     const touchHold = opts.hold || 350;
@@ -74,17 +97,23 @@
         const box = r.getBoundingClientRect();
         if (y < box.top + box.height / 2) { ref = r; break; }
       }
+      let before = null;
       if (ref) {
-        if (dragRow.nextElementSibling !== ref) listEl.insertBefore(dragRow, ref);
+        if (dragRow.nextElementSibling !== ref) {
+          before = captureRects(listEl, dragRow);
+          listEl.insertBefore(dragRow, ref);
+        }
       } else {
         let lastSame = null;
         for (const r of rows) {
           if (r !== dragRow && sameGroup(r, dragRow)) lastSame = r;
         }
         if (lastSame && lastSame.nextElementSibling !== dragRow) {
+          before = captureRects(listEl, dragRow);
           listEl.insertBefore(dragRow, lastSame.nextElementSibling);
         }
       }
+      if (before) playMoveAnimation(listEl, before, dragRow);
       const lb = listEl.getBoundingClientRect();
       if (y < lb.top + 28) listEl.scrollTop -= 12;
       else if (y > lb.bottom - 28) listEl.scrollTop += 12;
@@ -100,6 +129,9 @@
       unbindDocument();
       row.classList.remove('drag-active');
       listEl.classList.remove('sorting');
+      if (typeof row.animate === 'function') {
+        row.animate([{ transform: 'scale(1.012)' }, { transform: 'scale(1)' }], { duration: 180, easing: 'ease-out' });
+      }
       try { row.releasePointerCapture(e.pointerId); } catch (_) { /* ignore */ }
       pointerId = null;
       justDragged = true;

@@ -92,6 +92,29 @@ test('排序：鼠标按下后移动即开始拖拽，无需保持完全静止�
   view.remove();
 });
 
+test('排序：换位时相邻行带弹性滑动动画，落位后回弹', async function () {
+  const db = S21.makeDefaultDb();
+  M21.createFeeling(db).name = '甲';
+  M21.createFeeling(db).name = '乙';
+  M21.createFeeling(db).name = '丙';
+  const app = fakeApp21(db);
+  const view = RS.views.feelings(app);
+  document.body.append(view);
+
+  const rows = view.querySelectorAll('.doc-row');
+  const dragging = rows[0];
+  const last = rows[rows.length - 1].getBoundingClientRect();
+  await quickMouseDrag(dragging, last.bottom - 4);
+
+  const movedSibling = view.querySelectorAll('.doc-row')[1];
+  const anims = movedSibling.getAnimations ? movedSibling.getAnimations() : [];
+  assert.ok(anims.length >= 1, '被挤开的行有滑动动画');
+  const timing = anims[0].effect && anims[0].effect.getTiming ? anims[0].effect.getTiming() : null;
+  assert.ok(timing, '可读取动画参数');
+  assert.ok(String(timing.easing).indexOf('cubic-bezier') >= 0, '使用弹性缓动：' + timing.easing);
+  view.remove();
+});
+
 test('排序：原地点击仍正常打开文档', async function () {
   const db = S21.makeDefaultDb();
   M21.createFeeling(db).name = '甲';
