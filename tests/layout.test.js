@@ -134,6 +134,14 @@ test('置顶词条：七类文件分别显示具体类型并使用不同中性�
   assert.equal(new Set(backgrounds).size, 7, '七类词条底色互不相同');
   assert.equal(chips[0].title, '计划表 · 表格', '悬停说明保留所属功能区');
   assert.equal(chips[3].title, '收藏夹 · 收藏');
+  chips.forEach(function (c, i) {
+    const cs = getComputedStyle(c);
+    assert.equal(cs.fontSize, '9.5px', '词条前缀字号略缩，让文件名更突出 #' + i);
+    assert.equal(cs.letterSpacing, '0.5px', '词条字距收紧');
+    assert.equal(cs.paddingLeft, '5px', '词条内边距略减');
+  });
+  const firstItem = sandbox.view.querySelector('.pin-item');
+  assert.equal(getComputedStyle(firstItem).gap, '6.5px', '词条与文件名间距微调收紧');
   sandbox.host.remove();
 });
 

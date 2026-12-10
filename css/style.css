@@ -191,7 +191,7 @@ input, textarea { color: var(--ink); }
 .note-input::placeholder { color: #b9c7c3; }
 .pins-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 0; }
 .pin-item {
-  display: flex; align-items: center; gap: 7px; padding: 9px 4px;
+  display: flex; align-items: center; gap: 6.5px; padding: 9px 4px;
   border-bottom: 1px solid var(--line); cursor: pointer; flex-shrink: 0;
   user-select: none; -webkit-user-select: none;
 }
@@ -204,8 +204,8 @@ input, textarea { color: var(--ink); }
 .type-qa { --type-color: #b08e4f; --type-soft: #f6efdd; }
 .type-feeling { --type-color: #7f8f5a; --type-soft: #edf2e2; }
 .pin-item-area {
-  font-size: 10px; color: var(--type-color, var(--accent-ink)); letter-spacing: 1px;
-  background: var(--type-soft, var(--accent-soft)); border-radius: 6px; padding: 2px 6px; flex-shrink: 0;
+  font-size: 9.5px; color: var(--type-color, var(--accent-ink)); letter-spacing: 0.5px;
+  background: var(--type-soft, var(--accent-soft)); border-radius: 6px; padding: 2px 5px; flex-shrink: 0;
 }
 .pin-item-title {
   font-size: 12.5px; line-height: 1.45; flex: 1; min-width: 0;
