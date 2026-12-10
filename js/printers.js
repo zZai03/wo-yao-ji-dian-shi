@@ -74,12 +74,20 @@
       }));
       if (e.label) {
         const mid = geom.midPoint(seg.x1, seg.y1, seg.x2, seg.y2);
+        const lines = e.label.split(/\r?\n/);
         const t = mk('text', {
-          x: mid.x, y: mid.y - 5,
+          x: mid.x,
           'text-anchor': 'middle', 'font-size': 12,
           fill: '#5d6f69', 'paint-order': 'stroke', stroke: '#ffffff', 'stroke-width': 4
         });
-        t.textContent = e.label;
+        lines.forEach(function (line, i) {
+          const span = document.createElementNS(svgNS, 'tspan');
+          span.setAttribute('x', mid.x);
+          if (i === 0) span.setAttribute('y', mid.y - 5 - (lines.length - 1) * 7);
+          else span.setAttribute('dy', 14);
+          span.textContent = line === '' ? ' ' : line;
+          t.append(span);
+        });
         svg.append(t);
       }
     }

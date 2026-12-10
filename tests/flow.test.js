@@ -137,6 +137,40 @@ test('流程图：刷新后节点与箭头完整保留（存储往返）', async
   assert.equal(f2.edges[0].label, '测试通过');
 });
 
+test('流程图：箭头文字含换行时在编辑器中按多行渲染', function () {
+  const db = freshDb4();
+  const f = M4.createFlowchart(db);
+  const a = M4.addNode(f, 0, 0, 'A');
+  const b = M4.addNode(f, 300, 0, 'B');
+  M4.addEdge(f, a.id, b.id, '第一行\n第二行\n第三行');
+  const app = { db: db, save: function () {}, rerender: function () {}, go: function () {}, back: function () {}, home: function () {} };
+  const view = RS.views.plansFlow(app, { id: f.id });
+  document.body.append(view);
+  const label = view.querySelector('.flow-edge-label');
+  assert.ok(label, '应渲染箭头文字');
+  const spans = label.querySelectorAll('tspan');
+  assert.equal(spans.length, 3);
+  assert.deep(Array.from(spans).map(function (s) { return s.textContent; }), ['第一行', '第二行', '第三行']);
+  assert.equal(spans[1].getAttribute('dy'), '15', '换行以 dy 逐行堆叠');
+  view.remove();
+});
+
+test('导出：箭头多行文字逐行输出', function () {
+  const db = freshDb4();
+  const f = M4.createFlowchart(db);
+  const a = M4.addNode(f, 0, 0, '开始');
+  const b = M4.addNode(f, 300, 0, '结束');
+  M4.addEdge(f, a.id, b.id, '第一步\n第二步');
+  const sheet = RS.printers.buildPrintFlowchart(f);
+  const label = Array.from(sheet.querySelectorAll('svg text')).find(function (t) { return t.querySelector('tspan'); });
+  assert.ok(label, '导出应包含箭头文字');
+  const spans = label.querySelectorAll('tspan');
+  assert.equal(spans.length, 2);
+  assert.deep(Array.from(spans).map(function (s) { return s.textContent; }), ['第一步', '第二步']);
+  assert.ok(spans[0].getAttribute('y') != null, '首行使用绝对 y 定位');
+  assert.equal(spans[1].getAttribute('dy'), '14', '后续行按 dy 下移');
+});
+
 test('导出：流程图 PDF 内容包含标题、节点与箭头文字', function () {
   const db = freshDb4();
   const f = M4.createFlowchart(db);

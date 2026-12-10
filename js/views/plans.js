@@ -333,11 +333,18 @@
         g.append(hit, line);
         if (e.label) {
           const mid = RS.flowgeom.midPoint(seg.x1, seg.y1, seg.x2, seg.y2);
+          const lines = e.label.split(/\r?\n/);
           const text = document.createElementNS(SVG_NS, 'text');
           text.setAttribute('x', mid.x);
-          text.setAttribute('y', mid.y - 6);
+          text.setAttribute('y', mid.y - 6 - (lines.length - 1) * 7.5);
           text.setAttribute('class', 'flow-edge-label');
-          text.textContent = e.label;
+          lines.forEach(function (line, i) {
+            const span = document.createElementNS(SVG_NS, 'tspan');
+            span.setAttribute('x', mid.x);
+            span.setAttribute('dy', i === 0 ? 0 : 15);
+            span.textContent = line === '' ? ' ' : line;
+            text.append(span);
+          });
           g.append(text);
         }
         svg.append(g);
