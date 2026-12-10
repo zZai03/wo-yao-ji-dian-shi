@@ -1,4 +1,4 @@
-// 阶段6：省记本（吃一堑 + 路漫漫）测试
+// 阶段6：省记本（吃一堑 + 惑与解）测试
 const M6 = RS.model;
 const S6 = RS.storage;
 
@@ -16,12 +16,12 @@ test('省记本：新建吃一堑默认字段与命名递增', function () {
   assert.equal(db.study.lessons.length, 2);
 });
 
-test('省记本：新建路漫漫默认字段与命名递增', function () {
+test('省记本：新建惑与解默认字段与命名递增', function () {
   const db = freshDb6();
   const a = M6.createQa(db);
   const b = M6.createQa(db);
-  assert.equal(a.name, '路漫漫 1');
-  assert.equal(b.name, '路漫漫 2');
+  assert.equal(a.name, '惑与解 1');
+  assert.equal(b.name, '惑与解 2');
   assert.equal(a.question, '');
   assert.equal(a.answer, '');
   assert.ok(Array.isArray(a.attachments));
@@ -48,7 +48,7 @@ test('省记本：删除吃一堑并清理其置顶', function () {
   assert.notOk(M6.deleteLesson(db, a.id));
 });
 
-test('省记本：删除路漫漫并清理其置顶', function () {
+test('省记本：删除惑与解并清理其置顶', function () {
   const db = freshDb6();
   const q = M6.createQa(db);
   M6.pinDoc(db, 'study', 'qa', q.id);
@@ -58,7 +58,7 @@ test('省记本：删除路漫漫并清理其置顶', function () {
   assert.equal(M6.resolvedPins(db).length, 0);
 });
 
-test('省记本：路漫漫支持答案附件（图片+链接）', function () {
+test('省记本：惑与解支持答案附件（图片+链接）', function () {
   const db = freshDb6();
   const q = M6.createQa(db);
   M6.addAttachment(q, { type: 'image', dataUrl: 'data:image/png;base64,DDDD', fileName: '推导图.png' });
@@ -103,6 +103,22 @@ test('省记本：normalizeDb 修复损坏的省记本数据', function () {
   assert.deep(db.feelings, []);
 });
 
+test('省记本：旧默认名「路漫漫」迁移为「惑与解」，自定义名称保留', function () {
+  const db = S6.normalizeDb({
+    study: {
+      lessons: [],
+      qas: [
+        { id: 'q1', name: '路漫漫 1', question: '', answer: '' },
+        { id: 'q2', name: '路漫漫', question: '', answer: '' },
+        { id: 'q3', name: '路漫漫其修远兮', question: '', answer: '' }
+      ]
+    }
+  });
+  assert.equal(db.study.qas[0].name, '惑与解 1');
+  assert.equal(db.study.qas[1].name, '惑与解');
+  assert.equal(db.study.qas[2].name, '路漫漫其修远兮', '自定义名称不被误改');
+});
+
 test('省记本：置顶解析显示区标签与标题', function () {
   const db = freshDb6();
   const l = M6.createLesson(db);
@@ -114,5 +130,5 @@ test('省记本：置顶解析显示区标签与标题', function () {
   assert.equal(r.length, 2);
   assert.equal(r[0].title, '改过的感悟名');
   assert.equal(r[0].areaLabel, '省记本');
-  assert.equal(r[1].title, '路漫漫 1');
+  assert.equal(r[1].title, '惑与解 1');
 });

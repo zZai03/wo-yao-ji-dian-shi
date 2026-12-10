@@ -225,7 +225,9 @@
         return normalizeDocBase(n, { topic: str(n.topic) });
       });
       db.study.qas = normalizePlanDocArray(raw.study.qas, function (n) {
-        return normalizeDocBase(n, { question: str(n.question), answer: str(n.answer) });
+        const doc = normalizeDocBase(n, { question: str(n.question), answer: str(n.answer) });
+        doc.name = doc.name.replace(/^路漫漫(\s+\d+)?$/, '惑与解$1');
+        return doc;
       });
     }
     if (Array.isArray(raw.feelings)) {

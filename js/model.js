@@ -353,7 +353,7 @@
   }
 
   function createQa(db) {
-    const doc = { id: uid(), name: uniqueName(db.study.qas, '路漫漫'), question: '', answer: '', attachments: [], createdAt: now(), updatedAt: now() };
+    const doc = { id: uid(), name: uniqueName(db.study.qas, '惑与解'), question: '', answer: '', attachments: [], createdAt: now(), updatedAt: now() };
     db.study.qas.unshift(doc);
     return doc;
   }

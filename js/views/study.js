@@ -15,7 +15,7 @@
       app.go(isLesson ? 'study-lesson' : 'study-qa', { id: doc.id });
     };
     return el('div', { class: 'doc-row' + (doc.areaPinned ? ' pinned' : ''), 'data-id': doc.id, onclick: open },
-      el('div', { class: 'type-icon' + (isLesson ? '' : ' book'), text: isLesson ? '堑' : '问' }),
+      el('div', { class: 'type-icon' + (isLesson ? '' : ' book'), text: isLesson ? '堑' : '惑' }),
       el('div', { class: 'doc-main' },
         el('div', { class: 'doc-name', text: doc.name }),
         el('div', {
@@ -66,7 +66,7 @@
     view.append(ui.viewHeader('省记本', { onBack: function () { app.home(); } }));
 
     const seg = el('div', { class: 'segmented' });
-    const tabs = [['lesson', '吃一堑'], ['qa', '路漫漫']];
+    const tabs = [['lesson', '吃一堑'], ['qa', '惑与解']];
     for (const t of tabs) {
       seg.append(el('button', {
         class: t[0] === activeTab ? 'active' : '',
@@ -84,7 +84,7 @@
         class: 'empty',
         text: activeTab === 'lesson'
           ? '还没有吃一堑\n点击下方按钮，记下第一条经验'
-          : '还没有路漫漫\n点击下方按钮，记录第一条疑问'
+          : '还没有惑与解\n点击下方按钮，记下第一个困惑'
       }));
     } else {
       for (const d of model.areaSorted(docs)) list.append(docRow(app, d, activeTab, function () { startMulti(); }));
@@ -110,7 +110,7 @@
 
     view.append(el('button', {
       class: 'primary-btn create-btn',
-      text: activeTab === 'lesson' ? '＋ 新建吃一堑' : '＋ 新建路漫漫',
+      text: activeTab === 'lesson' ? '＋ 新建吃一堑' : '＋ 新建惑与解',
       onclick: function () {
         if (activeTab === 'lesson') {
           const d = model.createLesson(db);
@@ -169,7 +169,7 @@
 
   function deleteAction(app, doc, kind) {
     return {
-      label: '删除' + (kind === 'lesson' ? '吃一堑' : '路漫漫'), danger: true,
+      label: '删除' + (kind === 'lesson' ? '吃一堑' : '惑与解'), danger: true,
       onClick: async function () {
         const ok = await ui.confirmDialog('删除「' + doc.name + '」？删除后无法恢复。', { danger: true, okText: '删除' });
         if (!ok) return;
@@ -219,7 +219,7 @@
         class: 'icon-btn back-btn', html: ui.ICONS.back, title: '返回',
         onclick: function () { app.back(); }
       }),
-      el('div', { class: 'view-title', text: '路漫漫' }),
+      el('div', { class: 'view-title', text: '惑与解' }),
       el('div', { class: 'header-actions' },
         comp.pinToggle(app, 'study', 'qa', doc.id),
         el('button', {

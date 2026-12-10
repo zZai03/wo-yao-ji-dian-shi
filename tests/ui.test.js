@@ -136,7 +136,7 @@ test('省记本：标题、模块名与图标使用新命名', function () {
   const view = RS.views.study(app);
   assert.equal(view.querySelector('.view-title').textContent, '省记本');
   const tabs = Array.from(view.querySelectorAll('.segmented button')).map(function (b) { return b.textContent; });
-  assert.deep(tabs, ['吃一堑', '路漫漫']);
+  assert.deep(tabs, ['吃一堑', '惑与解']);
   const lessonRow = view.querySelector('.doc-row');
   assert.equal(lessonRow.querySelector('.type-icon').textContent, '堑', '吃一堑使用「堑」图标');
 
@@ -144,8 +144,8 @@ test('省记本：标题、模块名与图标使用新命名', function () {
   qaTabBtn.click();
   const qaView = RS.views.study(app);
   const qaRow = qaView.querySelector('.doc-row');
-  assert.equal(qaRow.querySelector('.type-icon').textContent, '问', '路漫漫仍使用「问」图标');
-  assert.ok(qaView.querySelector('.segmented button.active').textContent === '路漫漫');
+  assert.equal(qaRow.querySelector('.type-icon').textContent, '惑', '惑与解使用「惑」图标');
+  assert.ok(qaView.querySelector('.segmented button.active').textContent === '惑与解');
   view.querySelectorAll('.segmented button')[0].click();
 });
 
