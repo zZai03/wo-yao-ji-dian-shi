@@ -107,6 +107,47 @@ input, textarea { color: var(--ink); }
   flex-shrink: 0;
 }
 .note-pip-btn:active { background: var(--accent-soft); }
+
+/* 便签悬浮小窗（应用内，无浏览器边框） */
+.note-float {
+  position: fixed; z-index: 45; width: 330px; height: 320px;
+  max-width: calc(100vw - 16px); max-height: calc(100vh - 16px);
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--card); border: 1px solid #dbe7e3; border-radius: 16px;
+  box-shadow: 0 18px 48px rgba(28, 52, 46, 0.18);
+}
+.note-float-head {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 10px 8px 14px; border-bottom: 1px solid var(--line);
+  cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none;
+  flex-shrink: 0;
+}
+.note-float.dragging .note-float-head { cursor: grabbing; }
+.note-float-label { font-size: 11.5px; letter-spacing: 2.5px; color: var(--muted); font-weight: 600; }
+.note-float-hint {
+  flex: 1; min-width: 0; font-size: 10.5px; color: #a9b7b3;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.note-float-close {
+  width: 24px; height: 24px; border: none; border-radius: 8px;
+  background: transparent; color: var(--muted); font-size: 17px; line-height: 1;
+  cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.note-float-close:hover { background: var(--line); color: var(--ink); }
+.note-float-content {
+  flex: 1; min-height: 0; overflow-y: auto; outline: none;
+  padding: 12px 14px; font-size: 14.5px; line-height: 1.75;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.note-float-content:empty::before {
+  content: attr(data-placeholder); color: #b9c7c3; pointer-events: none;
+}
+.note-float.flash { animation: noteFloatFlash .45s ease; }
+@keyframes noteFloatFlash {
+  0%, 100% { box-shadow: 0 18px 48px rgba(28, 52, 46, 0.18); }
+  40% { box-shadow: 0 0 0 3px rgba(47, 163, 155, 0.35), 0 18px 48px rgba(28, 52, 46, 0.18); }
+}
 .note-input {
   flex: 1; width: 100%; border: none; outline: none; resize: none; background: transparent;
   font: inherit; font-size: 14.5px; line-height: 1.75; min-height: 230px; padding: 0;
