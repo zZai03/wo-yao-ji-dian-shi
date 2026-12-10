@@ -13,8 +13,10 @@ function fakeApp25(db) {
 test('便签悬浮窗：应用内小窗外壳可编辑、净化渲染并回传输入', function () {
   let got = null;
   let closed = false;
+  let alphaGot = null;
   const parts = RS.notePip.buildContent(document, '<b>粗</b><script>alert(1)</script>', function (h) { got = h; }, {
-    onClose: function () { closed = true; }
+    onClose: function () { closed = true; },
+    onAlpha: function (p) { alphaGot = p; }
   });
   assert.ok(parts.wrap.classList.contains('note-float'), '使用应用内小窗外壳');
   assert.equal(parts.wrap.parentElement, null, '构建阶段不自动挂载');
@@ -23,6 +25,17 @@ test('便签悬浮窗：应用内小窗外壳可编辑、净化渲染并回传�
   assert.equal(parts.root.querySelector('script'), null, '脚本被净化');
   assert.ok(parts.head.querySelector('.note-float-label'), '含便签标题');
   assert.ok(parts.head.querySelector('.note-float-hint'), '含同步提示');
+
+  const alpha = parts.wrap.querySelector('.note-float-alpha');
+  assert.ok(alpha, '小窗提供透明度滑杆');
+  assert.equal(alpha.min, '35', '透明度最低保留可读性');
+  assert.equal(alpha.max, '100');
+  assert.equal(alpha.value, '86', '默认透明度为 86%');
+  assert.equal(parts.alphaVal.textContent, '86%', '显示当前透明度');
+  alpha.value = '58';
+  alpha.dispatchEvent(new Event('input', { bubbles: true }));
+  assert.equal(alphaGot, 58, '滑杆变化回传透明度');
+  assert.equal(parts.alphaVal.textContent, '58%');
 
   parts.root.innerHTML = '<b>改动</b>';
   parts.root.dispatchEvent(new Event('input', { bubbles: true }));
@@ -161,5 +174,47 @@ test('便签悬浮窗：固定后锁定位置并可随页面恢复，关闭后�
   const savedAfter = JSON.parse(localStorage.getItem(RS.notePip.STORE_KEY));
   assert.equal(savedAfter.fixed, false, '关闭后解除固定，避免下次启动自动弹出');
   assert.equal(RS.notePip.restore(app), false, '未固定时不会自动恢复');
+  try { localStorage.removeItem(RS.notePip.STORE_KEY); } catch (_) { /* ignore */ }
+});
+
+test('便签悬浮窗：透明度滑杆实时调节，并随固定状态保存恢复', function () {
+  RS.notePip.close();
+  try { localStorage.removeItem(RS.notePip.STORE_KEY); } catch (_) { /* ignore */ }
+  const db = RS.storage.makeDefaultDb();
+  const app = fakeApp25(db);
+
+  const panel = RS.notePip.open(app);
+  const slider = panel.querySelector('.note-float-alpha');
+  assert.ok(slider, '打开的小窗带透明度滑杆');
+  assert.equal(panel.style.getPropertyValue('--note-alpha'), '0.86', '默认玻璃透明度为 86%');
+  assert.equal(slider.value, '86');
+  assert.equal(panel.querySelector('.note-float-alpha-val').textContent, '86%');
+
+  slider.value = '58';
+  slider.dispatchEvent(new Event('input', { bubbles: true }));
+  assert.equal(panel.style.getPropertyValue('--note-alpha'), '0.58', '拖动滑杆即时改变透明度');
+  assert.equal(panel.querySelector('.note-float-alpha-val').textContent, '58%');
+  let saved = JSON.parse(localStorage.getItem(RS.notePip.STORE_KEY));
+  assert.equal(saved.alpha, 58, '透明度写入本地存储');
+
+  slider.value = '10';
+  slider.dispatchEvent(new Event('input', { bubbles: true }));
+  assert.equal(panel.style.getPropertyValue('--note-alpha'), '0.35', '低于下限时收敛到 35%');
+  assert.equal(slider.value, '35', '滑杆同步收敛后的值');
+  assert.equal(panel.querySelector('.note-float-alpha-val').textContent, '35%');
+
+  slider.value = '64';
+  slider.dispatchEvent(new Event('input', { bubbles: true }));
+  panel.querySelector('.note-float-fix').click();
+  assert.ok(RS.notePip.restore(app), '固定后恢复小窗');
+  const panel2 = document.querySelector('.note-float');
+  assert.equal(panel2.style.getPropertyValue('--note-alpha'), '0.64', '恢复后保留透明度');
+  assert.equal(panel2.querySelector('.note-float-alpha').value, '64');
+  assert.equal(panel2.querySelector('.note-float-alpha-val').textContent, '64%');
+
+  panel2.querySelector('.note-float-close').click();
+  const panel3 = RS.notePip.open(app);
+  assert.equal(panel3.style.getPropertyValue('--note-alpha'), '0.64', '关闭后再次打开仍记住透明度');
+  RS.notePip.close();
   try { localStorage.removeItem(RS.notePip.STORE_KEY); } catch (_) { /* ignore */ }
 });

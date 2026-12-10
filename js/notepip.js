@@ -24,7 +24,8 @@
     writeRaw({
       fixed: !!state.fixed,
       left: parseFloat(state.panel.style.left) || 0,
-      top: parseFloat(state.panel.style.top) || 0
+      top: parseFloat(state.panel.style.top) || 0,
+      alpha: state.alpha
     });
   }
 
@@ -95,8 +96,35 @@
     wrap.className = 'note-float';
     wrap.setAttribute('role', 'dialog');
     wrap.setAttribute('aria-label', '便签悬浮窗');
-    wrap.append(head, root);
-    return { wrap: wrap, head: head, root: root, hint: hint, fixBtn: fixBtn };
+
+    const foot = doc.createElement('div');
+    foot.className = 'note-float-foot';
+    const alphaLabel = doc.createElement('span');
+    alphaLabel.className = 'note-float-alpha-label';
+    alphaLabel.textContent = '透明';
+    const alphaInput = doc.createElement('input');
+    alphaInput.type = 'range';
+    alphaInput.className = 'note-float-alpha';
+    alphaInput.min = '35';
+    alphaInput.max = '100';
+    alphaInput.step = '1';
+    alphaInput.value = String(opts.alpha == null ? 86 : opts.alpha);
+    alphaInput.title = '调节悬浮窗透明度';
+    alphaInput.setAttribute('aria-label', '悬浮窗透明度');
+    const alphaVal = doc.createElement('span');
+    alphaVal.className = 'note-float-alpha-val';
+    alphaVal.textContent = alphaInput.value + '%';
+    alphaInput.addEventListener('input', function () {
+      alphaVal.textContent = alphaInput.value + '%';
+      if (opts.onAlpha) opts.onAlpha(parseInt(alphaInput.value, 10));
+    });
+    foot.append(alphaLabel, alphaInput, alphaVal);
+
+    wrap.append(head, root, foot);
+    return {
+      wrap: wrap, head: head, root: root, hint: hint, fixBtn: fixBtn,
+      alphaInput: alphaInput, alphaVal: alphaVal
+    };
   }
 
   function placeInitial(panel) {
@@ -200,6 +228,16 @@
     return state.fixed;
   }
 
+  function applyAlpha(pct, silent) {
+    if (!state || !state.panel) return;
+    pct = clamp(Math.round(pct), 35, 100);
+    state.alpha = pct;
+    state.panel.style.setProperty('--note-alpha', (pct / 100).toFixed(2));
+    if (state.alphaInput) state.alphaInput.value = String(pct);
+    if (state.alphaVal) state.alphaVal.textContent = pct + '%';
+    if (!silent) saveState();
+  }
+
   function open(app) {
     if (state && state.panel && state.panel.isConnected) {
       state.panel.classList.remove('flash');
@@ -215,7 +253,8 @@
       syncMain(html);
     }, {
       onClose: close,
-      onToggleFix: function () { setFixed(!(state && state.fixed)); }
+      onToggleFix: function () { setFixed(!(state && state.fixed)); },
+      onAlpha: function (pct) { applyAlpha(pct); }
     });
 
     document.body.append(parts.wrap);
@@ -223,12 +262,16 @@
     enableDrag(parts.wrap, parts.head, function () { return !!(state && state.fixed); });
     state = {
       app: app, panel: parts.wrap, root: parts.root,
-      hint: parts.hint, fixBtn: parts.fixBtn, fixed: false
+      hint: parts.hint, fixBtn: parts.fixBtn,
+      alphaInput: parts.alphaInput, alphaVal: parts.alphaVal,
+      fixed: false, alpha: 86
     };
 
     const saved = readSaved();
     if (saved.fixed) state.fixed = true;
     applyFixedUI();
+    if (isFinite(saved.alpha)) applyAlpha(saved.alpha, true);
+    else applyAlpha(86, true);
     if (isFinite(saved.left) && isFinite(saved.top) && (saved.left || saved.top)) {
       state.panel.style.left = saved.left + 'px';
       state.panel.style.top = saved.top + 'px';
@@ -239,11 +282,14 @@
 
   function close() {
     if (!state) return;
-    const saved = readSaved();
-    if (saved.fixed) {
-      saved.fixed = false;
-      writeRaw(saved);
-    }
+    const cur = state.panel ? {
+      left: parseFloat(state.panel.style.left) || 0,
+      top: parseFloat(state.panel.style.top) || 0,
+      alpha: state.alpha
+    } : {};
+    const saved = Object.assign(readSaved(), cur);
+    saved.fixed = false;
+    writeRaw(saved);
     if (state.panel) state.panel.remove();
     state = null;
   }
