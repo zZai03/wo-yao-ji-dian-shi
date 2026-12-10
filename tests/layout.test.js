@@ -53,3 +53,23 @@ test('主页布局：辅助区高度收紧，四大功能区下方保留空白�
   assert.ok(view.scrollHeight <= view.clientHeight + 1, '主页不应出现整体滚动');
   sandbox.host.remove();
 });
+
+test('主页布局：置顶内容过多时置顶列表内部滚动，不撑开主页', async function () {
+  const db = RS.storage.makeDefaultDb();
+  for (let i = 0; i < 24; i++) {
+    const f = RS.model.createFeeling(db);
+    f.name = '置顶条目 ' + (i + 1);
+    RS.model.pinDoc(db, 'feelings', 'feeling', f.id);
+  }
+  const sandbox = await styledHomeSandbox(db);
+  const view = sandbox.view;
+  const top = view.querySelector('.top-zone');
+  const pins = view.querySelector('.pins-list');
+  assert.equal(pins.querySelectorAll('.pin-item').length, 24);
+  assert.equal(Math.round(top.getBoundingClientRect().height), 420, '置顶内容再多也不撑高辅助区');
+  assert.ok(pins.scrollHeight > pins.clientHeight + 40, '置顶列表应产生内部滚动，实际 ' + pins.scrollHeight + '/' + pins.clientHeight);
+  pins.scrollTop = 120;
+  assert.ok(pins.scrollTop > 0, '置顶列表可通过滚轮滚动查看下方文件');
+  assert.ok(view.scrollHeight <= view.clientHeight + 1, '主页不应因置顶过多整体滚动');
+  sandbox.host.remove();
+});
