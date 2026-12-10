@@ -25,17 +25,17 @@ body {
   font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, -apple-system, sans-serif;
   color: var(--ink);
   display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
+  overflow: auto;
 }
 button { font: inherit; color: inherit; }
 input, textarea { color: var(--ink); }
 
+/* 固定为 iPhone 17 Pro Max 竖屏逻辑尺寸（440 × 956） */
 #phone {
-  width: 100%;
-  max-width: 430px;
-  height: 100dvh;
+  width: 440px;
+  height: 956px;
+  flex-shrink: 0;
+  margin: auto;
   background: var(--paper);
   display: flex;
   flex-direction: column;
@@ -44,7 +44,6 @@ input, textarea { color: var(--ink); }
 }
 @media (min-width: 520px) {
   #phone {
-    height: min(940px, calc(100dvh - 40px));
     border-radius: 30px;
     box-shadow: 0 26px 70px rgba(28, 52, 46, 0.18);
     border: 1px solid #dde8e4;
@@ -279,7 +278,7 @@ a.attach-link { color: var(--accent-ink); text-decoration: none; display: block;
 }
 @media (min-width: 520px) { #modal-layer { align-items: center; } }
 .modal-sheet {
-  width: 100%; max-width: 430px; background: var(--paper);
+  width: 100%; max-width: 440px; background: var(--paper);
   border-radius: 22px 22px 0 0; padding: 20px 18px calc(18px + env(safe-area-inset-bottom, 0px));
   max-height: 86dvh; overflow-y: auto;
   animation: sheet-in .18s ease-out;
