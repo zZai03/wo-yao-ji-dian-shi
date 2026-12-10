@@ -207,6 +207,47 @@ input, textarea { color: var(--ink); }
 .panel { background: var(--card); border-radius: 16px; box-shadow: var(--shadow); padding: 14px; margin-bottom: 12px; }
 .meta-line { font-size: 11px; color: var(--muted); margin: 2px 2px 12px; letter-spacing: .5px; }
 
+/* ---------- 富文本 ---------- */
+.rt-box { display: flex; flex-direction: column; gap: 7px; }
+.rt-toolbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.rt-select {
+  border: 1px solid var(--line); background: var(--card); border-radius: 8px;
+  padding: 4px 5px; font-size: 12px; color: var(--ink-2); outline: none; max-width: 88px;
+}
+.rt-select:focus { border-color: var(--accent); }
+.rt-btn {
+  width: 30px; height: 28px; border: 1px solid var(--line); background: var(--card);
+  border-radius: 8px; font-size: 13px; font-weight: 800; color: var(--ink-2);
+  cursor: pointer; padding: 0; display: inline-flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.rt-btn:active { background: var(--accent-soft); }
+.rt-color {
+  width: 32px; height: 28px; padding: 2px 3px; border: 1px solid var(--line);
+  border-radius: 8px; background: var(--card); cursor: pointer; flex-shrink: 0;
+}
+.rt-content {
+  border: 1px solid var(--line); background: var(--card); border-radius: 12px;
+  padding: 11px 12px; font-size: 14.5px; line-height: 1.75; min-height: 130px;
+  outline: none; overflow-wrap: anywhere; white-space: pre-wrap;
+}
+.rt-content:focus { border-color: var(--accent); }
+.rt-content:empty::before { content: attr(data-placeholder); color: #b9c7c3; pointer-events: none; }
+.rt-toolbar-row {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+  padding: 7px 9px; margin-bottom: 10px; flex-shrink: 0;
+}
+.rt-hint { font-size: 11px; color: var(--muted); }
+.note-editor { flex: 1; min-height: 0; }
+.note-editor .rt-content {
+  flex: 1; min-height: 0; border: none; background: transparent; border-radius: 0;
+  padding: 0; overflow-y: auto; font-size: 14.5px;
+}
+.note-editor .rt-content:focus { border: none; }
+.note-editor .rt-toolbar { flex-shrink: 0; }
+.note-editor .rt-select { max-width: 72px; }
+
 /* ---------- 表格编辑器 ---------- */
 .sheet-wrap { overflow: auto; background: var(--card); border-radius: 14px; box-shadow: var(--shadow); flex: 1; min-height: 0; }
 .sheet { border-collapse: collapse; min-width: 100%; }

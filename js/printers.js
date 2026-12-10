@@ -20,7 +20,7 @@
     const tbody = el('tbody');
     for (const row of t.cells) {
       const tr = el('tr');
-      for (const v of row) tr.append(el('td', { text: v || '' }));
+      for (const v of row) tr.append(el('td', { html: RS.richtext.render(v || '') }));
       tbody.append(tr);
     }
     table.append(tbody);

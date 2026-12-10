@@ -20,7 +20,7 @@
         el('div', { class: 'doc-name', text: doc.name }),
         el('div', {
           class: 'doc-meta',
-          text: isLesson ? (RS.util.snippet(doc.topic, 40) || '暂无内容') : (RS.util.snippet(doc.question, 40) || '暂无疑问')
+          text: isLesson ? (RS.util.snippet(RS.richtext.plain(doc.topic), 40) || '暂无内容') : (RS.util.snippet(RS.richtext.plain(doc.question), 40) || '暂无疑问')
         })
       ),
       el('div', { class: 'doc-actions' },
@@ -119,7 +119,7 @@
         oninput: function (e) { doc.name = e.target.value; model.touch(doc); app.save(); },
         onblur: function (e) {
           if (!doc.name.trim()) {
-            doc.name = RS.util.snippet(doc.topic || doc.question || '未命名', 12) || '未命名';
+            doc.name = RS.util.snippet(RS.richtext.plain(doc.topic || doc.question) || '未命名', 12) || '未命名';
             e.target.value = doc.name;
             app.save();
           }
@@ -128,17 +128,20 @@
     );
   }
 
-  function boundTextarea(app, doc, field, placeholder, label, ariaLabel) {
-    const ta = el('textarea', { class: 'text-area', placeholder: placeholder, 'aria-label': ariaLabel || label });
-    ta.value = doc[field];
-    ta.addEventListener('input', function () {
-      doc[field] = ta.value;
-      model.touch(doc);
-      app.save();
+  function boundRich(app, doc, field, placeholder, label, ariaLabel) {
+    const box = RS.richtext.editor({
+      value: doc[field],
+      placeholder: placeholder,
+      ariaLabel: ariaLabel || label,
+      onChange: function (html) {
+        doc[field] = html;
+        model.touch(doc);
+        app.save();
+      }
     });
     return el('div', { class: 'panel' },
       el('div', { class: 'field-label', text: label }),
-      ta
+      box
     );
   }
 
@@ -183,7 +186,7 @@
     ));
 
     view.append(nameField(app, doc));
-    view.append(boundTextarea(app, doc, 'topic', '写下感悟、教训与反思……', '主题', '主题内容'));
+    view.append(boundRich(app, doc, 'topic', '写下感悟、教训与反思……', '主题', '主题内容'));
     view.append(comp.attachmentsEditor(app, doc));
     view.append(el('div', { class: 'meta-line', text: '更新于 ' + RS.util.fmtTime(doc.updatedAt) }));
 
@@ -211,8 +214,8 @@
     ));
 
     view.append(nameField(app, doc));
-    view.append(boundTextarea(app, doc, 'question', '写下你的疑问……', '疑问', '疑问内容'));
-    view.append(boundTextarea(app, doc, 'answer', '写下答案与思考……', '答案', '答案内容'));
+    view.append(boundRich(app, doc, 'question', '写下你的疑问……', '疑问', '疑问内容'));
+    view.append(boundRich(app, doc, 'answer', '写下答案与思考……', '答案', '答案内容'));
     view.append(comp.attachmentsEditor(app, doc, '答案附件（图片 / 链接）'));
     view.append(el('div', { class: 'meta-line', text: '更新于 ' + RS.util.fmtTime(doc.updatedAt) }));
 

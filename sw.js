@@ -1,9 +1,10 @@
-const CACHE_NAME = 'rsdg-shell-v4';
+const CACHE_NAME = 'rsdg-shell-v5';
 const SHELL = [
   './',
   './index.html',
   './css/style.css',
   './js/util.js',
+  './js/richtext.js',
   './js/storage.js',
   './js/model.js',
   './js/backup.js',

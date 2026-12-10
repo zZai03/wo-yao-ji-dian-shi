@@ -155,16 +155,16 @@
       el('button', { class: 'ghost-btn', text: '备份', onclick: function () { openBackup(app); } })
     ));
 
-    const noteInput = el('textarea', {
-      class: 'note-input',
+    const noteBox = RS.richtext.editor({
+      value: db.note,
       placeholder: '记录当前的任务、注意事项……',
-      'aria-label': '便签'
+      ariaLabel: '便签',
+      onChange: function (html) {
+        model.setNote(db, html);
+        app.save();
+      }
     });
-    noteInput.value = db.note;
-    noteInput.addEventListener('input', function () {
-      model.setNote(db, noteInput.value);
-      app.save();
-    });
+    noteBox.classList.add('note-editor');
 
     const pinsList = el('div', { class: 'pins-list' });
     const resolved = model.resolvedPins(db);
@@ -180,7 +180,7 @@
     view.append(el('div', { class: 'top-zone' },
       el('div', { class: 'note-pane' },
         el('div', { class: 'pane-label', text: '便签' }),
-        noteInput
+        noteBox
       ),
       el('div', { class: 'pins-pane' },
         el('div', { class: 'pane-label', text: '置顶' }),

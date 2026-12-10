@@ -47,7 +47,7 @@
       el('div', { class: 'type-icon' + (isCol ? '' : ' book'), text: isCol ? '夹' : '藏' }),
       el('div', { class: 'doc-main' },
         el('div', { class: 'doc-name', text: node.name }),
-        el('div', { class: 'doc-meta', text: isCol ? ('收藏夹 · ' + count + ' 项') : (RS.util.snippet(node.topic, 40) || '暂无内容') })
+        el('div', { class: 'doc-meta', text: isCol ? ('收藏夹 · ' + count + ' 项') : (RS.util.snippet(RS.richtext.plain(node.topic), 40) || '暂无内容') })
       ),
       el('div', { class: 'doc-actions' },
         comp.areaPinToggle(app, node),
@@ -189,16 +189,19 @@
     );
     view.append(nameField);
 
-    const topicArea = el('textarea', { class: 'text-area', placeholder: '写下主要内容……', 'aria-label': '主题' });
-    topicArea.value = node.topic;
-    topicArea.addEventListener('input', function () {
-      node.topic = topicArea.value;
-      model.touch(node);
-      app.save();
+    const topicBox = RS.richtext.editor({
+      value: node.topic,
+      placeholder: '写下主要内容……',
+      ariaLabel: '主题',
+      onChange: function (html) {
+        node.topic = html;
+        model.touch(node);
+        app.save();
+      }
     });
     view.append(el('div', { class: 'panel' },
       el('div', { class: 'field-label', text: '主题' }),
-      topicArea
+      topicBox
     ));
 
     view.append(comp.attachmentsEditor(app, node));

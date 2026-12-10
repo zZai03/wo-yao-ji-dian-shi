@@ -1,0 +1,141 @@
+// #24 富文本：净化、旧数据兼容与样式工具条
+const RT = RS.richtext;
+
+function fakeApp24(db) {
+  return {
+    db: db,
+    save: function () {},
+    rerender: function () {},
+    go: function () {},
+    back: function () {},
+    home: function () {}
+  };
+}
+
+test('富文本：白名单净化保留样式并移除危险内容', function () {
+  const html = '<b>粗</b><span style="color: rgb(214, 106, 95); font-size: 18px; font-weight: 700; font-family: SimHei;" onclick="alert(1)">红</span>' +
+    '<script>alert(1)</script><img src=x onerror=alert(1)><u>下划</u>';
+  const out = RT.sanitize(html);
+  assert.ok(out.indexOf('<b>粗</b>') >= 0, '加粗保留');
+  assert.ok(/font-size:18px/.test(out), '字号保留');
+  assert.ok(/color:/.test(out), '颜色保留');
+  assert.ok(/font-weight:700/.test(out), '粗细保留');
+  assert.ok(/font-family:/.test(out), '字体保留');
+  assert.ok(out.indexOf('script') < 0, '脚本标签移除');
+  assert.ok(out.indexOf('onclick') < 0, '事件属性移除');
+  assert.ok(out.indexOf('<img') < 0, '图片标签移除');
+  assert.ok(out.indexOf('<u>') >= 0, '下划线保留');
+});
+
+test('富文本：过滤非法样式值与未知字体', function () {
+  const out = RT.sanitize('<span style="font-size:999px;color:expression(alert(1));background:url(x);position:fixed">x</span>');
+  assert.equal(out, 'x', '非法样式全部剥离后 span 被展开');
+  assert.equal(RT.sanitize('<span style="font-family:Comic Sans MS">x</span>'), 'x', '未知字体被拒绝');
+  assert.equal(RT.sanitize('<span style="font-family:Microsoft YaHei">x</span>').indexOf('font-family') >= 0, true, '白名单字体保留');
+});
+
+test('富文本：旧纯文本渲染时转义并保留换行，摘要提取纯文字', function () {
+  assert.equal(RT.render('5 < 6 & 7 > 2\n第二行'), '5 &lt; 6 &amp; 7 &gt; 2<br>第二行');
+  assert.equal(RT.isHtml('纯文本'), false);
+  assert.equal(RT.isHtml('<b>x</b>'), true);
+  assert.equal(RT.plain('<b>粗</b>与<span style="color:red">红</span>'), '粗与红');
+  assert.equal(RT.plain('纯文本'), '纯文本');
+});
+
+test('富文本：编辑器空内容归一为空字符串', function () {
+  const d = document.createElement('div');
+  d.innerHTML = '<div><br></div>';
+  assert.equal(RT.toHtml(d), '');
+  d.innerHTML = '<b>内容</b>';
+  assert.equal(RT.toHtml(d), '<b>内容</b>');
+});
+
+test('富文本编辑器：样式工具条对选中文字生效并写回净化 HTML', function () {
+  let got = '';
+  const box = RT.editor({ value: '样式文字', onChange: function (h) { got = h; } });
+  document.body.append(box);
+  const root = box.querySelector('.rt-content');
+  const range = document.createRange();
+  range.selectNodeContents(root);
+  const sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(range);
+
+  const bold = box.querySelector('.rt-btn');
+  bold.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+  bold.click();
+  assert.ok(/<b>|font-weight:\s*(bold|700)/.test(got), '加粗写入存储：' + got);
+
+  const selects = box.querySelectorAll('.rt-select');
+  selects[0].focus();
+  selects[0].value = 'SimHei';
+  selects[0].dispatchEvent(new Event('change', { bubbles: true }));
+  assert.ok(/font-family:\s*['"]?SimHei/.test(got), '字体写入存储：' + got);
+
+  selects[1].focus();
+  selects[1].value = '20px';
+  selects[1].dispatchEvent(new Event('change', { bubbles: true }));
+  assert.ok(/font-size:\s*20px/.test(got), '字号写入存储：' + got);
+
+  const color = box.querySelector('.rt-color');
+  color.focus();
+  color.value = '#d66a5f';
+  color.dispatchEvent(new Event('change', { bubbles: true }));
+  assert.ok(/color:/.test(got), '颜色写入存储：' + got);
+  assert.ok(/<script|onclick/.test(got) === false, '存储内容无危险代码');
+
+  box.remove();
+  sel.removeAllRanges();
+});
+
+test('便签：旧纯文本原样显示，编辑后以净化 HTML 保存', function () {
+  const db = RS.storage.makeDefaultDb();
+  db.note = '第一行\n第二行';
+  const app = fakeApp24(db);
+  const view = RS.views.home(app);
+  const root = view.querySelector('.note-editor .rt-content');
+  assert.ok(root, '便签使用富文本编辑区');
+  assert.equal(root.textContent, '第一行第二行');
+  assert.ok(root.innerHTML.indexOf('<br>') >= 0);
+  root.innerHTML = '<b>重点</b><span onclick="x">内容</span>';
+  root.dispatchEvent(new Event('input', { bubbles: true }));
+  assert.equal(db.note, '<b>重点</b>内容', '事件属性被清理，无样式 span 被展开');
+  view.remove();
+});
+
+test('表格：单元格富文本存储、渲染与 PDF 导出保留样式', function () {
+  const db = RS.storage.makeDefaultDb();
+  const t = RS.model.createTable(db, 2, 2);
+  RS.model.setCell(t, 1, 1, '甲\n乙');
+  const app = fakeApp24(db);
+  const view = RS.views.plansTable(app, { id: t.id });
+  document.body.append(view);
+
+  assert.ok(view.querySelector('.rt-toolbar-row .rt-btn'), '表格提供样式工具条');
+  const td = view.querySelector('td[data-r="0"][data-c="0"]');
+  assert.ok(td, '单元格带行列坐标');
+  const legacy = view.querySelector('td[data-r="1"][data-c="1"]');
+  assert.equal(legacy.innerHTML, '甲<br>乙', '旧纯文本按换行渲染');
+
+  td.innerHTML = '<b>重点</b><span style="color: rgb(214, 106, 95)">红字</span>';
+  td.dispatchEvent(new Event('input', { bubbles: true }));
+  const saved = t.cells[0][0];
+  assert.ok(saved.indexOf('<b>重点</b>') >= 0, '加粗入库');
+  assert.ok(/color:/.test(saved), '颜色入库');
+
+  const sheet = RS.printers.buildPrintTable(t);
+  const ptd = sheet.querySelector('.print-table td');
+  assert.ok(ptd.querySelector('b'), '导出保留加粗');
+  assert.ok(ptd.querySelector('span'), '导出保留颜色');
+  assert.equal(sheet.querySelectorAll('.print-table td')[3].innerHTML, '甲<br>乙');
+  view.remove();
+});
+
+test('列表：富文本主题的摘要不显示标签', function () {
+  const db = RS.storage.makeDefaultDb();
+  const l = RS.model.createLesson(db);
+  l.topic = '<b>先想</b>再动手';
+  const app = fakeApp24(db);
+  const view = RS.views.study(app);
+  assert.equal(view.querySelector('.doc-row .doc-meta').textContent, '先想再动手');
+});

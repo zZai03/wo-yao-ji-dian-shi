@@ -12,7 +12,7 @@
       el('div', { class: 'type-icon book', text: '闻' }),
       el('div', { class: 'doc-main' },
         el('div', { class: 'doc-name', text: doc.name }),
-        el('div', { class: 'doc-meta', text: RS.util.snippet(doc.topic, 40) || '暂无内容' })
+        el('div', { class: 'doc-meta', text: RS.util.snippet(RS.richtext.plain(doc.topic), 40) || '暂无内容' })
       ),
       el('div', { class: 'doc-actions' },
         comp.areaPinToggle(app, doc),
@@ -120,7 +120,7 @@
         oninput: function (e) { doc.name = e.target.value; model.touch(doc); app.save(); },
         onblur: function (e) {
           if (!doc.name.trim()) {
-            doc.name = RS.util.snippet(doc.topic, 12) || '未命名闻道录';
+            doc.name = RS.util.snippet(RS.richtext.plain(doc.topic), 12) || '未命名闻道录';
             e.target.value = doc.name;
             app.save();
           }
@@ -128,16 +128,19 @@
       })
     ));
 
-    const ta = el('textarea', { class: 'text-area', placeholder: '写下事件、感触与收获……', 'aria-label': '主题内容' });
-    ta.value = doc.topic;
-    ta.addEventListener('input', function () {
-      doc.topic = ta.value;
-      model.touch(doc);
-      app.save();
+    const topicBox = RS.richtext.editor({
+      value: doc.topic,
+      placeholder: '写下事件、感触与收获……',
+      ariaLabel: '主题内容',
+      onChange: function (html) {
+        doc.topic = html;
+        model.touch(doc);
+        app.save();
+      }
     });
     view.append(el('div', { class: 'panel' },
       el('div', { class: 'field-label', text: '主题' }),
-      ta
+      topicBox
     ));
 
     view.append(comp.attachmentsEditor(app, doc));

@@ -162,9 +162,18 @@
     const wrap = el('div', { class: 'sheet-wrap' });
     let tableEl = null;
     let zoomValue = 1;
+    let lastTd = null;
+
+    function commitCell(td) {
+      if (!td || td.dataset.r == null) return;
+      model.setCell(t, +td.dataset.r, +td.dataset.c, RS.richtext.toHtml(td));
+      updateMeta();
+      app.save();
+    }
 
     function rebuildGrid() {
       wrap.innerHTML = '';
+      lastTd = null;
       const table = el('table', { class: 'sheet' });
       table.style.zoom = zoomValue;
       const thead = el('thead');
@@ -180,13 +189,10 @@
         const tr = el('tr');
         tr.append(el('th', { class: 'row-num', text: String(r + 1) }));
         row.forEach(function (v, c) {
-          const td = el('td', { contenteditable: 'true' });
-          td.textContent = v;
-          td.addEventListener('input', function () {
-            model.setCell(t, r, c, td.textContent);
-            updateMeta();
-            app.save();
-          });
+          const td = el('td', { contenteditable: 'true', 'data-r': String(r), 'data-c': String(c) });
+          td.innerHTML = RS.richtext.render(v);
+          td.addEventListener('focus', function () { lastTd = td; });
+          td.addEventListener('input', function () { commitCell(td); });
           td.addEventListener('paste', function (e) {
             e.preventDefault();
             const text = (e.clipboardData || window.clipboardData).getData('text/plain');
@@ -231,6 +237,17 @@
       })
     );
     view.append(toolbar);
+
+    const richBar = RS.richtext.toolbar({
+      inline: true,
+      getEditor: function () { return lastTd; },
+      onChange: commitCell
+    });
+    view.append(el('div', { class: 'rt-toolbar-row' },
+      richBar,
+      el('span', { class: 'rt-hint', text: '点选单元格文字后设置样式' })
+    ));
+
     view.append(wrap);
 
     return view;
