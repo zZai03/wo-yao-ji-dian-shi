@@ -23,11 +23,29 @@
     return btn;
   }
 
+  const URL_RE = /https?:\/\/[^\s<>"'，。；！？、（）【】「」《》\u4e00-\u9fff]+/i;
+  const BARE_RE = /[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:[\/?#][^\s<>"'，。；！？、（）【】「」《》\u4e00-\u9fff]*)?/i;
+
   function normUrl(u) {
-    const s = String(u || '').trim();
+    let s = String(u || '').trim();
     if (!s) return '';
-    if (/^[a-zA-Z][\w+.-]*:/.test(s)) return s;
-    return 'https://' + s;
+    const withProto = s.match(URL_RE);
+    if (withProto) {
+      s = withProto[0];
+    } else {
+      const bare = s.match(BARE_RE);
+      if (!bare) return '';
+      s = 'https://' + bare[0];
+    }
+    s = s.replace(/[.,;:!?'")\]}>，。；：！？、）】」》”’]+$/, '');
+    try {
+      const parsed = new URL(s);
+      if (!parsed.hostname || parsed.hostname.indexOf('.') < 0) return '';
+      if (!/^https?:$/.test(parsed.protocol)) return '';
+      return s;
+    } catch (e) {
+      return '';
+    }
   }
 
   function attachmentsEditor(app, doc, label) {
@@ -115,7 +133,7 @@
 
     function addLink() {
       let m = null;
-      const urlInput = el('input', { class: 'text-input', type: 'text', placeholder: '例如：https://www.example.com' });
+      const urlInput = el('input', { class: 'text-input', type: 'text', placeholder: '粘贴网址或整段分享文字' });
       const labelInput = el('input', { class: 'text-input', type: 'text', placeholder: '给链接起个名字（可留空）' });
       const body = el('div', null,
         el('div', { class: 'field-label', text: '链接地址' }), urlInput,
@@ -130,7 +148,7 @@
             label: '添加', kind: 'primary',
             onClick: function (close) {
               const url = normUrl(urlInput.value);
-              if (!url) { ui.toast('请输入链接地址'); return; }
+              if (!url) { ui.toast('未识别到有效链接，可粘贴整段分享文字'); return; }
               model.addAttachment(doc, { type: 'link', url: url, label: labelInput.value.trim() || url });
               app.save();
               close();
