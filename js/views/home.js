@@ -45,7 +45,11 @@
         openPin(app, r.pin);
       }
     },
-      el('span', { class: 'pin-item-area', text: r.areaLabel }),
+      el('span', {
+        class: 'pin-item-area type-' + r.typeKey,
+        text: r.typeLabel,
+        title: r.areaLabel + ' · ' + r.typeLabel
+      }),
       el('span', { class: 'pin-item-title', text: r.title })
     );
 

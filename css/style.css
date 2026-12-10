@@ -187,9 +187,16 @@ input, textarea { color: var(--ink); }
   user-select: none; -webkit-user-select: none;
 }
 .pin-item:active { background: var(--accent-soft); }
+.type-table { --type-color: #5b7c99; --type-soft: #e9eff5; }
+.type-flowchart { --type-color: #4f8586; --type-soft: #e3f0ef; }
+.type-collection { --type-color: #a08155; --type-soft: #f4ecdd; }
+.type-item { --type-color: #8a7aa5; --type-soft: #eeeaf4; }
+.type-lesson { --type-color: #b0765f; --type-soft: #f7e9e3; }
+.type-qa { --type-color: #b08e4f; --type-soft: #f6efdd; }
+.type-feeling { --type-color: #7f8f5a; --type-soft: #edf2e2; }
 .pin-item-area {
-  font-size: 10px; color: var(--accent-ink); letter-spacing: 1px;
-  background: var(--accent-soft); border-radius: 6px; padding: 2px 6px; flex-shrink: 0;
+  font-size: 10px; color: var(--type-color, var(--accent-ink)); letter-spacing: 1px;
+  background: var(--type-soft, var(--accent-soft)); border-radius: 6px; padding: 2px 6px; flex-shrink: 0;
 }
 .pin-item-title {
   font-size: 12.5px; line-height: 1.45; flex: 1; min-width: 0;

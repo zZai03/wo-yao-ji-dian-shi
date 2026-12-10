@@ -90,3 +90,38 @@ test('列表布局：区内置顶与主页置顶按钮之间留有间隔，不�
   assert.ok(gap >= 3, '两个按钮之间应有可辨识的间隔，实际 ' + gap + 'px');
   sandbox.host.remove();
 });
+
+test('置顶词条：七类文件分别显示具体类型并使用不同中性色', async function () {
+  const db = RS.storage.makeDefaultDb();
+  const table = RS.model.createTable(db);
+  const flow = RS.model.createFlowchart(db);
+  const collection = RS.model.createCollection(db, 'root');
+  const item = RS.model.createItem(db, 'root');
+  const lesson = RS.model.createLesson(db);
+  const qa = RS.model.createQa(db);
+  const feeling = RS.model.createFeeling(db);
+  RS.model.pinDoc(db, 'plans', 'table', table.id);
+  RS.model.pinDoc(db, 'plans', 'flowchart', flow.id);
+  RS.model.pinDoc(db, 'favorites', 'node', collection.id);
+  RS.model.pinDoc(db, 'favorites', 'node', item.id);
+  RS.model.pinDoc(db, 'study', 'lesson', lesson.id);
+  RS.model.pinDoc(db, 'study', 'qa', qa.id);
+  RS.model.pinDoc(db, 'feelings', 'feeling', feeling.id);
+
+  const sandbox = await styledHomeSandbox(db);
+  const chips = Array.from(sandbox.view.querySelectorAll('.pin-item-area'));
+  assert.equal(chips.length, 7);
+  assert.deep(chips.map(function (c) { return c.textContent; }),
+    ['表格', '流程图', '收藏夹', '收藏', '吃一堑', '惑与解', '闻道录']);
+  const keys = ['table', 'flowchart', 'collection', 'item', 'lesson', 'qa', 'feeling'];
+  chips.forEach(function (c, i) {
+    assert.ok(c.classList.contains('type-' + keys[i]), '词条带具体类型样式 #' + i);
+  });
+  const colors = chips.map(function (c) { return getComputedStyle(c).color; });
+  const backgrounds = chips.map(function (c) { return getComputedStyle(c).backgroundColor; });
+  assert.equal(new Set(colors).size, 7, '七类词条文字颜色互不相同：' + colors.join(' / '));
+  assert.equal(new Set(backgrounds).size, 7, '七类词条底色互不相同');
+  assert.equal(chips[0].title, '计划表 · 表格', '悬停说明保留所属功能区');
+  assert.equal(chips[3].title, '收藏夹 · 收藏');
+  sandbox.host.remove();
+});

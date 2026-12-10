@@ -391,6 +391,12 @@
 
   // ---------- 置顶 ----------
   const AREA_LABELS = { plans: '计划表', favorites: '收藏夹', study: '省记本', feelings: '闻道录' };
+  const TYPE_LABELS = {
+    table: '表格', flowchart: '流程图',
+    collection: '收藏夹', item: '收藏',
+    lesson: '吃一堑', qa: '惑与解',
+    feeling: '闻道录'
+  };
   const AREA_KINDS = {
     plans: ['table', 'flowchart'],
     favorites: ['node'],
@@ -428,19 +434,23 @@
     if (!pin) return null;
     if (pin.area === 'plans') {
       const doc = pin.kind === 'table' ? findTable(db, pin.docId) : pin.kind === 'flowchart' ? findFlowchart(db, pin.docId) : null;
-      return doc ? { title: doc.name, areaLabel: AREA_LABELS.plans } : null;
+      const typeKey = pin.kind === 'table' ? 'table' : pin.kind === 'flowchart' ? 'flowchart' : '';
+      return doc && typeKey ? { title: doc.name, areaLabel: AREA_LABELS.plans, typeKey: typeKey, typeLabel: TYPE_LABELS[typeKey] } : null;
     }
     if (pin.area === 'favorites' && pin.kind === 'node') {
       const n = getFavNode(db, pin.docId);
-      return n ? { title: n.name, areaLabel: AREA_LABELS.favorites } : null;
+      if (!n) return null;
+      const typeKey = n.type === 'collection' ? 'collection' : 'item';
+      return { title: n.name, areaLabel: AREA_LABELS.favorites, typeKey: typeKey, typeLabel: TYPE_LABELS[typeKey] };
     }
     if (pin.area === 'study') {
       const doc = pin.kind === 'lesson' ? findLesson(db, pin.docId) : pin.kind === 'qa' ? findQa(db, pin.docId) : null;
-      return doc ? { title: doc.name, areaLabel: AREA_LABELS.study } : null;
+      const typeKey = pin.kind === 'lesson' ? 'lesson' : pin.kind === 'qa' ? 'qa' : '';
+      return doc && typeKey ? { title: doc.name, areaLabel: AREA_LABELS.study, typeKey: typeKey, typeLabel: TYPE_LABELS[typeKey] } : null;
     }
     if (pin.area === 'feelings' && pin.kind === 'feeling') {
       const doc = findFeeling(db, pin.docId);
-      return doc ? { title: doc.name, areaLabel: AREA_LABELS.feelings } : null;
+      return doc ? { title: doc.name, areaLabel: AREA_LABELS.feelings, typeKey: 'feeling', typeLabel: TYPE_LABELS.feeling } : null;
     }
     return null;
   }
@@ -449,7 +459,7 @@
     const out = [];
     for (const p of db.pins) {
       const r = resolvePin(db, p);
-      if (r) out.push({ pin: p, title: r.title, areaLabel: r.areaLabel });
+      if (r) out.push({ pin: p, title: r.title, areaLabel: r.areaLabel, typeKey: r.typeKey, typeLabel: r.typeLabel });
     }
     return out;
   }
@@ -462,6 +472,7 @@
 
   RS.model = {
     AREA_LABELS: AREA_LABELS,
+    TYPE_LABELS: TYPE_LABELS,
     touch: touch,
     setNote: setNote,
     setMotto: setMotto,

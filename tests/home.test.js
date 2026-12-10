@@ -88,3 +88,33 @@ test('置顶：内容消失后自动清理无效置顶', function () {
   assert.equal(removed, 1);
   assert.equal(db.pins.length, 1);
 });
+
+test('置顶：七类文件解析出具体类型词条，而不是只显示所属功能区', function () {
+  const db = freshDb2();
+  const table = M2.createTable(db);
+  const flow = M2.createFlowchart(db);
+  const collection = M2.createCollection(db, 'root');
+  const item = M2.createItem(db, 'root');
+  const lesson = M2.createLesson(db);
+  const qa = M2.createQa(db);
+  const feeling = M2.createFeeling(db);
+  M2.pinDoc(db, 'plans', 'table', table.id);
+  M2.pinDoc(db, 'plans', 'flowchart', flow.id);
+  M2.pinDoc(db, 'favorites', 'node', collection.id);
+  M2.pinDoc(db, 'favorites', 'node', item.id);
+  M2.pinDoc(db, 'study', 'lesson', lesson.id);
+  M2.pinDoc(db, 'study', 'qa', qa.id);
+  M2.pinDoc(db, 'feelings', 'feeling', feeling.id);
+
+  const list = M2.resolvedPins(db);
+  assert.deep(list.map(function (r) { return r.typeKey; }),
+    ['table', 'flowchart', 'collection', 'item', 'lesson', 'qa', 'feeling']);
+  assert.deep(list.map(function (r) { return r.typeLabel; }),
+    ['表格', '流程图', '收藏夹', '收藏', '吃一堑', '惑与解', '闻道录']);
+  assert.deep(list.map(function (r) { return r.areaLabel; }),
+    ['计划表', '计划表', '收藏夹', '收藏夹', '省记本', '省记本', '闻道录']);
+  assert.equal(new Set(list.map(function (r) { return r.typeKey; })).size, 7, '七类词条互不重复');
+  const direct = M2.resolvePin(db, { area: 'favorites', kind: 'node', docId: item.id });
+  assert.equal(direct.typeLabel, '收藏');
+  assert.equal(direct.areaLabel, '收藏夹');
+});
