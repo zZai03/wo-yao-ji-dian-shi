@@ -84,7 +84,7 @@ test('便签悬浮窗：打开后挂载到页面，与主页双向同步并可�
   view.remove();
 });
 
-test('便签悬浮窗：不依赖 Document PiP 或弹窗，拖动标题栏可移动小窗', function () {
+test('便签悬浮窗：页面内小窗不依赖 Document PiP，拖动标题栏可移动小窗', function () {
   assert.equal(typeof RS.notePip.isSupported(), 'boolean');
   const db = RS.storage.makeDefaultDb();
   const app = fakeApp25(db);
@@ -216,5 +216,98 @@ test('便签悬浮窗：透明度滑杆实时调节，并随固定状态保存�
   const panel3 = RS.notePip.open(app);
   assert.equal(panel3.style.getPropertyValue('--note-alpha'), '0.64', '关闭后再次打开仍记住透明度');
   RS.notePip.close();
+  try { localStorage.removeItem(RS.notePip.STORE_KEY); } catch (_) { /* ignore */ }
+});
+
+test('便签悬浮窗：小窗头部提供「桌面」按钮，弹出到桌面窗口', function () {
+  let calls = 0;
+  const parts = RS.notePip.buildContent(document, '', null, { onDesktop: function () { calls++; } });
+  const btn = parts.head.querySelector('.note-float-desktop');
+  assert.ok(btn, '小窗头部提供桌面按钮');
+  assert.equal(btn.textContent, '桌面');
+  btn.click();
+  assert.equal(calls, 1, '点击调用桌面模式回调');
+  assert.equal(typeof RS.notePip.desktopSupported(), 'boolean', '可查询桌面窗口支持情况');
+});
+
+test('便签悬浮窗：拖动右下角手柄调整长宽，并记住尺寸', function () {
+  RS.notePip.close();
+  try { localStorage.removeItem(RS.notePip.STORE_KEY); } catch (_) { /* ignore */ }
+  const db = RS.storage.makeDefaultDb();
+  const app = fakeApp25(db);
+  const panel = RS.notePip.open(app);
+  panel.style.left = '8px';
+  panel.style.top = '8px';
+  panel.style.width = '300px';
+  panel.style.height = '260px';
+
+  const grip = panel.querySelector('.note-float-resize');
+  assert.ok(grip, '小窗提供缩放手柄');
+  const base = { bubbles: true, pointerType: 'mouse', button: 0, pointerId: 96, clientX: 400, clientY: 400 };
+  grip.dispatchEvent(new PointerEvent('pointerdown', base));
+  grip.dispatchEvent(new PointerEvent('pointermove', Object.assign({}, base, { clientX: 440, clientY: 450 })));
+  grip.dispatchEvent(new PointerEvent('pointerup', Object.assign({}, base, { clientX: 440, clientY: 450 })));
+  assert.equal(parseFloat(panel.style.width), 340, '水平拖动改变宽度');
+  assert.equal(parseFloat(panel.style.height), 310, '垂直拖动改变高度');
+
+  const saved = JSON.parse(localStorage.getItem(RS.notePip.STORE_KEY));
+  assert.equal(saved.width, 340, '宽度写入本地存储');
+  assert.equal(saved.height, 310, '高度写入本地存储');
+
+  RS.notePip.close();
+  const panel2 = RS.notePip.open(app);
+  assert.equal(parseFloat(panel2.style.width), 340, '重开后保留宽度');
+  assert.equal(parseFloat(panel2.style.height), 310, '重开后保留高度');
+  RS.notePip.close();
+  try { localStorage.removeItem(RS.notePip.STORE_KEY); } catch (_) { /* ignore */ }
+});
+
+test('便签悬浮窗：桌面窗口模式可编辑、同步主页并可收回页面', function () {
+  RS.notePip.close();
+  try { localStorage.removeItem(RS.notePip.STORE_KEY); } catch (_) { /* ignore */ }
+  const db = RS.storage.makeDefaultDb();
+  db.note = '桌面原文';
+  const app = fakeApp25(db);
+  const view = RS.views.home(app);
+  document.body.append(view);
+
+  const panel = RS.notePip.open(app);
+  panel.style.left = '8px';
+  panel.style.top = '8px';
+
+  const doc = document.implementation.createHTMLDocument('pip');
+  const fakeWin = {
+    document: doc,
+    closed: false,
+    innerWidth: 0,
+    innerHeight: 0,
+    _handlers: {},
+    addEventListener: function (t, f) { this._handlers[t] = f; },
+    focus: function () {},
+    close: function () { this.closed = true; }
+  };
+  const wrap = RS.notePip.openDesktopIn(app, fakeWin);
+  assert.ok(wrap, '桌面模式返回便签面板');
+  assert.equal(panel.isConnected, false, '切换后页面内小窗隐藏');
+  assert.ok(doc.getElementById('rsdg-note-desktop-style'), '桌面窗口注入样式');
+  const root = doc.querySelector('.note-float-content');
+  assert.equal(root.innerHTML, '桌面原文', '桌面窗口载入便签内容');
+  assert.ok(doc.querySelector('.note-float-back'), '桌面模式提供回页面按钮');
+  assert.equal(doc.querySelector('.note-float-fix'), null, '桌面模式不显示固定按钮');
+  assert.equal(doc.querySelector('.note-float-desktop'), null, '桌面模式不再显示桌面按钮');
+
+  root.innerHTML = '桌面改动';
+  root.dispatchEvent(new Event('input', { bubbles: true }));
+  assert.equal(db.note, '桌面改动', '桌面编辑写回数据');
+  assert.equal(view.querySelector('.note-editor .rt-content').innerHTML, '桌面改动', '桌面编辑同步主页便签');
+
+  doc.querySelector('.note-float-back').click();
+  assert.ok(fakeWin.closed, '回页面时关闭桌面窗口');
+  const panel2 = document.querySelector('.note-float');
+  assert.ok(panel2 && panel2 !== wrap, '回到页面内小窗');
+  assert.ok(panel2.isConnected);
+  assert.equal(panel2.querySelector('.note-float-content').innerHTML, '桌面改动', '内容保持最新');
+  RS.notePip.close();
+  view.remove();
   try { localStorage.removeItem(RS.notePip.STORE_KEY); } catch (_) { /* ignore */ }
 });

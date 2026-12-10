@@ -1,10 +1,32 @@
-// 便签悬浮窗：应用内可拖动小窗，无浏览器边框，与主页便签实时同步
+// 便签悬浮窗：应用内可拖动/缩放小窗 + 桌面悬浮窗（Document PiP，弹窗回退），与主页便签实时同步
 (function () {
   const RS = (window.RS = window.RS || {});
 
   let state = null;
 
   const STORE_KEY = 'rsdg_note_float';
+  const MIN_W = 260;
+  const MIN_H = 220;
+  const MAX_SIZE = 720;
+
+  const DESKTOP_CSS = [
+    'html,body{height:100%;}',
+    'body.note-desktop-body{margin:0;background:#eef4f2;color:#26332f;font-family:"Microsoft YaHei","PingFang SC","Segoe UI",system-ui,sans-serif;display:flex;overflow:hidden;}',
+    '.note-float{--note-alpha:.86;flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;padding:10px 12px 12px;background:rgba(250,252,251,var(--note-alpha));}',
+    '.note-float-head{display:flex;align-items:center;gap:8px;flex-shrink:0;padding-bottom:8px;border-bottom:1px solid rgba(38,60,54,.08);}',
+    '.note-float-label{font-size:11.5px;letter-spacing:2.5px;color:#94a5a0;font-weight:600;}',
+    '.note-float-hint{flex:1;min-width:0;font-size:10.5px;color:#a9b7b3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+    '.note-float-back{height:24px;padding:0 9px;border:1px solid rgba(38,60,54,.12);border-radius:8px;background:rgba(255,255,255,.5);color:#5d6f69;font-size:10.5px;letter-spacing:1px;cursor:pointer;flex-shrink:0;}',
+    '.note-float-back:hover{background:#e6f4f1;}',
+    '.note-float-close{width:24px;height:24px;border:none;border-radius:8px;background:transparent;color:#94a5a0;font-size:17px;line-height:1;cursor:pointer;flex-shrink:0;}',
+    '.note-float-close:hover{background:rgba(38,60,54,.08);color:#26332f;}',
+    '.note-float-content{flex:1;min-height:0;overflow-y:auto;outline:none;margin-top:8px;background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.8);border-radius:12px;padding:10px 12px;font-size:14.5px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere;}',
+    '.note-float-content:empty::before{content:attr(data-placeholder);color:#b9c7c3;pointer-events:none;}',
+    '.note-float-foot{display:flex;align-items:center;gap:8px;flex-shrink:0;padding-top:8px;border-top:1px solid rgba(38,60,54,.08);margin-top:8px;}',
+    '.note-float-alpha-label{font-size:10.5px;color:#94a5a0;letter-spacing:1px;}',
+    '.note-float-alpha{flex:1;min-width:0;height:14px;margin:0;accent-color:#2fa39b;cursor:pointer;}',
+    '.note-float-alpha-val{width:34px;text-align:right;font-size:10.5px;color:#5d6f69;font-variant-numeric:tabular-nums;}'
+  ].join('');
 
   function readSaved() {
     try {
@@ -19,22 +41,42 @@
     try { localStorage.setItem(STORE_KEY, JSON.stringify(obj)); } catch (_) { /* ignore */ }
   }
 
+  function clamp(v, min, max) {
+    return Math.min(Math.max(v, min), Math.max(min, max));
+  }
+
   function saveState() {
-    if (!state || !state.panel) return;
-    writeRaw({
+    if (!state) return;
+    const cur = {
       fixed: !!state.fixed,
-      left: parseFloat(state.panel.style.left) || 0,
-      top: parseFloat(state.panel.style.top) || 0,
-      alpha: state.alpha
-    });
+      alpha: state.alpha,
+      left: state.left || 0,
+      top: state.top || 0,
+      width: state.width || 0,
+      height: state.height || 0
+    };
+    if (state.panel) {
+      cur.left = parseFloat(state.panel.style.left) || cur.left;
+      cur.top = parseFloat(state.panel.style.top) || cur.top;
+      cur.width = state.panel.offsetWidth || cur.width;
+      cur.height = state.panel.offsetHeight || cur.height;
+    } else if (state.pipWin) {
+      try {
+        if (state.pipWin.innerWidth > 0) cur.width = state.pipWin.innerWidth;
+        if (state.pipWin.innerHeight > 0) cur.height = state.pipWin.innerHeight;
+      } catch (_) { /* ignore */ }
+    }
+    writeRaw(cur);
   }
 
   function isSupported() {
     return typeof document !== 'undefined';
   }
 
-  function clamp(v, min, max) {
-    return Math.min(Math.max(v, min), Math.max(min, max));
+  function desktopSupported() {
+    if (typeof window === 'undefined') return false;
+    if (window.documentPictureInPicture && typeof window.documentPictureInPicture.requestWindow === 'function') return true;
+    return typeof window.open === 'function';
   }
 
   function buildContent(doc, value, onInput, opts) {
@@ -63,6 +105,30 @@
       fixBtn.textContent = '固定';
       fixBtn.addEventListener('click', opts.onToggleFix);
       head.append(fixBtn);
+    }
+
+    let backBtn = null;
+    if (opts.onBack) {
+      backBtn = doc.createElement('button');
+      backBtn.type = 'button';
+      backBtn.className = 'note-float-back';
+      backBtn.title = '收回页面内小窗';
+      backBtn.setAttribute('aria-label', '收回页面内小窗');
+      backBtn.textContent = '回页面';
+      backBtn.addEventListener('click', opts.onBack);
+      head.append(backBtn);
+    }
+
+    let deskBtn = null;
+    if (opts.onDesktop) {
+      deskBtn = doc.createElement('button');
+      deskBtn.type = 'button';
+      deskBtn.className = 'note-float-desktop';
+      deskBtn.title = '弹出为桌面悬浮窗，可拖动窗口边缘调整大小';
+      deskBtn.setAttribute('aria-label', '弹出为桌面悬浮窗');
+      deskBtn.textContent = '桌面';
+      deskBtn.addEventListener('click', opts.onDesktop);
+      head.append(deskBtn);
     }
 
     if (opts.onClose) {
@@ -120,9 +186,15 @@
     });
     foot.append(alphaLabel, alphaInput, alphaVal);
 
-    wrap.append(head, root, foot);
+    const grip = doc.createElement('div');
+    grip.className = 'note-float-resize';
+    grip.title = '拖动调整小窗大小';
+    grip.setAttribute('aria-label', '调整小窗大小');
+
+    wrap.append(head, root, foot, grip);
     return {
       wrap: wrap, head: head, root: root, hint: hint, fixBtn: fixBtn,
+      deskBtn: deskBtn, backBtn: backBtn, grip: grip,
       alphaInput: alphaInput, alphaVal: alphaVal
     };
   }
@@ -200,6 +272,43 @@
     head.addEventListener('pointercancel', stop);
   }
 
+  function enableResize(panel) {
+    const grip = panel.querySelector('.note-float-resize');
+    if (!grip) return;
+    let rz = null;
+
+    grip.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      rz = { id: e.pointerId, sx: e.clientX, sy: e.clientY, w: panel.offsetWidth || 0, h: panel.offsetHeight || 0 };
+      panel.classList.add('resizing');
+      try { grip.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+      e.preventDefault();
+      e.stopPropagation();
+    });
+
+    grip.addEventListener('pointermove', function (e) {
+      if (!rz || e.pointerId !== rz.id) return;
+      const maxW = Math.min(MAX_SIZE, window.innerWidth - 16);
+      const maxH = Math.min(MAX_SIZE, window.innerHeight - 16);
+      const w = clamp(rz.w + e.clientX - rz.sx, MIN_W, maxW);
+      const h = clamp(rz.h + e.clientY - rz.sy, MIN_H, maxH);
+      panel.style.width = w + 'px';
+      panel.style.height = h + 'px';
+      keepInView(panel);
+    });
+
+    function stop(e) {
+      if (!rz || e.pointerId !== rz.id) return;
+      rz = null;
+      panel.classList.remove('resizing');
+      try { grip.releasePointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+      saveState();
+    }
+
+    grip.addEventListener('pointerup', stop);
+    grip.addEventListener('pointercancel', stop);
+  }
+
   function syncMain(html) {
     const root = document.querySelector('.note-editor .rt-content');
     if (!root || root === document.activeElement || root.contains(document.activeElement)) return;
@@ -210,14 +319,14 @@
   function applyFixedUI() {
     if (!state) return;
     const panel = state.panel;
+    const ui = state.ui || {};
+    if (!panel || !ui.fixBtn) return;
     panel.classList.toggle('fixed', !!state.fixed);
-    state.hint.textContent = state.fixed ? '已固定 · 位置锁定' : '拖动移动 · 实时同步';
-    if (state.fixBtn) {
-      state.fixBtn.textContent = state.fixed ? '已固定' : '固定';
-      state.fixBtn.classList.toggle('active', !!state.fixed);
-      state.fixBtn.setAttribute('aria-pressed', state.fixed ? 'true' : 'false');
-      state.fixBtn.title = state.fixed ? '取消固定，恢复拖动' : '固定小窗位置';
-    }
+    if (ui.hint) ui.hint.textContent = state.fixed ? '已固定 · 位置锁定' : '拖动移动 · 实时同步';
+    ui.fixBtn.textContent = state.fixed ? '已固定' : '固定';
+    ui.fixBtn.classList.toggle('active', !!state.fixed);
+    ui.fixBtn.setAttribute('aria-pressed', state.fixed ? 'true' : 'false');
+    ui.fixBtn.title = state.fixed ? '取消固定，恢复拖动' : '固定小窗位置';
   }
 
   function setFixed(flag) {
@@ -229,23 +338,163 @@
   }
 
   function applyAlpha(pct, silent) {
-    if (!state || !state.panel) return;
+    if (!state) return;
     pct = clamp(Math.round(pct), 35, 100);
     state.alpha = pct;
-    state.panel.style.setProperty('--note-alpha', (pct / 100).toFixed(2));
-    if (state.alphaInput) state.alphaInput.value = String(pct);
-    if (state.alphaVal) state.alphaVal.textContent = pct + '%';
+    const ui = state.ui;
+    if (ui && ui.wrap) ui.wrap.style.setProperty('--note-alpha', (pct / 100).toFixed(2));
+    if (ui && ui.alphaInput) ui.alphaInput.value = String(pct);
+    if (ui && ui.alphaVal) ui.alphaVal.textContent = pct + '%';
     if (!silent) saveState();
   }
 
-  function open(app) {
-    if (state && state.panel && state.panel.isConnected) {
-      state.panel.classList.remove('flash');
-      void state.panel.offsetWidth;
-      state.panel.classList.add('flash');
-      return state.panel;
+  function installDesktopShell(win) {
+    const doc = win.document;
+    try { doc.title = '便签 · 人生底稿'; } catch (_) { /* ignore */ }
+    let head = doc.head;
+    if (!head) {
+      head = doc.createElement('head');
+      doc.documentElement.insertBefore(head, doc.documentElement.firstChild);
     }
+    if (!doc.getElementById('rsdg-note-desktop-style')) {
+      const style = doc.createElement('style');
+      style.id = 'rsdg-note-desktop-style';
+      style.textContent = DESKTOP_CSS;
+      head.append(style);
+    }
+    let body = doc.body;
+    if (!body) {
+      body = doc.createElement('body');
+      doc.documentElement.append(body);
+    }
+    body.className = 'note-desktop-body';
+  }
+
+  function mountDesktop(app, win, opts) {
+    opts = opts || {};
+    installDesktopShell(win);
+    const doc = win.document;
+    const parts = buildContent(doc, app.db.note, function (html) {
+      RS.model.setNote(app.db, html);
+      app.save();
+      syncMain(html);
+    }, {
+      hint: opts.hint || '桌面小窗 · 拖动窗口边缘调整大小',
+      alpha: state ? state.alpha : 86,
+      onAlpha: function (pct) { applyAlpha(pct); },
+      onBack: opts.onBack === undefined ? function () { backToInline(); } : opts.onBack,
+      onClose: function () { close(); }
+    });
+
+    doc.body.textContent = '';
+    doc.body.append(parts.wrap);
+
+    if (!state) {
+      state = { app: app, fixed: false, alpha: 86, left: 0, top: 0, width: 0, height: 0 };
+    }
+    state.mode = 'desktop';
+    state.pipWin = win;
+    state.ui = parts;
+    state.root = parts.root;
+    applyAlpha(state.alpha, true);
+
+    try {
+      win.addEventListener('pagehide', function () { onDesktopClosed(win); });
+    } catch (_) { /* ignore */ }
+    try { win.focus(); } catch (_) { /* ignore */ }
+    return parts.wrap;
+  }
+
+  function onDesktopClosed(win) {
+    if (!state || state.mode !== 'desktop' || state.pipWin !== win) return;
+    try {
+      if (win.innerWidth > 0) state.width = win.innerWidth;
+      if (win.innerHeight > 0) state.height = win.innerHeight;
+    } catch (_) { /* ignore */ }
     close();
+  }
+
+  function detachInline() {
+    if (!state || !state.panel) return;
+    state.left = parseFloat(state.panel.style.left) || state.left || 0;
+    state.top = parseFloat(state.panel.style.top) || state.top || 0;
+    state.width = state.panel.offsetWidth || state.width;
+    state.height = state.panel.offsetHeight || state.height;
+    saveState();
+    state.panel.remove();
+    state.panel = null;
+  }
+
+  function switchToDesktop() {
+    if (!state || state.mode !== 'inline') return Promise.resolve(false);
+    const app = state.app;
+    const w = clamp(Math.round(state.panel.offsetWidth || 330), MIN_W, 860);
+    const h = clamp(Math.round(state.panel.offsetHeight || 320), MIN_H, 860);
+    state.width = w;
+    state.height = h;
+
+    if (window.documentPictureInPicture && typeof window.documentPictureInPicture.requestWindow === 'function') {
+      return window.documentPictureInPicture.requestWindow({ width: w, height: h }).then(function (win) {
+        if (!state) { try { win.close(); } catch (_) { /* ignore */ } return false; }
+        detachInline();
+        mountDesktop(app, win);
+        return true;
+      }).catch(function () {
+        return openDesktopPopup(app, w, h);
+      });
+    }
+    return Promise.resolve(openDesktopPopup(app, w, h));
+  }
+
+  function openDesktopPopup(app, w, h) {
+    let win = null;
+    try {
+      win = window.open('', 'rsdg-note-window', 'popup=yes,width=' + Math.round(w) + ',height=' + Math.round(h));
+    } catch (_) { win = null; }
+    if (!win) return false;
+    try {
+      win.document.open();
+      win.document.write('<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>便签 · 人生底稿</title></head><body></body></html>');
+      win.document.close();
+    } catch (_) {
+      try { win.close(); } catch (_) { /* ignore */ }
+      return false;
+    }
+    detachInline();
+    mountDesktop(app, win);
+    return true;
+  }
+
+  function openDesktopIn(app, win) {
+    if (!win || !win.document) return null;
+    if (state && state.mode === 'inline') detachInline();
+    return mountDesktop(app, win);
+  }
+
+  function backToInline() {
+    if (!state || state.mode !== 'desktop') return null;
+    const app = state.app;
+    const wasFixed = !!state.fixed;
+    close();
+    const panel = open(app);
+    if (wasFixed) setFixed(true);
+    return panel;
+  }
+
+  function open(app) {
+    if (state) {
+      if (state.mode === 'inline' && state.panel && state.panel.isConnected) {
+        state.panel.classList.remove('flash');
+        void state.panel.offsetWidth;
+        state.panel.classList.add('flash');
+        return state.panel;
+      }
+      if (state.mode === 'desktop' && state.pipWin) {
+        try { state.pipWin.focus(); } catch (_) { /* ignore */ }
+        return state.ui ? state.ui.wrap : null;
+      }
+      close();
+    }
 
     const parts = buildContent(document, app.db.note, function (html) {
       RS.model.setNote(app.db, html);
@@ -254,21 +503,25 @@
     }, {
       onClose: close,
       onToggleFix: function () { setFixed(!(state && state.fixed)); },
+      onDesktop: function () { switchToDesktop(); },
       onAlpha: function (pct) { applyAlpha(pct); }
     });
 
     document.body.append(parts.wrap);
-    placeInitial(parts.wrap);
     enableDrag(parts.wrap, parts.head, function () { return !!(state && state.fixed); });
+    enableResize(parts.wrap);
+
     state = {
-      app: app, panel: parts.wrap, root: parts.root,
-      hint: parts.hint, fixBtn: parts.fixBtn,
-      alphaInput: parts.alphaInput, alphaVal: parts.alphaVal,
-      fixed: false, alpha: 86
+      app: app, mode: 'inline', panel: parts.wrap, pipWin: null,
+      ui: parts, root: parts.root,
+      fixed: false, alpha: 86, left: 0, top: 0, width: 0, height: 0
     };
 
     const saved = readSaved();
     if (saved.fixed) state.fixed = true;
+    if (isFinite(saved.width) && saved.width >= MIN_W) parts.wrap.style.width = clamp(saved.width, MIN_W, MAX_SIZE) + 'px';
+    if (isFinite(saved.height) && saved.height >= MIN_H) parts.wrap.style.height = clamp(saved.height, MIN_H, MAX_SIZE) + 'px';
+    placeInitial(parts.wrap);
     applyFixedUI();
     if (isFinite(saved.alpha)) applyAlpha(saved.alpha, true);
     else applyAlpha(86, true);
@@ -282,20 +535,37 @@
 
   function close() {
     if (!state) return;
-    const cur = state.panel ? {
-      left: parseFloat(state.panel.style.left) || 0,
-      top: parseFloat(state.panel.style.top) || 0,
-      alpha: state.alpha
-    } : {};
+    const cur = {
+      alpha: state.alpha,
+      left: state.left || 0,
+      top: state.top || 0,
+      width: state.width || 0,
+      height: state.height || 0
+    };
+    if (state.panel) {
+      cur.left = parseFloat(state.panel.style.left) || cur.left;
+      cur.top = parseFloat(state.panel.style.top) || cur.top;
+      cur.width = state.panel.offsetWidth || cur.width;
+      cur.height = state.panel.offsetHeight || cur.height;
+    } else if (state.pipWin) {
+      try {
+        if (state.pipWin.innerWidth > 0) cur.width = state.pipWin.innerWidth;
+        if (state.pipWin.innerHeight > 0) cur.height = state.pipWin.innerHeight;
+      } catch (_) { /* ignore */ }
+    }
     const saved = Object.assign(readSaved(), cur);
     saved.fixed = false;
     writeRaw(saved);
-    if (state.panel) state.panel.remove();
+
+    const panel = state.panel;
+    const win = state.pipWin;
     state = null;
+    if (panel) panel.remove();
+    if (win) { try { win.close(); } catch (_) { /* ignore */ } }
   }
 
   function isOpen() {
-    return !!(state && state.panel && state.panel.isConnected);
+    return !!(state && ((state.panel && state.panel.isConnected) || (state.pipWin && !state.pipWin.closed)));
   }
 
   function isFixed() {
@@ -307,6 +577,7 @@
     if (!saved.fixed) return false;
     if (state) {
       if (state.panel) state.panel.remove();
+      if (state.pipWin) { try { state.pipWin.close(); } catch (_) { /* ignore */ } }
       state = null;
     }
     open(app);
@@ -315,22 +586,28 @@
 
   function push(html) {
     if (!isOpen() || !state.root) return;
-    if (state.root === document.activeElement || state.root.contains(document.activeElement)) return;
+    const doc = state.root.ownerDocument;
+    if (!doc) return;
+    const active = doc.activeElement;
+    if (active === state.root || state.root.contains(active)) return;
+    if (doc !== document && doc.hasFocus && doc.hasFocus()) return;
     const next = RS.richtext.render(html);
     if (state.root.innerHTML !== next) state.root.innerHTML = next;
   }
 
   window.addEventListener('resize', function () {
-    if (isOpen()) keepInView(state.panel);
+    if (state && state.panel) keepInView(state.panel);
   });
   window.addEventListener('pagehide', function () {
-    if (isOpen()) saveState();
+    if (state) saveState();
   });
 
   RS.notePip = {
     isSupported: isSupported,
+    desktopSupported: desktopSupported,
     buildContent: buildContent,
     open: open,
+    openDesktopIn: openDesktopIn,
     close: close,
     isOpen: isOpen,
     isFixed: isFixed,
