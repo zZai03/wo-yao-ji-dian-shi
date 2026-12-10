@@ -334,6 +334,10 @@ input, textarea { color: var(--ink); }
   flex-shrink: 0;
 }
 .rt-btn:active { background: var(--accent-soft); }
+.rt-btn.active {
+  background: var(--accent); border-color: var(--accent); color: #fff;
+  box-shadow: 0 2px 7px rgba(47, 163, 155, 0.28);
+}
 .rt-color {
   width: 32px; height: 28px; padding: 2px 3px; border: 1px solid var(--line);
   border-radius: 8px; background: var(--card); cursor: pointer; flex-shrink: 0;

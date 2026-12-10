@@ -163,6 +163,20 @@
       if (ed && opts.onChange) opts.onChange(ed);
     }
 
+    function updateBoldState() {
+      const ed = getEditor();
+      const sel = window.getSelection();
+      let on = false;
+      if (ed && sel && sel.rangeCount) {
+        const r = sel.getRangeAt(0);
+        if (ed.contains(r.commonAncestorContainer)) {
+          try { on = document.queryCommandState('bold'); } catch (_) { on = false; }
+        }
+      }
+      bold.classList.toggle('active', !!on);
+      bold.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+
     function apply(cmd, value, px) {
       const ed = getEditor();
       if (!ed) return;
@@ -172,6 +186,7 @@
       exec(cmd, value);
       if (cmd === 'fontSize' && px) convertFontSize(ed, px);
       afterChange();
+      updateBoldState();
     }
 
     const fontSel = el('select', { class: 'rt-select', title: '字体', 'aria-label': '字体' });
@@ -196,6 +211,22 @@
     color.addEventListener('focus', saveSel);
     color.addEventListener('mousedown', saveSel);
     color.addEventListener('change', function () { apply('foreColor', color.value); });
+
+    const ed = getEditor();
+    if (ed) {
+      ['focus', 'mouseup', 'keyup', 'input'].forEach(function (evt) {
+        ed.addEventListener(evt, updateBoldState);
+      });
+    }
+    function onSelectionChange() {
+      if (!bold.isConnected) {
+        document.removeEventListener('selectionchange', onSelectionChange);
+        return;
+      }
+      updateBoldState();
+    }
+    document.addEventListener('selectionchange', onSelectionChange);
+    updateBoldState();
 
     return el('div', { class: 'rt-toolbar' + (opts.inline ? ' rt-toolbar-inline' : '') }, fontSel, sizeSel, bold, color);
   }

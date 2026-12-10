@@ -16,6 +16,17 @@ async function styledSandbox(db, buildView) {
     setTimeout(finish, 1500);
   });
 
+  // shadow 内 :root 不匹配，把设计变量挂到 :host 上供变量解析
+  try {
+    const rules = Array.from(link.sheet.cssRules);
+    const rootRule = rules.find(function (r) { return r.selectorText === ':root'; });
+    if (rootRule) {
+      const vars = document.createElement('style');
+      vars.textContent = ':host{' + rootRule.style.cssText + '}';
+      shadow.append(vars);
+    }
+  } catch (_) {}
+
   const phone = document.createElement('div');
   phone.id = 'phone';
   const appRoot = document.createElement('div');
@@ -157,5 +168,26 @@ test('列表图标：七类文件图标与置顶词条使用同一套类型色',
   assert.deep(iconBgs, chipBgs, '每类图标底色与置顶词条一致');
   assert.equal(new Set(iconColors).size, 7, '七类图标文字色互不相同');
   assert.equal(new Set(iconBgs).size, 7, '七类图标底色互不相同');
+  sandbox.host.remove();
+});
+
+test('富文本加粗按钮：激活态与普通态有可见的颜色差异', async function () {
+  const db = RS.storage.makeDefaultDb();
+  const sandbox = await styledSandbox(db, function () {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'rt-btn';
+    btn.textContent = 'B';
+    return btn;
+  });
+  const btn = sandbox.view;
+  const normalBg = getComputedStyle(btn).backgroundColor;
+  const normalColor = getComputedStyle(btn).color;
+  btn.classList.add('active');
+  const activeBg = getComputedStyle(btn).backgroundColor;
+  const activeColor = getComputedStyle(btn).color;
+  assert.notOk(activeBg === normalBg, '激活态背景不同：' + normalBg + ' / ' + activeBg);
+  assert.notOk(activeColor === normalColor, '激活态文字颜色不同：' + normalColor + ' / ' + activeColor);
+  assert.equal(activeColor, 'rgb(255, 255, 255)', '激活态文字为白色');
   sandbox.host.remove();
 });

@@ -62,9 +62,13 @@ test('富文本编辑器：样式工具条对选中文字生效并写回净化 H
   sel.addRange(range);
 
   const bold = box.querySelector('.rt-btn');
+  assert.notOk(bold.classList.contains('active'), '初始为普通状态');
+  assert.equal(bold.getAttribute('aria-pressed'), 'false');
   bold.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
   bold.click();
   assert.ok(/<b>|font-weight:\s*(bold|700)/.test(got), '加粗写入存储：' + got);
+  assert.ok(bold.classList.contains('active'), '加粗后按钮呈激活态');
+  assert.equal(bold.getAttribute('aria-pressed'), 'true');
 
   const selects = box.querySelectorAll('.rt-select');
   selects[0].focus();
@@ -83,6 +87,48 @@ test('富文本编辑器：样式工具条对选中文字生效并写回净化 H
   color.dispatchEvent(new Event('change', { bubbles: true }));
   assert.ok(/color:/.test(got), '颜色写入存储：' + got);
   assert.ok(/<script|onclick/.test(got) === false, '存储内容无危险代码');
+
+  box.remove();
+  sel.removeAllRanges();
+});
+
+test('富文本编辑器：加粗按钮随光标所在文字切换普通/加粗视觉状态', function () {
+  const box = RT.editor({ value: '<b>粗体</b>普通' });
+  document.body.append(box);
+  const root = box.querySelector('.rt-content');
+  const bold = box.querySelector('.rt-btn');
+  const sel = window.getSelection();
+  assert.notOk(bold.classList.contains('active'), '未选中文字时为普通状态');
+
+  const plainNode = Array.from(root.childNodes).find(function (n) {
+    return n.nodeType === 3 && n.nodeValue.indexOf('普通') >= 0;
+  });
+  function select(node) {
+    const r = document.createRange();
+    r.selectNodeContents(node);
+    root.focus();
+    sel.removeAllRanges();
+    sel.addRange(r);
+    document.dispatchEvent(new Event('selectionchange'));
+  }
+
+  select(plainNode);
+  assert.notOk(bold.classList.contains('active'), '光标在普通文字中不激活');
+  assert.equal(bold.getAttribute('aria-pressed'), 'false');
+
+  select(root.querySelector('b'));
+  assert.ok(bold.classList.contains('active'), '光标在加粗文字中呈激活态');
+  assert.equal(bold.getAttribute('aria-pressed'), 'true');
+
+  select(plainNode);
+  bold.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+  bold.click();
+  assert.ok(bold.classList.contains('active'), '点击加粗后立即切换为激活态');
+
+  bold.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+  bold.click();
+  assert.notOk(bold.classList.contains('active'), '再次点击取消加粗后恢复普通态');
+  assert.equal(bold.getAttribute('aria-pressed'), 'false');
 
   box.remove();
   sel.removeAllRanges();
