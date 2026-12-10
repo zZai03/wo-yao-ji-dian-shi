@@ -6,9 +6,9 @@
   const model = RS.model;
   const comp = RS.components;
 
-  function childMenu(app, node) {
+  function childMenu(app, node, onMulti) {
     const db = app.db;
-    return ui.moreMenu([
+    const items = [
       {
         label: '重命名',
         onClick: async function () {
@@ -19,27 +19,29 @@
             app.rerender();
           }
         }
-      },
-      {
-        label: '删除' + (node.type === 'collection' ? '收藏夹（含全部内容）' : '收藏'),
-        danger: true,
-        onClick: async function () {
-          const ok = await ui.confirmDialog(
-            node.type === 'collection'
-              ? '删除「' + node.name + '」及其内部全部内容？删除后无法恢复。'
-              : '删除「' + node.name + '」？删除后无法恢复。',
-            { danger: true, okText: '删除' }
-          );
-          if (!ok) return;
-          model.deleteFavNode(db, node.id);
-          app.save();
-          app.rerender();
-        }
       }
-    ]);
+    ];
+    if (onMulti) items.push({ label: '多选', onClick: onMulti });
+    items.push({
+      label: '删除' + (node.type === 'collection' ? '收藏夹（含全部内容）' : '收藏'),
+      danger: true,
+      onClick: async function () {
+        const ok = await ui.confirmDialog(
+          node.type === 'collection'
+            ? '删除「' + node.name + '」及其内部全部内容？删除后无法恢复。'
+            : '删除「' + node.name + '」？删除后无法恢复。',
+          { danger: true, okText: '删除' }
+        );
+        if (!ok) return;
+        model.deleteFavNode(db, node.id);
+        app.save();
+        app.rerender();
+      }
+    });
+    return ui.moreMenu(items);
   }
 
-  function childRow(app, node) {
+  function childRow(app, node, onMulti) {
     const db = app.db;
     const isCol = node.type === 'collection';
     const count = isCol ? model.favChildren(db, node.id).length : 0;
@@ -54,7 +56,7 @@
         comp.pinToggle(app, 'favorites', 'node', node.id),
         el('button', {
           class: 'icon-btn', html: ui.ICONS.more, title: '更多操作',
-          onclick: function (e) { e.stopPropagation(); childMenu(app, node); }
+          onclick: function (e) { e.stopPropagation(); childMenu(app, node, onMulti); }
         })
       )
     );
@@ -104,10 +106,11 @@
 
     const children = model.areaSorted(model.favChildren(db, node.id));
     const list = el('div', { class: 'doc-list' });
+    let startMulti = function () {};
     if (!children.length) {
       list.append(el('div', { class: 'empty', text: '这里还没有内容\n可新建收藏夹或收藏条目' }));
     } else {
-      for (const c of children) list.append(childRow(app, c));
+      for (const c of children) list.append(childRow(app, c, function () { startMulti(); }));
       RS.sortable.attach(list, {
         onDrop: function (rows) {
           const ids = rows.map(function (r) { return r.dataset.id; });
@@ -120,6 +123,14 @@
       });
     }
     view.append(list);
+    const multi = comp.multiSelect(app, view, list, {
+      onDelete: function (ids) {
+        ids.forEach(function (id) { model.deleteFavNode(db, id); });
+        app.save();
+        app.rerender();
+      }
+    });
+    startMulti = multi.enter;
 
     const addRow = el('div', { class: 'toolbar', style: { marginTop: '14px' } });
     addRow.append(el('button', {

@@ -163,6 +163,34 @@ input, textarea { color: var(--ink); }
 .doc-actions { display: flex; gap: 4px; flex-shrink: 0; }
 .create-btn { margin-top: 14px; flex-shrink: 0; }
 
+/* ---------- 多选删除 ---------- */
+.doc-list.select-mode .doc-row { cursor: pointer; }
+.doc-list.select-mode .doc-row .doc-actions { display: none; }
+.doc-list.select-mode .doc-row.selected {
+  background: #f2fbf9; box-shadow: 0 0 0 1.5px var(--accent), var(--shadow);
+}
+.select-check {
+  width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid #c9d8d4;
+  background: var(--card); color: transparent; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700;
+}
+.select-check::after { content: '✓'; }
+.doc-row.selected .select-check { background: var(--accent); border-color: var(--accent); color: #fff; }
+.view.selecting .create-btn, .view.selecting > .toolbar { display: none; }
+.multi-bar {
+  display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+  background: var(--card); border-radius: 14px; box-shadow: var(--shadow);
+  padding: 8px 10px; margin-top: 10px;
+}
+.multi-count { flex: 1; font-size: 12.5px; color: var(--ink-2); }
+.multi-bar-actions { display: flex; align-items: center; gap: 6px; }
+.multi-delete {
+  width: auto; padding: 8px 14px; font-size: 13px;
+  background: var(--danger); box-shadow: none;
+}
+.multi-delete:disabled { opacity: .4; box-shadow: none; }
+
 /* ---------- 分段切换 ---------- */
 .segmented {
   display: grid; grid-template-columns: 1fr 1fr; background: #e8eeec;

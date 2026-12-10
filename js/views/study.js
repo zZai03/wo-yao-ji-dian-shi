@@ -8,7 +8,7 @@
 
   let activeTab = 'lesson';
 
-  function docRow(app, doc, kind) {
+  function docRow(app, doc, kind, onMulti) {
     const db = app.db;
     const isLesson = kind === 'lesson';
     const open = function () {
@@ -37,6 +37,10 @@
                   const v = await ui.promptDialog('重命名', { label: '名称', value: doc.name });
                   if (v != null && v.trim()) { model.renameDoc(doc, v); app.save(); app.rerender(); }
                 }
+              },
+              {
+                label: '多选',
+                onClick: function () { if (onMulti) onMulti(); }
               },
               {
                 label: '删除', danger: true,
@@ -74,6 +78,7 @@
 
     const list = el('div', { class: 'doc-list' });
     const docs = activeTab === 'lesson' ? db.study.lessons : db.study.qas;
+    let startMulti = function () {};
     if (!docs.length) {
       list.append(el('div', {
         class: 'empty',
@@ -82,7 +87,7 @@
           : '还没有路漫漫\n点击下方按钮，记录第一条疑问'
       }));
     } else {
-      for (const d of model.areaSorted(docs)) list.append(docRow(app, d, activeTab));
+      for (const d of model.areaSorted(docs)) list.append(docRow(app, d, activeTab, function () { startMulti(); }));
       RS.sortable.attach(list, {
         onDrop: function (rows) {
           model.reorderByIds(docs, rows.map(function (r) { return r.dataset.id; }));
@@ -91,6 +96,17 @@
       });
     }
     view.append(list);
+    const multi = comp.multiSelect(app, view, list, {
+      onDelete: function (ids) {
+        ids.forEach(function (id) {
+          if (activeTab === 'lesson') model.deleteLesson(db, id);
+          else model.deleteQa(db, id);
+        });
+        app.save();
+        app.rerender();
+      }
+    });
+    startMulti = multi.enter;
 
     view.append(el('button', {
       class: 'primary-btn create-btn',

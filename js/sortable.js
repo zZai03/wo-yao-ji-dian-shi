@@ -26,6 +26,7 @@
     }
 
     listEl.addEventListener('pointerdown', function (e) {
+      if (listEl.classList.contains('select-mode')) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       const row = e.target.closest ? e.target.closest('.doc-row') : null;
       if (!row || row.parentElement !== listEl) return;

@@ -86,6 +86,103 @@
     }
   }
 
+  function multiSelect(app, view, list, opts) {
+    opts = opts || {};
+    let active = false;
+    let bar = null;
+    let countLabel = null;
+    let deleteBtn = null;
+    const selected = new Set();
+
+    function rows() {
+      return Array.prototype.slice.call(list.querySelectorAll('.doc-row'));
+    }
+
+    function syncRows() {
+      rows().forEach(function (row) {
+        row.classList.toggle('selected', selected.has(row.dataset.id));
+      });
+      if (countLabel) countLabel.textContent = '已选 ' + selected.size + ' 项';
+      if (deleteBtn) deleteBtn.disabled = selected.size === 0;
+    }
+
+    function toggleRow(row) {
+      const id = row.dataset.id;
+      if (!id) return;
+      if (selected.has(id)) selected.delete(id);
+      else selected.add(id);
+      syncRows();
+    }
+
+    function selectAll() {
+      const all = rows();
+      if (selected.size === all.length) selected.clear();
+      else all.forEach(function (row) { if (row.dataset.id) selected.add(row.dataset.id); });
+      syncRows();
+    }
+
+    function exit() {
+      if (!active) return;
+      active = false;
+      list.classList.remove('select-mode');
+      view.classList.remove('selecting');
+      rows().forEach(function (row) { row.classList.remove('selected'); });
+      Array.prototype.forEach.call(list.querySelectorAll('.select-check'), function (n) { n.remove(); });
+      if (bar) bar.remove();
+      bar = countLabel = deleteBtn = null;
+      selected.clear();
+    }
+
+    function removeSelected() {
+      if (!selected.size) return;
+      const ids = Array.from(selected);
+      ui.confirmDialog('删除选中的 ' + ids.length + ' 个文件？删除后无法恢复。', { danger: true, okText: '删除' }).then(function (ok) {
+        if (!ok) return;
+        exit();
+        if (opts.onDelete) opts.onDelete(ids);
+      });
+    }
+
+    function enter() {
+      if (active || !rows().length) return;
+      active = true;
+      selected.clear();
+      list.classList.add('select-mode');
+      view.classList.add('selecting');
+      rows().forEach(function (row) {
+        row.classList.remove('selected');
+        if (!row.querySelector('.select-check')) row.insertBefore(el('span', { class: 'select-check', 'aria-hidden': 'true' }), row.firstChild);
+      });
+      countLabel = el('span', { class: 'multi-count', text: '已选 0 项' });
+      deleteBtn = el('button', { class: 'primary-btn multi-delete', text: '删除', disabled: true, onclick: removeSelected });
+      bar = el('div', { class: 'multi-bar' },
+        countLabel,
+        el('div', { class: 'multi-bar-actions' },
+          el('button', { class: 'tool-btn', text: '全选', onclick: selectAll }),
+          deleteBtn,
+          el('button', { class: 'tool-btn', text: '取消', onclick: exit })
+        )
+      );
+      view.append(bar);
+      syncRows();
+    }
+
+    list.addEventListener('click', function (e) {
+      if (!active) return;
+      const row = e.target.closest ? e.target.closest('.doc-row') : null;
+      if (!row || row.parentElement !== list) return;
+      e.preventDefault();
+      e.stopPropagation();
+      toggleRow(row);
+    }, true);
+
+    return {
+      enter: enter,
+      exit: exit,
+      isActive: function () { return active; }
+    };
+  }
+
   function attachmentsEditor(app, doc, label) {
     const box = el('div', { class: 'panel' });
     let linkBtn = null;
@@ -221,6 +318,7 @@
     pinToggle: pinToggle,
     areaPinToggle: areaPinToggle,
     zoomControls: zoomControls,
+    multiSelect: multiSelect,
     attachmentsEditor: attachmentsEditor,
     normUrl: normUrl
   };

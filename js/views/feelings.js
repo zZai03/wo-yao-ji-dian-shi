@@ -6,7 +6,7 @@
   const model = RS.model;
   const comp = RS.components;
 
-  function docRow(app, doc) {
+  function docRow(app, doc, onMulti) {
     const db = app.db;
     return el('div', { class: 'doc-row' + (doc.areaPinned ? ' pinned' : ''), 'data-id': doc.id, onclick: function () { app.go('feelings-doc', { id: doc.id }); } },
       el('div', { class: 'type-icon book', text: '闻' }),
@@ -28,6 +28,10 @@
                   const v = await ui.promptDialog('重命名', { label: '名称', value: doc.name });
                   if (v != null && v.trim()) { model.renameDoc(doc, v); app.save(); app.rerender(); }
                 }
+              },
+              {
+                label: '多选',
+                onClick: function () { if (onMulti) onMulti(); }
               },
               {
                 label: '删除', danger: true,
@@ -52,10 +56,11 @@
     view.append(ui.viewHeader('闻道录', { onBack: function () { app.home(); } }));
 
     const list = el('div', { class: 'doc-list' });
+    let startMulti = function () {};
     if (!db.feelings.length) {
       list.append(el('div', { class: 'empty', text: '还没有记录\n点击下方按钮，写下第一份闻道录' }));
     } else {
-      for (const d of model.areaSorted(db.feelings)) list.append(docRow(app, d));
+      for (const d of model.areaSorted(db.feelings)) list.append(docRow(app, d, function () { startMulti(); }));
       RS.sortable.attach(list, {
         onDrop: function (rows) {
           model.reorderByIds(db.feelings, rows.map(function (r) { return r.dataset.id; }));
@@ -64,6 +69,14 @@
       });
     }
     view.append(list);
+    const multi = comp.multiSelect(app, view, list, {
+      onDelete: function (ids) {
+        ids.forEach(function (id) { model.deleteFeeling(db, id); });
+        app.save();
+        app.rerender();
+      }
+    });
+    startMulti = multi.enter;
 
     view.append(el('button', {
       class: 'primary-btn create-btn', text: '＋ 新建闻道录',
