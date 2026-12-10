@@ -150,6 +150,74 @@ test('富文本编辑器：颜色改为 7×4 色盘，点选色块应用并记�
   box.remove();
 });
 
+test('富文本编辑器：加粗可反复切换，嵌套局部细字处也能选粗或细', function () {
+  const box = RT.editor({ value: '起点' });
+  document.body.append(box);
+  const root = box.querySelector('.rt-content');
+  const bold = box.querySelector('.rt-btn');
+  const sel = window.getSelection();
+
+  function caretAtEnd() {
+    const r = document.createRange();
+    r.selectNodeContents(root);
+    r.collapse(false);
+    root.focus();
+    sel.removeAllRanges();
+    sel.addRange(r);
+    document.dispatchEvent(new Event('selectionchange'));
+  }
+  function pressBold() {
+    bold.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    bold.click();
+  }
+  function weightOf(ch) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = walker.nextNode())) {
+      if (n.nodeValue.indexOf(ch) >= 0) return parseInt(getComputedStyle(n.parentElement).fontWeight, 10);
+    }
+    return 0;
+  }
+
+  caretAtEnd();
+  pressBold();
+  document.execCommand('insertText', false, 'A');
+  assert.ok(weightOf('A') >= 600, '开启后输入为粗体：' + root.innerHTML);
+  assert.ok(bold.classList.contains('active'), '粗体时按钮激活');
+
+  pressBold();
+  document.execCommand('insertText', false, 'B');
+  assert.ok(weightOf('B') < 600, '取消后紧接着输入为常规体：' + root.innerHTML);
+  assert.notOk(bold.classList.contains('active'));
+
+  pressBold();
+  document.execCommand('insertText', false, 'C');
+  assert.ok(weightOf('C') >= 600, '再次开启仍生效，不会卡在细体：' + root.innerHTML);
+  assert.ok(bold.classList.contains('active'));
+
+  pressBold();
+  document.execCommand('insertText', false, 'D');
+  assert.ok(weightOf('D') < 600, '再次取消仍生效，不会卡在粗体：' + root.innerHTML);
+  assert.notOk(bold.classList.contains('active'));
+
+  root.innerHTML = '<b>粗<span style="font-weight:normal">细</span></b>';
+  const normalText = root.querySelector('span').firstChild;
+  const r = document.createRange();
+  r.selectNodeContents(normalText);
+  r.collapse(false);
+  root.focus();
+  sel.removeAllRanges();
+  sel.addRange(r);
+  document.dispatchEvent(new Event('selectionchange'));
+  assert.notOk(bold.classList.contains('active'), '粗体内部的细字处，按钮不误报激活');
+  pressBold();
+  document.execCommand('insertText', false, 'E');
+  assert.ok(weightOf('E') >= 600, '嵌套细字处点击加粗，输入恢复粗体：' + root.innerHTML);
+
+  box.remove();
+  sel.removeAllRanges();
+});
+
 test('富文本编辑器：加粗按钮随光标所在文字切换普通/加粗视觉状态', function () {
   const box = RT.editor({ value: '<b>粗体</b>普通' });
   document.body.append(box);

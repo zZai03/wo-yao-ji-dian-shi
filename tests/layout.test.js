@@ -196,7 +196,9 @@ test('富文本加粗按钮：激活态与普通态有可见的颜色差异', as
   const activeColor = getComputedStyle(btn).color;
   assert.notOk(activeBg === normalBg, '激活态背景不同：' + normalBg + ' / ' + activeBg);
   assert.notOk(activeColor === normalColor, '激活态文字颜色不同：' + normalColor + ' / ' + activeColor);
-  assert.equal(activeColor, 'rgb(255, 255, 255)', '激活态文字为白色');
+  assert.equal(activeColor, 'rgb(33, 127, 120)', '激活态图标为浅青色（accent-ink）');
+  const activeBorder = getComputedStyle(btn).borderColor;
+  assert.ok(activeBorder.indexOf('47, 163, 155') >= 0, '激活态描边为浅青：' + activeBorder);
   sandbox.host.remove();
 });
 

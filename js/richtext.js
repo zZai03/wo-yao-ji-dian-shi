@@ -132,6 +132,19 @@
     } catch (_) { /* 浏览器不支持时忽略 */ }
   }
 
+  // 依据光标处实际计算样式判断粗体：queryCommandState 在嵌套 span 覆盖场景下可能失真
+  function effectiveBold(ed) {
+    const sel = window.getSelection();
+    if (!ed || !sel || !sel.rangeCount) return false;
+    let node = sel.getRangeAt(0).startContainer;
+    if (node.nodeType === Node.TEXT_NODE) node = node.parentElement;
+    if (!node || !ed.contains(node)) return false;
+    const w = getComputedStyle(node).fontWeight;
+    if (w === 'bold' || w === 'bolder') return true;
+    const n = parseInt(w, 10);
+    return !isNaN(n) && n >= 600;
+  }
+
   const KEYWORD_SIZE = { 'xx-small': 1, 'x-small': 1, 'small': 1, 'medium': 1, 'large': 1, 'x-large': 1, 'xx-large': 1, 'xxx-large': 1 };
 
   function convertFontSize(root, px) {
@@ -179,7 +192,11 @@
       if (ed && sel && sel.rangeCount) {
         const r = sel.getRangeAt(0);
         if (ed.contains(r.commonAncestorContainer)) {
-          try { on = document.queryCommandState('bold'); } catch (_) { on = false; }
+          if (r.collapsed) {
+            on = effectiveBold(ed);
+          } else {
+            try { on = document.queryCommandState('bold'); } catch (_) { on = false; }
+          }
         }
       }
       bold.classList.toggle('active', !!on);
@@ -192,8 +209,7 @@
       const ZW = '\u200b';
       let html = '';
       if (cmd === 'bold') {
-        let on = false;
-        try { on = document.queryCommandState('bold'); } catch (_) { on = false; }
+        const on = effectiveBold(ed);
         html = on
           ? '<span data-rt-caret="1" style="font-weight:normal">' + ZW + '</span>'
           : '<b data-rt-caret="1">' + ZW + '</b>';
