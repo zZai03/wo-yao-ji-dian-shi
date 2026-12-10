@@ -205,6 +205,12 @@ input, textarea { color: var(--ink); }
   background: #f4f8f7; border: 1px solid var(--line);
   position: sticky; left: 0; z-index: 1; text-align: center;
 }
+.sheet th.col-num {
+  min-width: 92px; color: var(--muted); font-weight: 400; font-size: 11px;
+  background: #f4f8f7; border: 1px solid var(--line);
+  position: sticky; top: 0; z-index: 1; text-align: center;
+}
+.sheet th.corner { z-index: 2; top: 0; }
 
 /* ---------- 流程图编辑器 ---------- */
 .flow-wrap {

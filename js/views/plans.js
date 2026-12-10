@@ -158,6 +158,14 @@
     function rebuildGrid() {
       wrap.innerHTML = '';
       const table = el('table', { class: 'sheet' });
+      const thead = el('thead');
+      const headRow = el('tr');
+      headRow.append(el('th', { class: 'row-num corner' }));
+      for (let c = 0; c < t.cells[0].length; c++) {
+        headRow.append(el('th', { class: 'col-num', text: RS.util.colLabel(c) }));
+      }
+      thead.append(headRow);
+      table.append(thead);
       const tbody = el('tbody');
       t.cells.forEach(function (row, r) {
         const tr = el('tr');
@@ -193,8 +201,8 @@
 
     const toolbar = el('div', { class: 'toolbar' },
       el('button', { class: 'tool-btn', text: '＋ 行', title: '在底部添加一行', onclick: function () { dimChange(function () { model.addRow(t); }); } }),
-      el('button', { class: 'tool-btn', text: '＋ 列', title: '在右侧添加一列', onclick: function () { dimChange(function () { model.addCol(t); }); } }),
       el('button', { class: 'tool-btn', text: '－ 行', title: '删除最后一行', onclick: function () { dimChange(function () { model.removeRow(t); }); } }),
+      el('button', { class: 'tool-btn', text: '＋ 列', title: '在右侧添加一列', onclick: function () { dimChange(function () { model.addCol(t); }); } }),
       el('button', { class: 'tool-btn', text: '－ 列', title: '删除最后一列', onclick: function () { dimChange(function () { model.removeCol(t); }); } }),
       el('button', { class: 'tool-btn', text: '导出 PDF', onclick: function () { RS.printers.printTable(t); } })
     );

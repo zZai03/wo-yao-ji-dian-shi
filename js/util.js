@@ -55,5 +55,15 @@
     return s.length > n ? s.slice(0, n) + '…' : s;
   }
 
-  RS.util = { el, uid, fmtTime, downloadText, snippet, pad2 };
+  function colLabel(i) {
+    let n = Math.max(0, Math.floor(i));
+    let s = '';
+    do {
+      s = String.fromCharCode(65 + (n % 26)) + s;
+      n = Math.floor(n / 26) - 1;
+    } while (n >= 0);
+    return s;
+  }
+
+  RS.util = { el, uid, fmtTime, downloadText, snippet, pad2, colLabel };
 })();

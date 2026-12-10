@@ -93,6 +93,16 @@ test('表格：空名称在重命名时被忽略', function () {
   assert.equal(t.name, '新名', '名称应去除首尾空格');
 });
 
+test('表格：列号按 A/B/C… 递增，超过 Z 后进位 AA/AB', function () {
+  assert.equal(RS.util.colLabel(0), 'A');
+  assert.equal(RS.util.colLabel(3), 'D');
+  assert.equal(RS.util.colLabel(25), 'Z');
+  assert.equal(RS.util.colLabel(26), 'AA');
+  assert.equal(RS.util.colLabel(27), 'AB');
+  assert.equal(RS.util.colLabel(51), 'AZ');
+  assert.equal(RS.util.colLabel(52), 'BA');
+});
+
 test('导出：表格 PDF 内容构建包含全部文字', function () {
   const db = freshDb3();
   const t = M3.createTable(db, 2, 2);
