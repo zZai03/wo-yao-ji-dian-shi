@@ -1,5 +1,5 @@
-// 主页布局：在真实样式下检查辅助区高度与底部留白
-async function styledHomeSandbox(db) {
+// 在真实样式下渲染视图，用于检查布局与视觉间距
+async function styledSandbox(db, buildView) {
   const host = document.createElement('div');
   host.style.cssText = 'position:fixed;left:-9999px;top:0;visibility:hidden;';
   document.body.append(host);
@@ -32,8 +32,12 @@ async function styledHomeSandbox(db) {
     back: function () {},
     home: function () {}
   };
-  appRoot.append(RS.views.home(app));
-  return { host: host, view: appRoot.querySelector('.home-view') };
+  appRoot.append(buildView(app));
+  return { host: host, view: appRoot.firstElementChild, app: app };
+}
+
+function styledHomeSandbox(db) {
+  return styledSandbox(db, function (app) { return RS.views.home(app); });
 }
 
 test('主页布局：辅助区高度收紧，四大功能区下方保留空白区域', async function () {
@@ -71,5 +75,18 @@ test('主页布局：置顶内容过多时置顶列表内部滚动，不撑开�
   pins.scrollTop = 120;
   assert.ok(pins.scrollTop > 0, '置顶列表可通过滚轮滚动查看下方文件');
   assert.ok(view.scrollHeight <= view.clientHeight + 1, '主页不应因置顶过多整体滚动');
+  sandbox.host.remove();
+});
+
+test('列表布局：区内置顶与主页置顶按钮之间留有间隔，不连成一体', async function () {
+  const db = RS.storage.makeDefaultDb();
+  RS.model.createFeeling(db);
+  const sandbox = await styledSandbox(db, function (app) { return RS.views.feelings(app); });
+  const actions = sandbox.view.querySelector('.doc-actions');
+  const areaBtn = actions.querySelector('.area-pin-btn');
+  const homeBtn = actions.querySelector('.pin-btn');
+  assert.ok(areaBtn && homeBtn, '两个置顶按钮都存在');
+  const gap = homeBtn.getBoundingClientRect().left - areaBtn.getBoundingClientRect().right;
+  assert.ok(gap >= 3, '两个按钮之间应有可辨识的间隔，实际 ' + gap + 'px');
   sandbox.host.remove();
 });
