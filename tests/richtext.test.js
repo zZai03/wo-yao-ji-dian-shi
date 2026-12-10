@@ -92,6 +92,31 @@ test('富文本编辑器：样式工具条对选中文字生效并写回净化 H
   sel.removeAllRanges();
 });
 
+test('富文本：字体列表提供行楷，写入与净化往返均保留', function () {
+  const box = RT.editor({ value: '行楷样本' });
+  document.body.append(box);
+  const fontSel = box.querySelectorAll('.rt-select')[0];
+  const labels = Array.from(fontSel.options).map(function (o) { return o.textContent; });
+  assert.ok(labels.indexOf('行楷') >= 0, '字体列表包含行楷：' + labels.join('/'));
+  assert.equal(fontSel.options[labels.indexOf('行楷')].value, 'STXingkai', '行楷使用华文行楷字体名');
+
+  const root = box.querySelector('.rt-content');
+  const range = document.createRange();
+  range.selectNodeContents(root);
+  const sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(range);
+  fontSel.focus();
+  fontSel.value = 'STXingkai';
+  fontSel.dispatchEvent(new Event('change', { bubbles: true }));
+  assert.ok(/font-family:\s*['"]?STXingkai/.test(root.innerHTML), '选中文字切换为行楷：' + root.innerHTML);
+
+  const back = RT.sanitize('<span style="font-family:STXingkai">行</span>');
+  assert.ok(back.indexOf('STXingkai') >= 0, '行楷在白名单内，存取往返保留：' + back);
+  box.remove();
+  sel.removeAllRanges();
+});
+
 test('富文本编辑器：加粗按钮随光标所在文字切换普通/加粗视觉状态', function () {
   const box = RT.editor({ value: '<b>粗体</b>普通' });
   document.body.append(box);
