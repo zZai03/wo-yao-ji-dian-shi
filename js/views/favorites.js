@@ -82,8 +82,9 @@
     const db = app.db;
     const view = el('section', { class: 'view' });
 
-    const actions = [comp.pinToggle(app, 'favorites', 'node', node.id)];
+    const actions = [];
     if (!isRoot) {
+      actions.push(comp.pinToggle(app, 'favorites', 'node', node.id));
       actions.push(el('button', {
         class: 'icon-btn', html: ui.ICONS.more, title: '更多操作',
         onclick: function () { childMenu(app, node); }
