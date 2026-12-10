@@ -4,14 +4,14 @@
 
 ## 这是什么
 
-面向个人的工作底稿应用：便签、置顶、计划表（表格+流程图）、收藏夹、省记本（吃一堑+路漫漫）、闻道录。
+面向个人的工作底稿应用：便签、置顶、计划表（表格+流程图）、收藏夹、省记本（吃一堑+惑与解）、闻道录。
 **纯静态网页应用**：无登录、无网络请求、无云端；所有数据保存在本机浏览器（IndexedDB 优先，localStorage 兜底），刷新/关闭/重启不丢失。
 
 ## 快速开始
 
 - 运行：双击 `index.html`（推荐 Chrome / Edge）
 - 手机 / PWA：`python -m http.server` 等静态托管后访问（`file://` 下 Service Worker 自动跳过）
-- 测试：打开 `tests/tests.html`，页面标题显示 `PASS` 即全部通过；当前基线 **124 项**；结果对象在 `window.__TEST_RESULTS`
+- 测试：打开 `tests/tests.html`，页面标题显示 `PASS` 即全部通过；当前基线 **145 项**；结果对象在 `window.__TEST_RESULTS`
 - 应用实例暴露在 `window.__APP`（db、save、saveNow、go、home…），供自动化脚本操作
 
 ## 硬性约定（违反会导致 file:// 打不开或数据丢失）
@@ -40,15 +40,15 @@
 | `js/ui.js` | 底部弹窗、confirm/prompt/textarea 对话框、toast、页头、更多菜单 |
 | `js/printers.js` | PDF 导出：`buildPrintTable`（单元格按净化 HTML 输出）/ `buildPrintFlowchart` + `#print-sheet` + `window.print()` |
 | `js/components.js` | 置顶星标 `pinToggle`、区内置顶 `areaPinToggle`、缩放控件 `zoomControls`、附件编辑器、`normUrl` |
-| `js/notepip.js` | 便签悬浮窗：手动开启，Document PiP 优先、普通弹窗回退，与主页双向同步 |
+| `js/notepip.js` | 便签悬浮窗：应用内 fixed 玻璃小窗（透明度滑杆、固定/拖动、与主页双向同步；状态存 `rsdg_note_float`） |
 | `js/sortable.js` | 列表长按拖拽排序（区内置顶分组锁定） |
 | `js/views/home.js` | 主页（便签富文本与悬浮入口、置顶区、四入口）、备份弹窗、置顶跳转 |
 | `js/views/plans.js` | 计划表列表、表格编辑器（列号/缩放/单元格富文本）、流程图编辑器（缩放/多行箭头） |
 | `js/views/favorites.js` | 收藏夹列表/条目/面包屑（根区域不可置顶） |
-| `js/views/study.js` | 省记本：吃一堑 + 路漫漫 |
+| `js/views/study.js` | 省记本：吃一堑 + 惑与解 |
 | `js/views/feelings.js` | 闻道录 |
 | `js/app.js` | 路由表、启动流程、`window.__APP` |
-| `tests/` | `mini-test.js` + 16 个测试套件 + `tests.html` |
+| `tests/` | `mini-test.js` + 18 个测试套件 + `tests.html` |
 | `manifest.webmanifest` `sw.js` `icons/` | PWA（仅 http(s) 生效；sw 缓存版本改动资源后必须递增） |
 
 ## 数据与存储要点
@@ -57,23 +57,27 @@
 - 富文本字段（`note`、`topic`、`question`、`answer`、表格 `cells`）可能保存净化后的 HTML；旧纯文本无需迁移，渲染层自动转义并保留换行
 - 净化白名单：`b/strong/i/em/u/s/span/div/br`；仅保留 `color`、`font-size(9–40px)`、`font-weight`、`font-family(白名单)`、`font-style`、`text-decoration`；脚本、事件属性、图片等一律移除
 - 自动保存：300ms 防抖；同步写 localStorage 镜像 `rsdg_mirror`；pagehide / visibilitychange 时 `saver.flush(app.db)` 兜底
+- 悬浮窗状态：`localStorage['rsdg_note_float']` 保存 `{fixed,left,top,alpha}`；固定后刷新/重载自动恢复（仅应用内固定，无法置顶其他 Windows 应用）
 - 导入备份流程：`parseBackup` → 确认框 → 原地清空 `app.db` 并 `Object.assign` → `saveNow()` → 回主页
 - 删除文档必须级联清理置顶（`removePinsFor` / `deleteFavNode` 递归）
 
 ## 测试与调试约定
 
 - 测试跑在真实浏览器（file://），用 browser-use 自动化；改完代码 → 打开 tests.html → 等 `window.__TEST_RESULTS` → 全过才算完成
-- 已验证环境：file:// 下 localStorage 与 IndexedDB 均可用；ES module 不可用
+- 已验证环境：file:// 与 http:// 下 localStorage 与 IndexedDB 均可用；ES module 不可用
+- `tests.html` 不加载 `css/style.css`；样式类断言必须放 `layout.test.js` 的 `styledSandbox`（shadow root 加载真实 CSS，并把 `:root` 变量注入 `:host`，否则 `var(--accent)` 等全部落空）
 - 历史坑（防止回退）：
   - 对话框 action 必须**先** `done(value)` **再** `close()`，否则 onClose 的默认值会抢先结算 Promise
   - `saver.flush()` 在无待写内容时若传入当前 db 也要强制写入（备份导入/页面关闭兜底依赖此行为）
   - MCP 自动化点击对非按钮元素不稳定，测试脚本里用 DOM 事件派发代替
   - 富文本编辑中不要整体重写 contenteditable 的 DOM（会丢光标）；只在非聚焦时做外部同步
-  - Document PiP 与弹窗在部分自动化浏览器被禁用（`InvalidStateError: no window`），悬浮窗需在真实 Chrome/Edge 手测
+  - 加粗按钮状态依赖 `document.queryCommandState('bold')` + `selectionchange`；不要在点击处理里硬编码 toggle
+  - 悬浮窗是应用内 fixed 面板，自动化环境无法完整验证拖动/固定，需在真实 Chrome/Edge 手测；悬浮窗“固定”仅锁定在应用内，真置顶其他程序需 Electron/Tauri
 
 ## 当前状态（2026-12-10）
 
-- 9 个开发阶段 + 用户评测修复全部完成；124 项测试在 file:// 与 http:// 双环境全部通过
-- 已交付：四功能区（固定高度内部滚动、区内置顶、拖拽排序、富文本）+ 便签（富文本 + 手动悬浮小窗）+ 置顶区（紧凑列表/右键与长按取消）+ 计划表缩放与列号 + 多行箭头 + 备份导出/导入 + PDF 导出 + PWA 外壳
-- 待办候选：悬浮窗在真实浏览器手动验收；需要时再做独立 exe（Electron/Tauri，需安装工具链）；iPhone 阶段（暂缓）
+- 9 个开发阶段 + 两轮用户评测修复全部完成；145 项测试在 file:// 与 http:// 双环境全部通过
+- 已交付：四功能区（固定高度内部滚动、区内置顶、拖拽排序、多选删除、富文本含加粗实时状态）+ 七类文件类型色（图标与置顶词条一致）+ 便签（富文本 + 应用内玻璃悬浮小窗：透明度/固定/拖动）+ 置顶区（紧凑列表内部滚动/右键与长按取消）+ 计划表缩放与列号 + 表/图图标 + 多行箭头 + 备份导出/导入 + PDF 导出 + PWA 外壳
+- 本轮改动：辅助区收紧留白、双置顶图标互换并断开、路漫漫改惑与解、修复真实鼠标长按拖拽、悬浮窗去站点栏并玻璃化、编辑页“主题”改“书与笔”
+- 待办候选：悬浮窗在真实浏览器手动验收；需要时再做独立 exe（Electron/Tauri，可真正置顶其他应用）；iPhone 阶段（暂缓）
 - 桌面快捷方式：用户可按需自建 `msedge --app=file:///...index.html` 快捷方式（图标用 `icons/` 内 PNG）
