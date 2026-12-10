@@ -10,6 +10,52 @@ function fakeApp15(db) {
   };
 }
 
+test('主页置顶区：命名「置顶」、无角标删除、右键菜单取消置顶', function () {
+  const db = RS.storage.makeDefaultDb();
+  const f = RS.model.createFeeling(db);
+  RS.model.renameDoc(f, '重要心得');
+  RS.model.pinDoc(db, 'feelings', 'feeling', f.id);
+  const app = fakeApp15(db);
+
+  const view = RS.views.home(app);
+  assert.equal(view.querySelector('.pins-pane .pane-label').textContent, '置顶');
+  const items = view.querySelectorAll('.pin-item');
+  assert.equal(items.length, 1);
+  assert.equal(view.querySelector('.pin-del'), null, '置顶项不再提供角标删除按钮');
+  assert.equal(items[0].querySelector('.pin-item-title').textContent, '重要心得');
+
+  document.body.append(view);
+  items[0].dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+  const layer = document.getElementById('modal-layer');
+  const labels = Array.from(layer.querySelectorAll('.menu-item')).map(function (b) { return b.textContent; });
+  assert.ok(labels.indexOf('取消置顶') >= 0, '右键应出现「取消置顶」');
+  layer.querySelectorAll('.menu-item')[labels.indexOf('取消置顶')].click();
+  assert.equal(db.pins.length, 0, '点击后置顶被取消');
+  view.remove();
+});
+
+test('主页置顶区：长按（触屏）弹出操作菜单', async function () {
+  const db = RS.storage.makeDefaultDb();
+  const f = RS.model.createFeeling(db);
+  RS.model.pinDoc(db, 'feelings', 'feeling', f.id);
+  const app = fakeApp15(db);
+
+  const view = RS.views.home(app);
+  document.body.append(view);
+  const row = view.querySelector('.pin-item');
+  row.dispatchEvent(new PointerEvent('pointerdown', {
+    bubbles: true, pointerType: 'touch', pointerId: 7, clientX: 10, clientY: 10
+  }));
+  await new Promise(function (r) { setTimeout(r, 650); });
+  const layer = document.getElementById('modal-layer');
+  assert.equal(layer.style.display, 'flex', '长按应弹出菜单');
+  const labels = Array.from(layer.querySelectorAll('.menu-item')).map(function (b) { return b.textContent; });
+  assert.ok(labels.indexOf('取消置顶') >= 0);
+  RS.ui.closeTopModal();
+  row.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch', pointerId: 7 }));
+  view.remove();
+});
+
 test('省记本：标题、模块名与图标使用新命名', function () {
   const db = RS.storage.makeDefaultDb();
   RS.model.createLesson(db);

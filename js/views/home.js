@@ -19,6 +19,64 @@
     else if (pin.area === 'feelings') app.go('feelings-doc', { id: pin.docId });
   }
 
+  function pinMenu(app, r) {
+    ui.moreMenu([
+      { label: '打开', onClick: function () { openPin(app, r.pin); } },
+      {
+        label: '取消置顶', danger: true,
+        onClick: function () {
+          model.unpinDoc(app.db, r.pin.area, r.pin.kind, r.pin.docId);
+          app.save();
+          app.rerender();
+        }
+      }
+    ]);
+  }
+
+  function pinRow(app, r) {
+    let suppressClick = false;
+    let timer = null;
+    let sx = 0, sy = 0;
+
+    const row = el('div', {
+      class: 'pin-item',
+      onclick: function () {
+        if (suppressClick) { suppressClick = false; return; }
+        openPin(app, r.pin);
+      }
+    },
+      el('span', { class: 'pin-item-area', text: r.areaLabel }),
+      el('span', { class: 'pin-item-title', text: r.title })
+    );
+
+    function cancel() {
+      if (timer) { clearTimeout(timer); timer = null; }
+    }
+
+    row.addEventListener('contextmenu', function (e) {
+      e.preventDefault();
+      cancel();
+      pinMenu(app, r);
+    });
+    row.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      sx = e.clientX; sy = e.clientY;
+      cancel();
+      timer = setTimeout(function () {
+        suppressClick = true;
+        pinMenu(app, r);
+      }, 550);
+    });
+    row.addEventListener('pointermove', function (e) {
+      if (timer && Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) > 8) cancel();
+    });
+    row.addEventListener('pointerup', cancel);
+    row.addEventListener('pointercancel', cancel);
+    row.addEventListener('pointerleave', cancel);
+
+    return row;
+  }
+
   function exportBackup(app) {
     app.saveNow().then(function () {
       RS.util.downloadText(RS.backup.backupFilename(), RS.backup.makeBackupJson(app.db));
@@ -116,25 +174,7 @@
         text: '暂无置顶内容。\n在各区域点击星标，即可置顶到这里。'
       }));
     } else {
-      for (const r of resolved) {
-        const chip = el('div', {
-          class: 'pin-chip',
-          onclick: function () { openPin(app, r.pin); }
-        },
-          el('div', { class: 'pin-area', text: r.areaLabel }),
-          el('div', { class: 'pin-title', text: r.title }),
-          el('button', {
-            class: 'pin-del', html: ui.ICONS.close, title: '取消置顶',
-            onclick: function (e) {
-              e.stopPropagation();
-              model.unpinDoc(db, r.pin.area, r.pin.kind, r.pin.docId);
-              app.save();
-              app.rerender();
-            }
-          })
-        );
-        pinsList.append(chip);
-      }
+      for (const r of resolved) pinsList.append(pinRow(app, r));
     }
 
     view.append(el('div', { class: 'top-zone' },
@@ -143,7 +183,7 @@
         noteInput
       ),
       el('div', { class: 'pins-pane' },
-        el('div', { class: 'pane-label', text: '置顶速达' }),
+        el('div', { class: 'pane-label', text: '置顶' }),
         pinsList
       )
     ));
