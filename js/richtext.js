@@ -118,6 +118,9 @@
     ['KaiTi', '楷体'], ['RSXingkai', '行楷'], ['FangSong', '仿宋'], ['PingFang SC', '苹方']
   ];
   const SIZE_OPTIONS = [['14px', '默认'], ['12px', '12'], ['13px', '13'], ['15px', '15'], ['16px', '16'], ['18px', '18'], ['20px', '20'], ['24px', '24'], ['28px', '28']];
+  const DEFAULT_FAMILY = FONT_OPTIONS[0][0];
+  const DEFAULT_SIZE = SIZE_OPTIONS[0][0];
+  const DEFAULT_COLOR = '#26332f';
   const PALETTE = [
     ['#d64541', '红'], ['#e0782f', '橙'], ['#e3b23c', '黄'], ['#4f9e4f', '绿'], ['#3a9a95', '青'], ['#4a7fb5', '蓝'], ['#7a6bb0', '紫'],
     ['#9e3b3b', '酒红'], ['#8a5a3b', '棕'], ['#6b6b35', '橄榄'], ['#2f6b4f', '深绿'], ['#2f6360', '墨青'], ['#334f80', '藏蓝'], ['#553f7a', '深紫'],
@@ -267,6 +270,11 @@
         const size = String(px || '').trim();
         if (!/^\d+(\.\d+)?px$/.test(size)) return;
         st.fontSize = size;
+      } else if (cmd === 'reset') {
+        st.color = DEFAULT_COLOR;
+        st.fontSize = DEFAULT_SIZE;
+        st.fontFamily = DEFAULT_FAMILY;
+        st.bold = false;
       }
       const parts = [];
       if (st.color) parts.push('color:' + st.color);
@@ -322,6 +330,32 @@
       updateBoldState();
     }
 
+    function applyReset() {
+      const ed = getEditor();
+      if (!ed) return;
+      saveSel();
+      ed.focus();
+      restoreSel();
+      const sel = window.getSelection();
+      let collapsed = false;
+      if (sel && sel.rangeCount) {
+        const r = sel.getRangeAt(0);
+        collapsed = r.collapsed && ed.contains(r.commonAncestorContainer);
+      }
+      if (collapsed) {
+        applyCaretStyle('reset');
+      } else {
+        exec('removeFormat');
+      }
+      fontSel.value = DEFAULT_FAMILY;
+      sizeSel.value = DEFAULT_SIZE;
+      lastColor = DEFAULT_COLOR;
+      colorDot.style.background = lastColor;
+      colorBtn.dataset.color = lastColor;
+      afterChange();
+      updateBoldState();
+    }
+
     const fontSel = el('select', { class: 'rt-select', title: '字体', 'aria-label': '字体' });
     for (const f of FONT_OPTIONS) fontSel.append(el('option', { value: f[0], text: f[1] }));
     fontSel.addEventListener('focus', saveSel);
@@ -338,7 +372,7 @@
       onclick: function () { apply('bold'); }
     });
 
-    let lastColor = '#26332f';
+    let lastColor = DEFAULT_COLOR;
     const colorWrap = el('div', { class: 'rt-color-wrap' });
     const colorDot = el('span', { class: 'rt-color-dot' });
     colorDot.style.background = lastColor;
@@ -411,7 +445,13 @@
     document.addEventListener('selectionchange', onSelectionChange);
     updateBoldState();
 
-    return el('div', { class: 'rt-toolbar' + (opts.inline ? ' rt-toolbar-inline' : '') }, fontSel, sizeSel, bold, colorWrap);
+    const resetBtn = el('button', {
+      class: 'rt-btn rt-reset-btn', type: 'button', title: '恢复默认样式（字体/字号/加粗/颜色）', 'aria-label': '恢复默认样式', text: '↺',
+      onmousedown: function (e) { saveSel(); e.preventDefault(); },
+      onclick: function () { applyReset(); }
+    });
+
+    return el('div', { class: 'rt-toolbar' + (opts.inline ? ' rt-toolbar-inline' : '') }, fontSel, sizeSel, bold, colorWrap, resetBtn);
   }
 
   function editor(opts) {

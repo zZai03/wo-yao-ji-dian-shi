@@ -408,6 +408,108 @@ test('富文本编辑器：折叠光标连续设字体+字号+颜色+加粗后�
   sel.removeAllRanges();
 });
 
+test('富文本编辑器：恢复默认按钮把字体/字号/颜色/加粗归零，之后输入回到默认', function () {
+  const box = RT.editor({ value: '' });
+  document.body.append(box);
+  const root = box.querySelector('.rt-content');
+  const sel = window.getSelection();
+  function caretAtEnd() {
+    root.focus();
+    const r = document.createRange();
+    r.selectNodeContents(root);
+    r.collapse(false);
+    sel.removeAllRanges();
+    sel.addRange(r);
+  }
+  function styleOf(ch) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = walker.nextNode())) {
+      if (n.nodeValue.indexOf(ch) >= 0) return getComputedStyle(n.parentElement);
+    }
+    return null;
+  }
+  const selects = box.querySelectorAll('.rt-select');
+  const bold = box.querySelector('.rt-btn');
+  const resetBtn = box.querySelector('.rt-reset-btn');
+  assert.ok(resetBtn, '颜色按钮旁提供恢复默认小按钮');
+
+  caretAtEnd();
+  selects[0].focus();
+  selects[0].value = 'KaiTi';
+  selects[0].dispatchEvent(new Event('change', { bubbles: true }));
+  selects[1].focus();
+  selects[1].value = '20px';
+  selects[1].dispatchEvent(new Event('change', { bubbles: true }));
+  box.querySelector('.rt-color-btn').click();
+  box.querySelector('.rt-palette .rt-swatch[data-color="#d64541"]').click();
+  bold.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+  bold.click();
+  document.execCommand('insertText', false, '甲');
+  assert.ok(bold.classList.contains('active'), '重置前加粗为激活态');
+
+  caretAtEnd();
+  resetBtn.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+  resetBtn.click();
+  assert.equal(selects[0].value, 'Microsoft YaHei', '字体下拉回到默认');
+  assert.equal(selects[1].value, '14px', '字号下拉回到默认');
+  assert.equal(box.querySelector('.rt-color-dot').style.background, 'rgb(38, 51, 47)', '颜色圆点回到默认墨黑');
+  assert.notOk(bold.classList.contains('active'), '加粗按钮退出激活态');
+  assert.equal(bold.getAttribute('aria-pressed'), 'false');
+
+  document.execCommand('insertText', false, '乙');
+  const cs = styleOf('乙');
+  assert.ok(cs, '重置后输入存在：' + root.innerHTML);
+  assert.ok(cs.fontFamily.indexOf('Microsoft YaHei') >= 0, '重置后字体回到默认：' + root.innerHTML);
+  assert.equal(cs.fontSize, '14px', '重置后字号回到默认：' + root.innerHTML);
+  assert.equal(cs.color, 'rgb(38, 51, 47)', '重置后颜色回到默认墨黑：' + root.innerHTML);
+  assert.ok(parseInt(cs.fontWeight, 10) < 600, '重置后文字不再加粗：' + root.innerHTML);
+
+  const old = styleOf('甲');
+  assert.ok(old && old.fontFamily.indexOf('KaiTi') >= 0 && old.fontSize === '20px' && old.color === 'rgb(214, 69, 65)', '重置只影响之后输入，旧文字样式保留');
+  box.remove();
+  sel.removeAllRanges();
+});
+
+test('富文本编辑器：恢复默认按钮清除选中文字的全部样式', function () {
+  let got = '';
+  const box = RT.editor({ value: '样式文字', onChange: function (h) { got = h; } });
+  document.body.append(box);
+  const root = box.querySelector('.rt-content');
+  const sel = window.getSelection();
+  const range = document.createRange();
+  range.selectNodeContents(root);
+  sel.removeAllRanges();
+  sel.addRange(range);
+
+  const selects = box.querySelectorAll('.rt-select');
+  const bold = box.querySelector('.rt-btn');
+  bold.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+  bold.click();
+  selects[0].focus();
+  selects[0].value = 'SimHei';
+  selects[0].dispatchEvent(new Event('change', { bubbles: true }));
+  selects[1].focus();
+  selects[1].value = '20px';
+  selects[1].dispatchEvent(new Event('change', { bubbles: true }));
+  const colorBtn = box.querySelector('.rt-color-btn');
+  colorBtn.click();
+  box.querySelector('.rt-palette .rt-swatch[data-color="#d64541"]').click();
+  assert.ok(/<b>|font-weight:\s*(bold|700)/.test(got) && /font-family/.test(got) && /font-size/.test(got) && /color:/.test(got), '重置前样式齐全：' + got);
+
+  const resetBtn = box.querySelector('.rt-reset-btn');
+  resetBtn.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+  resetBtn.click();
+  assert.equal(RT.plain(got), '样式文字', '文字内容保留');
+  assert.notOk(/<b[\s>]|font-|color:/.test(got), '样式全部清除：' + got);
+  assert.equal(selects[0].value, 'Microsoft YaHei', '字体下拉回到默认');
+  assert.equal(selects[1].value, '14px', '字号下拉回到默认');
+  assert.notOk(bold.classList.contains('active'), '加粗按钮退出激活态');
+
+  box.remove();
+  sel.removeAllRanges();
+});
+
 test('表格：选中新单元格后先设样式再输入，样式保持而不回退默认', function () {
   const db = RS.storage.makeDefaultDb();
   const t = RS.model.createTable(db, 2, 2);

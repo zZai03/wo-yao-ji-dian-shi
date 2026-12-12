@@ -365,6 +365,7 @@ input, textarea { color: var(--ink); }
 .rt-btn.active:active { background: #d3eae6; }
 .rt-color-wrap { position: relative; display: inline-flex; flex-shrink: 0; }
 .rt-color-btn { width: 32px; }
+.rt-reset-btn { width: 26px; font-size: 15px; font-weight: 600; color: var(--muted); }
 .rt-color-dot {
   width: 14px; height: 14px; border-radius: 50%;
   border: 1px solid rgba(38, 51, 47, 0.28); pointer-events: none;
