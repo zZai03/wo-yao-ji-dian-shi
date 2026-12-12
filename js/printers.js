@@ -17,17 +17,21 @@
     s.innerHTML = '';
     s.append(el('h1', { class: 'print-title', text: t.name }));
     const table = el('table', { class: 'print-table' });
-    if (t.bg && /^#[0-9a-fA-F]{6}$/.test(t.bg)) {
-      table.style.background = t.bg;
-      table.style.webkitPrintColorAdjust = 'exact';
-      table.style.printColorAdjust = 'exact';
-    }
     const tbody = el('tbody');
-    for (const row of t.cells) {
+    t.cells.forEach(function (row, r) {
       const tr = el('tr');
-      for (const v of row) tr.append(el('td', { html: RS.richtext.render(v || '') }));
+      row.forEach(function (v, c) {
+        const td = el('td', { html: RS.richtext.render(v || '') });
+        const bg = t.cellBg && t.cellBg[r + ':' + c];
+        if (typeof bg === 'string' && /^#[0-9a-fA-F]{6}$/.test(bg)) {
+          td.style.background = bg;
+          td.style.webkitPrintColorAdjust = 'exact';
+          td.style.printColorAdjust = 'exact';
+        }
+        tr.append(td);
+      });
       tbody.append(tr);
-    }
+    });
     table.append(tbody);
     s.append(table);
     return s;

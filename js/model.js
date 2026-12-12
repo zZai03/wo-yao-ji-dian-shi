@@ -28,7 +28,7 @@
     const t = {
       id: uid(),
       name: uniqueName(db.plans.tables, '表格'),
-      bg: '',
+      cellBg: {},
       cells: Array.from({ length: rows }, function () {
         return Array.from({ length: cols }, function () { return ''; });
       }),
@@ -57,13 +57,34 @@
     return true;
   }
 
-  function setTableBg(t, bg) {
-    if (!t) return false;
-    const v = String(bg == null ? '' : bg).trim();
+  function setCellBg(t, r, c, color) {
+    if (!t || !t.cells[r] || c < 0 || c >= t.cells[r].length) return false;
+    const v = String(color == null ? '' : color).trim();
     if (v && !/^#[0-9a-fA-F]{6}$/.test(v)) return false;
-    t.bg = v.toLowerCase();
+    if (!t.cellBg) t.cellBg = {};
+    const key = r + ':' + c;
+    if (v) t.cellBg[key] = v.toLowerCase();
+    else delete t.cellBg[key];
     touch(t);
     return true;
+  }
+
+  function getCellBg(t, r, c) {
+    if (!t || !t.cellBg) return '';
+    const v = t.cellBg[r + ':' + c];
+    return typeof v === 'string' ? v : '';
+  }
+
+  function pruneCellBg(t) {
+    if (!t || !t.cellBg) return;
+    const out = {};
+    for (const key of Object.keys(t.cellBg)) {
+      const m = key.match(/^(\d+):(\d+)$/);
+      if (!m) continue;
+      const r = +m[1], c = +m[2];
+      if (t.cells[r] && c < t.cells[r].length) out[key] = t.cellBg[key];
+    }
+    t.cellBg = out;
   }
 
   function addRow(t) {
@@ -81,6 +102,7 @@
   function removeRow(t) {
     if (t.cells.length <= 1) return false;
     t.cells.pop();
+    pruneCellBg(t);
     touch(t);
     return true;
   }
@@ -88,6 +110,7 @@
   function removeCol(t) {
     if (!t.cells.length || t.cells[0].length <= 1) return false;
     for (const row of t.cells) row.pop();
+    pruneCellBg(t);
     touch(t);
     return true;
   }
@@ -544,7 +567,7 @@
     pinKey: pinKey, reorderPins: reorderPins,
     createTable: createTable, findTable: findTable, deleteTable: deleteTable,
     setCell: setCell, addRow: addRow, addCol: addCol, removeRow: removeRow, removeCol: removeCol,
-    setTableBg: setTableBg,
+    setCellBg: setCellBg, getCellBg: getCellBg,
     createFlowchart: createFlowchart, findFlowchart: findFlowchart, deleteFlowchart: deleteFlowchart,
     addNode: addNode, findNode: findNode, moveNode: moveNode, setNodeText: setNodeText, deleteNode: deleteNode,
     addEdge: addEdge, setEdgeLabel: setEdgeLabel, deleteEdge: deleteEdge,

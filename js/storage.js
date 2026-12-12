@@ -70,12 +70,22 @@
       }
       cells.push(row);
     }
-    const bg = str(t.bg);
+    const cellBg = {};
+    if (isObj(t.cellBg)) {
+      for (const key of Object.keys(t.cellBg)) {
+        const m = key.match(/^(\d+):(\d+)$/);
+        if (!m) continue;
+        const r = +m[1], c = +m[2];
+        if (r >= rows || !cells[r] || c >= cells[r].length) continue;
+        const v = t.cellBg[key];
+        if (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)) cellBg[key] = v.toLowerCase();
+      }
+    }
     return {
       id: str(t.id) || util.uid(),
       name: str(t.name) || '未命名表格',
       areaPinned: t.areaPinned === true,
-      bg: /^#[0-9a-fA-F]{6}$/.test(bg) ? bg.toLowerCase() : '',
+      cellBg: cellBg,
       cells: cells,
       createdAt: num(t.createdAt) || Date.now(),
       updatedAt: num(t.updatedAt) || Date.now()

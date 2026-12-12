@@ -117,76 +117,119 @@ test('导出：表格 PDF 内容构建包含全部文字', function () {
   assert.equal(tds[3].textContent, '复盘');
 });
 
-test('表格：底色字段默认空，可设置/清除且非法值被拒绝', function () {
+test('表格：单元格底色默认为空，可按格设置/清除且非法值被拒绝', function () {
   const db = freshDb3();
   const t = M3.createTable(db);
-  assert.equal(t.bg, '', '新表格默认无底色');
+  assert.equal(M3.getCellBg(t, 0, 0), '', '新表格单元格默认无底色');
+  assert.deep(t.cellBg, {});
   const before = t.updatedAt;
-  assert.ok(M3.setTableBg(t, '#EEF5EA'));
-  assert.equal(t.bg, '#eef5ea', '合法底色统一存为小写');
+  assert.ok(M3.setCellBg(t, 0, 1, '#EEF5EA'));
+  assert.equal(M3.getCellBg(t, 0, 1), '#eef5ea', '合法底色统一存为小写');
+  assert.equal(M3.getCellBg(t, 0, 0), '', '未设置的单元格不受影响');
   assert.ok(t.updatedAt >= before);
-  assert.ok(M3.setTableBg(t, ''));
-  assert.equal(t.bg, '', '空串恢复默认无底色');
-  assert.ok(M3.setTableBg(t, '#e9f3f1'));
-  assert.notOk(M3.setTableBg(t, 'red'), '颜色名不接受');
-  assert.notOk(M3.setTableBg(t, '#12345'), '位数不足拒绝');
-  assert.notOk(M3.setTableBg(t, '#1234567'), '位数超出拒绝');
-  assert.equal(t.bg, '#e9f3f1', '非法值不改变原底色');
+  assert.ok(M3.setCellBg(t, 0, 1, ''));
+  assert.equal(M3.getCellBg(t, 0, 1), '', '空串清除该单元格底色');
+  assert.ok(M3.setCellBg(t, 1, 2, '#e9f3f1'));
+  assert.notOk(M3.setCellBg(t, 0, 1, 'red'), '颜色名不接受');
+  assert.notOk(M3.setCellBg(t, 0, 1, '#12345'), '位数不足拒绝');
+  assert.notOk(M3.setCellBg(t, 0, 1, '#1234567'), '位数超出拒绝');
+  assert.notOk(M3.setCellBg(t, 99, 0, '#e9f3f1'), '越界单元格拒绝');
+  assert.equal(M3.getCellBg(t, 1, 2), '#e9f3f1', '非法值不改变原底色');
+  assert.equal(Object.keys(t.cellBg).length, 1, '非法写入不产生新键');
 });
 
-test('表格：底色随存储往返保留，载入时清理非法底色', async function () {
+test('表格：删行删列时越界的单元格底色同步清理', function () {
   const db = freshDb3();
-  const t = M3.createTable(db);
-  M3.setTableBg(t, '#faf6ec');
+  const t = M3.createTable(db, 2, 2);
+  M3.setCellBg(t, 0, 0, '#faf6ec');
+  M3.setCellBg(t, 1, 1, '#eef5ea');
+  M3.removeRow(t);
+  assert.equal(M3.getCellBg(t, 0, 0), '#faf6ec', '保留行内的底色不丢');
+  assert.notOk('1:1' in t.cellBg, '被删行的底色清理');
+  M3.setCellBg(t, 0, 1, '#eaf1f7');
+  M3.removeCol(t);
+  assert.equal(Object.keys(t.cellBg).length, 1, '被删列的底色清理');
+  assert.equal(M3.getCellBg(t, 0, 0), '#faf6ec');
+});
+
+test('表格：单元格底色随存储往返保留，载入时清理非法与越界底色', async function () {
+  const db = freshDb3();
+  const t = M3.createTable(db, 2, 2);
+  M3.setCellBg(t, 0, 1, '#faf6ec');
   const backend = S3.createMemoryBackend();
   await backend.save(JSON.stringify(db));
   const re = await S3.loadDb(backend);
-  assert.equal(re.db.plans.tables[0].bg, '#faf6ec');
+  assert.equal(M3.getCellBg(re.db.plans.tables[0], 0, 1), '#faf6ec');
 
-  const bad = S3.normalizeDb({ plans: { tables: [{ id: 'x', name: '坏底色', bg: 'javascript:alert(1)' }] } });
-  assert.equal(bad.plans.tables[0].bg, '', '非法底色被清为空');
+  const bad = S3.normalizeDb({
+    plans: {
+      tables: [{
+        id: 'x', name: '坏底色', bg: '#eef5ea',
+        cells: [['a', 'b'], ['c', 'd']],
+        cellBg: { '0:0': 'red', '0:1': '#EEF5EA', '1:5': '#faf6ec', '2:0': '#faf6ec', 'x:y': '#faf6ec', '1:1': 12 }
+      }]
+    }
+  });
+  const nt = bad.plans.tables[0];
+  assert.deep(nt.cellBg, { '0:1': '#eef5ea' }, '仅保留合法且范围内的单元格底色');
+  assert.equal(nt.bg, undefined, '旧整表底色字段不再保留');
 });
 
-test('表格：底色按钮弹出色盘，点选写入背景并可恢复默认', function () {
+test('表格：选中单元格后可从底色盘点选或恢复默认，各格互不影响', function () {
   const db = freshDb3();
   const t = M3.createTable(db, 2, 2);
   let saves = 0;
   const app = { db: db, save: function () { saves++; }, rerender: function () {}, go: function () {}, back: function () {}, home: function () {} };
   const view = RS.views.plansTable(app, { id: t.id });
   document.body.append(view);
-
-  const btn = view.querySelector('.sheet-bg-btn');
-  assert.ok(btn, '工具条提供底色按钮');
-  btn.click();
-  const palette = view.querySelector('.sheet-bg-palette');
-  assert.ok(palette, '点击按钮弹出色盘');
-  assert.equal(palette.querySelectorAll('.sheet-bg-swatch').length, 9, '8 种低调底色 + 默认');
-  assert.ok(palette.querySelector('[data-color=""].active'), '无底色时「默认」项激活');
-
-  document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse', button: 0, pointerId: 72 }));
-  assert.notOk(view.querySelector('.sheet-bg-palette'), '点击色盘外部自动关闭');
+  const tdA = view.querySelector('td[data-r="0"][data-c="0"]');
+  const tdB = view.querySelector('td[data-r="1"][data-c="1"]');
+  const btn = view.querySelector('.cell-bg-btn');
+  assert.ok(btn, '工具条提供单元格底色按钮');
 
   btn.click();
-  view.querySelector('.sheet-bg-palette [data-color="#eef5ea"]').click();
-  assert.equal(t.bg, '#eef5ea', '点选写入表格底色');
+  assert.notOk(view.querySelector('.cell-bg-palette'), '未选单元格时不弹色盘');
+
+  tdA.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse', button: 0, pointerId: 73 }));
+  btn.click();
+  const palette = view.querySelector('.cell-bg-palette');
+  assert.ok(palette, '点选单元格后弹出色盘');
+  assert.equal(palette.querySelectorAll('.cell-bg-swatch').length, 9, '8 种低调底色 + 默认');
+  assert.ok(palette.querySelector('[data-color=""].active'), '该格无底色时「默认」项激活');
+
+  document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse', button: 0, pointerId: 74 }));
+  assert.notOk(view.querySelector('.cell-bg-palette'), '点击色盘外部自动关闭');
+
+  btn.click();
+  view.querySelector('.cell-bg-palette [data-color="#eef5ea"]').click();
+  assert.equal(M3.getCellBg(t, 0, 0), '#eef5ea', '点选写入该单元格底色');
   assert.ok(saves >= 1, '换底色后触发保存');
-  assert.equal(view.querySelector('table.sheet').style.backgroundColor, 'rgb(238, 245, 234)', '表格背景即时生效');
-  assert.equal(view.querySelector('.sheet-bg-dot').style.backgroundColor, 'rgb(238, 245, 234)');
-  assert.notOk(view.querySelector('.sheet-bg-palette'), '选色后色盘关闭');
+  assert.equal(tdA.style.backgroundColor, 'rgb(238, 245, 234)', '单元格背景即时生效');
+  assert.equal(view.querySelector('.cell-bg-dot').style.backgroundColor, 'rgb(238, 245, 234)', '按钮色点显示当前格底色');
+  assert.notOk(view.querySelector('.cell-bg-palette'), '选色后色盘关闭');
+
+  tdB.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse', button: 0, pointerId: 75 }));
+  assert.equal(view.querySelector('.cell-bg-dot').style.backgroundColor, '', '切到无底色单元格时色点回到空态');
+  btn.click();
+  view.querySelector('.cell-bg-palette [data-color="#f8eeea"]').click();
+  assert.equal(M3.getCellBg(t, 1, 1), '#f8eeea');
+  assert.equal(tdA.style.backgroundColor, 'rgb(238, 245, 234)', '其他单元格底色不受影响');
+  assert.equal(tdB.style.backgroundColor, 'rgb(248, 238, 234)');
 
   btn.click();
-  view.querySelector('.sheet-bg-palette [data-color=""]').click();
-  assert.equal(t.bg, '', '可恢复默认无底色');
-  assert.equal(view.querySelector('table.sheet').style.backgroundColor, '', '恢复后背景移除');
+  view.querySelector('.cell-bg-palette [data-color=""]').click();
+  assert.equal(M3.getCellBg(t, 1, 1), '', '可恢复该单元格默认无底色');
+  assert.equal(tdB.style.backgroundColor, '', '恢复后该格背景移除');
   view.remove();
 });
 
-test('导出：表格底色写入打印表格并强制打印背景色', function () {
+test('导出：单元格底色写入打印表格并强制打印背景色', function () {
   const db = freshDb3();
-  const t = M3.createTable(db, 1, 1);
-  M3.setTableBg(t, '#eaf1f7');
+  const t = M3.createTable(db, 1, 2);
+  M3.setCellBg(t, 0, 1, '#eaf1f7');
   const sheet = RS.printers.buildPrintTable(t);
-  const table = sheet.querySelector('.print-table');
-  assert.equal(table.style.background, 'rgb(234, 241, 247)');
-  assert.equal(String(table.style.printColorAdjust || table.style.webkitPrintColorAdjust), 'exact', '打印时保留背景色');
+  const tds = sheet.querySelectorAll('.print-table td');
+  assert.equal(tds[0].style.background, '', '未设底色的单元格不铺背景');
+  assert.equal(tds[1].style.background, 'rgb(234, 241, 247)', '对应单元格写入底色');
+  assert.equal(String(tds[1].style.printColorAdjust || tds[1].style.webkitPrintColorAdjust), 'exact', '打印时保留背景色');
 });
