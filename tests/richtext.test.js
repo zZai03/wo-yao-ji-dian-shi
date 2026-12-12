@@ -83,12 +83,12 @@ test('富文本编辑器：样式工具条对选中文字生效并写回净化 H
 
   const colorBtn = box.querySelector('.rt-color-btn');
   colorBtn.click();
-  const swatch = box.querySelector('.rt-palette .rt-swatch[data-color="#d66a5f"]');
-  assert.ok(swatch, '色盘提供珊瑚色块');
+  const swatch = box.querySelector('.rt-palette .rt-swatch[data-color="#d64541"]');
+  assert.ok(swatch, '色盘提供基础红色块');
   swatch.click();
   assert.ok(/color:/.test(got), '颜色写入存储：' + got);
   assert.equal(box.querySelector('.rt-palette'), null, '选色后色盘自动收起');
-  assert.equal(colorBtn.dataset.color, '#d66a5f', '颜色按钮记住当前颜色');
+  assert.equal(colorBtn.dataset.color, '#d64541', '颜色按钮记住当前颜色');
   assert.ok(/<script|onclick/.test(got) === false, '存储内容无危险代码');
 
   box.remove();
@@ -156,7 +156,7 @@ test('富文本：内置行楷字体样式表可加载，渲染与回退字体�
   assert.ok(diff > 100, '行楷渲染与回退字体有明显差异：' + diff);
 });
 
-test('富文本编辑器：颜色改为 7×4 色盘，点选色块应用并记住当前色', function () {
+test('富文本编辑器：颜色盘以基础色为主，点选色块应用并记住当前色', function () {
   const box = RT.editor({ value: '色盘' });
   document.body.append(box);
   assert.equal(box.querySelector('input[type="color"]'), null, '不再使用系统取色器');
@@ -168,7 +168,11 @@ test('富文本编辑器：颜色改为 7×4 色盘，点选色块应用并记�
   let palette = box.querySelector('.rt-palette');
   assert.ok(palette, '点击展开颜色盘');
   assert.equal(btn.getAttribute('aria-expanded'), 'true');
-  assert.equal(palette.querySelectorAll('.rt-swatch').length, 28, '色盘为 7×4 共 28 色');
+  assert.equal(palette.querySelectorAll('.rt-swatch').length, 25, '色盘为 7×3 基础色 + 4 个中性色共 25 色');
+  const labels = Array.from(palette.querySelectorAll('.rt-swatch')).map(function (s) { return s.getAttribute('aria-label'); });
+  ['红', '橙', '黄', '绿', '青', '蓝', '紫'].forEach(function (name) {
+    assert.ok(labels.indexOf(name) >= 0, '包含基础色：' + name);
+  });
   assert.equal(palette.querySelector('.rt-swatch.active').dataset.color, '#26332f', '默认色带激活标记');
 
   btn.click();
@@ -177,11 +181,11 @@ test('富文本编辑器：颜色改为 7×4 色盘，点选色块应用并记�
 
   btn.click();
   palette = box.querySelector('.rt-palette');
-  palette.querySelector('.rt-swatch[data-color="#c9a227"]').click();
-  assert.equal(btn.dataset.color, '#c9a227', '点选后按钮记住金色');
+  palette.querySelector('.rt-swatch[data-color="#e3b23c"]').click();
+  assert.equal(btn.dataset.color, '#e3b23c', '点选后按钮记住基础黄色');
   assert.equal(box.querySelector('.rt-palette'), null, '点选后收起');
   btn.click();
-  assert.equal(box.querySelector('.rt-swatch.active').dataset.color, '#c9a227', '重新打开时激活标记跟随当前色');
+  assert.equal(box.querySelector('.rt-swatch.active').dataset.color, '#e3b23c', '重新打开时激活标记跟随当前色');
   btn.click();
   box.remove();
 });
@@ -328,7 +332,7 @@ test('富文本编辑器：未选中文字时设置字体/字号/颜色，随后
   caretAtEnd();
   const colorBtn2 = box.querySelector('.rt-color-btn');
   colorBtn2.click();
-  box.querySelector('.rt-palette .rt-swatch[data-color="#d66a5f"]').click();
+  box.querySelector('.rt-palette .rt-swatch[data-color="#d64541"]').click();
   document.execCommand('insertText', false, '丙');
   assert.ok(/color:/.test(root.innerHTML), '输入文字带颜色：' + root.innerHTML);
 
@@ -377,7 +381,7 @@ test('富文本编辑器：折叠光标连续设字体+字号+颜色+加粗后�
   selects[1].dispatchEvent(new Event('change', { bubbles: true }));
   const colorBtn = box.querySelector('.rt-color-btn');
   colorBtn.click();
-  box.querySelector('.rt-palette .rt-swatch[data-color="#d66a5f"]').click();
+  box.querySelector('.rt-palette .rt-swatch[data-color="#d64541"]').click();
   bold.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
   bold.click();
   document.execCommand('insertText', false, '甲');
@@ -386,7 +390,7 @@ test('富文本编辑器：折叠光标连续设字体+字号+颜色+加粗后�
   assert.ok(cs, '输入文字存在：' + root.innerHTML);
   assert.ok(cs.fontFamily.indexOf('KaiTi') >= 0, '多项设置后字体仍生效：' + root.innerHTML);
   assert.equal(cs.fontSize, '20px', '多项设置后字号仍生效：' + root.innerHTML);
-  assert.ok(cs.color === 'rgb(214, 106, 95)', '多项设置后颜色仍生效：' + root.innerHTML);
+  assert.ok(cs.color === 'rgb(214, 69, 65)', '多项设置后颜色仍生效：' + root.innerHTML);
   assert.ok(parseInt(cs.fontWeight, 10) >= 600, '多项设置后加粗仍生效：' + root.innerHTML);
 
   document.execCommand('insertText', false, '乙');
@@ -398,7 +402,7 @@ test('富文本编辑器：折叠光标连续设字体+字号+颜色+加粗后�
   document.execCommand('insertText', false, '丙');
   cs = styleOf('丙');
   assert.ok(cs && parseInt(cs.fontWeight, 10) < 600, '组合样式内取消加粗仅影响粗细：' + root.innerHTML);
-  assert.ok(cs.fontFamily.indexOf('KaiTi') >= 0 && cs.fontSize === '20px' && cs.color === 'rgb(214, 106, 95)', '取消加粗不丢其他样式：' + root.innerHTML);
+  assert.ok(cs.fontFamily.indexOf('KaiTi') >= 0 && cs.fontSize === '20px' && cs.color === 'rgb(214, 69, 65)', '取消加粗不丢其他样式：' + root.innerHTML);
 
   box.remove();
   sel.removeAllRanges();
