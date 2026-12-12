@@ -11,7 +11,7 @@
 
 - 运行：双击 `index.html`（推荐 Chrome / Edge）
 - 手机 / PWA：`python -m http.server` 等静态托管后访问（`file://` 下 Service Worker 自动跳过）
-- 测试：打开 `tests/tests.html`，页面标题显示 `PASS` 即全部通过；当前基线 **158 项**；结果对象在 `window.__TEST_RESULTS`
+- 测试：打开 `tests/tests.html`，页面标题显示 `PASS` 即全部通过；当前基线 **168 项**；结果对象在 `window.__TEST_RESULTS`
 - 应用实例暴露在 `window.__APP`（db、save、saveNow、go、home…），供自动化脚本操作
 
 ## 硬性约定（违反会导致 file:// 打不开或数据丢失）
@@ -31,29 +31,31 @@
 | `index.html` | 唯一入口，按顺序加载 18 个脚本 |
 | `css/style.css` | 全部样式（设计变量 `:root`，界面固定 440 × 956 竖屏） |
 | `js/util.js` | `RS.util`：el / uid / fmtTime / downloadText / snippet / colLabel / pad2 |
-| `js/richtext.js` | `RS.richtext`：白名单净化、旧纯文本兼容渲染、字体（含行楷）/字号/加粗/7×4 色盘工具条、contenteditable 编辑器 |
+| `js/richtext.js` | `RS.richtext`：白名单净化、旧纯文本兼容渲染、字体（含内置行楷）/字号/加粗/25 色圆点色盘工具条、contenteditable 编辑器；折叠光标样式统一写入单个 marker span |
 | `js/storage.js` | 默认数据、`normalizeDb` 修复、三种后端（memory/localStorage/indexeddb）、`loadDb`、`createAutoSaver`（防抖保存 + 镜像 + `flush(dbIfIdle)` 兜底） |
 | `js/model.js` | 全部数据操作：表格/流程图/收藏树/省记本/闻道录/置顶（`AREA_KINDS` 白名单、`resolvePin`/`cleanupPins`） |
 | `js/backup.js` | `makeBackupJson` / `backupFilename` / `parseBackup`（含校验与自动修复） |
 | `js/flowgeom.js` | 连线裁剪（Liang-Barsky）、文本换行（打印 SVG 用） |
 | `js/images.js` | 图片压缩（canvas → JPEG，长边 1600，GIF 透传） |
 | `js/ui.js` | 底部弹窗、confirm/prompt/textarea 对话框、toast、页头、更多菜单 |
-| `js/printers.js` | PDF 导出：`buildPrintTable`（单元格按净化 HTML 输出）/ `buildPrintFlowchart` + `#print-sheet` + `window.print()` |
+| `js/printers.js` | PDF 导出：`buildPrintTable`（单元格按净化 HTML 输出，表级底色强制打印）/ `buildPrintFlowchart` + `#print-sheet` + `window.print()` |
 | `js/components.js` | 置顶星标 `pinToggle`、区内置顶 `areaPinToggle`、缩放控件 `zoomControls`、附件编辑器、`normUrl` |
 | `js/notepip.js` | 便签悬浮窗：应用内 fixed 玻璃小窗（透明度滑杆、固定/拖动/拉伸长宽、与主页双向同步；状态存 `rsdg_note_float`）+ Document PiP 桌面窗口（可拖到桌面、原生缩放、可回页面；不支持时 window.open 回退） |
 | `js/sortable.js` | 列表长按拖拽排序（区内置顶分组锁定；FLIP 弹性换位动画与青色选中描边） |
-| `js/views/home.js` | 主页（便签富文本与悬浮入口、置顶区、四入口）、备份弹窗、置顶跳转 |
-| `js/views/plans.js` | 计划表列表、表格编辑器（列号/缩放/单元格富文本）、流程图编辑器（缩放/多行箭头） |
+| `js/views/home.js` | 主页（便签富文本与悬浮入口、置顶区可拖拽排序、四入口）、备份弹窗、置顶跳转 |
+| `js/views/plans.js` | 计划表列表、表格编辑器（列号/缩放/单元格富文本/低调底色换色）、流程图编辑器（缩放/多行箭头） |
 | `js/views/favorites.js` | 收藏夹列表/条目/面包屑（根区域不可置顶；「更多操作」支持移动到其他收藏夹，防循环） |
 | `js/views/study.js` | 省记本：吃一堑 + 惑与解 |
 | `js/views/feelings.js` | 闻道录 |
 | `js/app.js` | 路由表、启动流程、`window.__APP` |
 | `tests/` | `mini-test.js` + 18 个测试套件 + `tests.html` |
-| `manifest.webmanifest` `sw.js` `icons/` | PWA（仅 http(s) 生效；sw 缓存版本改动资源后必须递增） |
+| `css/font-xingkai.css` `fonts/` | 内置行楷字体（马善政楷书，家族名 `RSXingkai`，SIL OFL；92 个 unicode-range 分片按需加载，file:// 可用） |
+| `manifest.webmanifest` `sw.js` `icons/` | PWA（仅 http(s) 生效；sw 缓存版本改动资源后必须递增；字体分片走运行时缓存） |
 
 ## 数据与存储要点
 
 - db 结构：`note`、`pins[{area,kind,docId}]`、`plans{tables,flowcharts}`、`favorites{rootId,nodes}`、`study{lessons,qas}`、`feelings[]`
+- 表格底色：`plans.tables[].bg` 存 6 位 `#rrggbb` 或空串（`setTableBg` 校验）；非法值在 `normalizeTable` 载入时清空；导出打印时表级背景加 `print-color-adjust: exact`
 - 富文本字段（`note`、`topic`、`question`、`answer`、表格 `cells`）可能保存净化后的 HTML；旧纯文本无需迁移，渲染层自动转义并保留换行
 - 净化白名单：`b/strong/i/em/u/s/span/div/br`；仅保留 `color`、`font-size(9–40px)`、`font-weight`、`font-family(白名单)`、`font-style`、`text-decoration`；脚本、事件属性、图片等一律移除
 - 自动保存：300ms 防抖；同步写 localStorage 镜像 `rsdg_mirror`；pagehide / visibilitychange 时 `saver.flush(app.db)` 兜底
@@ -73,12 +75,15 @@
   - 富文本编辑中不要整体重写 contenteditable 的 DOM（会丢光标）；只在非聚焦时做外部同步
   - 加粗按钮状态：折叠光标用 `effectiveBold`（选中节点的 `getComputedStyle().fontWeight`），选中文本才用 `queryCommandState('bold')`；嵌套 `<span style="font-weight:normal">` 会让 queryCommandState 失真，导致粗细切换卡死
   - 自动化环境无 OS 焦点时，程序化 `.focus()` 不触发 focus 事件（`activeElement` 仍更新）；依赖 focus 的逻辑测试要用 pointerdown/事件派发代替
+  - 富文本折叠光标：改字体/字号/加粗/颜色时必须把四项样式一次性写入同一个 marker span（`applyCaretStyle`），只改单项会丢失其余样式或退默认
+  - 行楷依赖内置 `RSXingkai`（`fonts/` 分片），系统没有 STXingkai；不要把行楷选项改回系统字体名（PiP 窗口会尽力注入同一个样式表链接）
+  - 置顶区拖拽用 `hold: 1e9` 关闭触屏长按拖拽，保留原有 550ms 长按菜单；鼠标路径“按下后移动 >8px”才进入拖拽
   - 悬浮窗是应用内 fixed 面板，自动化环境无法完整验证拖动/固定/桌面 PiP，需在真实 Chrome/Edge 手测；真正置顶其他程序需 Electron/Tauri
 
-## 当前状态（2026-12-10）
+## 当前状态（2026-12-12）
 
-- 9 个开发阶段 + 三轮用户评测修复全部完成；158 项测试在 file:// 与 http:// 双环境全部通过
-- 已交付：四功能区（固定高度内部滚动、区内置顶、拖拽排序含弹性换位动画与青色选中描边、多选删除、富文本含加粗实时状态）+ 七类文件类型色（图标与置顶词条一致）+ 便签（富文本 + 应用内玻璃悬浮小窗：透明度/固定/拖动/拉伸 + Document PiP 桌面小窗）+ 置顶区（紧凑列表内部滚动/右键与长按取消）+ 计划表缩放与列号 + 表/图图标 + 多行箭头 + 收藏夹移动整理 + 备份导出/导入 + PDF 导出 + PWA 外壳
-- 本轮改动：悬浮窗恢复可调长宽并支持桌面悬浮、表格切换单元格后先设样式再输入不再失效、置顶词条前缀微缩收距、收藏与收藏夹可移动到其他收藏夹、字体增加行楷、颜色改为 7×4 圆点色盘、修复加粗反复切换卡死并柔化激活图标、拖拽排序加入弹性动画（独立提交，可单独回退）
+- 9 个开发阶段 + 四轮用户评测修复全部完成；168 项测试在 file:// 与 http:// 双环境全部通过
+- 已交付：四功能区（固定高度内部滚动、区内置顶、拖拽排序含弹性换位动画与青色选中描边、多选删除、富文本含加粗实时状态）+ 七类文件类型色（图标与置顶词条一致）+ 便签（富文本 + 应用内玻璃悬浮小窗：透明度/固定/拖动/拉伸 + Document PiP 桌面小窗）+ 置顶区（紧凑列表内部滚动/右键与长按取消/长按拖动排序）+ 计划表缩放与列号 + 表格低调底色换色 + 表/图图标 + 多行箭头 + 收藏夹移动整理 + 备份导出/导入 + PDF 导出 + PWA 外壳
+- 本轮改动：修复字体/字号/加粗/颜色叠加互斥失效（折叠光标样式统一写入）；行楷改为内置开源字体分片（file:// 可用）；颜色盘改为 25 色（红橙黄绿青蓝紫基础色为主，深浅与灰色收敛）；置顶区支持长按鼠标左键拖动调整顺序；表格新增低调浅色底纹换色并随 PDF 打印保留
 - 待办候选：悬浮窗在真实浏览器手动验收；拖拽动画若不满意可回退提交 `3dffe6b`；需要时再做独立 exe（Electron/Tauri，可真正置顶其他应用）；iPhone 阶段（暂缓）
 - 桌面快捷方式：用户可按需自建 `msedge --app=file:///...index.html` 快捷方式（图标用 `icons/` 内 PNG）

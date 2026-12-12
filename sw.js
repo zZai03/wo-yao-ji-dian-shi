@@ -1,8 +1,9 @@
-const CACHE_NAME = 'rsdg-shell-v8';
+const CACHE_NAME = 'rsdg-shell-v9';
 const SHELL = [
   './',
   './index.html',
   './css/style.css',
+  './css/font-xingkai.css',
   './js/util.js',
   './js/richtext.js',
   './js/storage.js',
@@ -53,7 +54,13 @@ self.addEventListener('fetch', function (e) {
   e.respondWith(
     caches.match(req, { ignoreSearch: true }).then(function (hit) {
       if (hit) return hit;
-      return fetch(req).catch(function () {
+      return fetch(req).then(function (res) {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then(function (cache) { cache.put(req, copy); });
+        }
+        return res;
+      }).catch(function () {
         if (req.mode === 'navigate') return caches.match('./index.html');
         throw new Error('offline');
       });
