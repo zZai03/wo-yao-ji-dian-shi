@@ -212,6 +212,14 @@ input, textarea { color: var(--ink); }
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .pins-empty { color: var(--muted); font-size: 11.5px; line-height: 1.8; white-space: pre-line; }
+.pin-item.drag-active {
+  position: relative; z-index: 5; background: var(--card); border-radius: 10px;
+  transform: scale(1.012);
+  box-shadow: 0 0 0 2px rgba(47, 163, 155, 0.65), 0 10px 20px rgba(38, 60, 54, 0.16);
+  animation: dragPickup .32s cubic-bezier(.34, 1.56, .64, 1);
+}
+.pins-list.sorting { cursor: grabbing; }
+.pins-list.sorting .pin-item { will-change: transform; }
 
 .area-grid { margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .home-blank { flex: 1; min-height: 96px; }

@@ -199,6 +199,28 @@
     return true;
   }
 
+  function pinKey(p) {
+    return p ? p.area + '|' + p.kind + '|' + p.docId : '';
+  }
+
+  function reorderPins(db, keys) {
+    if (!db || !Array.isArray(db.pins) || !Array.isArray(keys)) return false;
+    const byKey = new Map(db.pins.map(function (p) { return [pinKey(p), p]; }));
+    const out = [];
+    const used = new Set();
+    for (const k of keys) {
+      const p = byKey.get(k);
+      if (p && !used.has(k)) { out.push(p); used.add(k); }
+    }
+    for (const p of db.pins) {
+      const k = pinKey(p);
+      if (!used.has(k)) { out.push(p); used.add(k); }
+    }
+    if (out.length !== db.pins.length) return false;
+    db.pins.splice.apply(db.pins, [0, db.pins.length].concat(out));
+    return true;
+  }
+
   // ---------- 区内置顶（小置顶） ----------
   function setAreaPin(doc, on) {
     if (!doc) return false;
@@ -509,6 +531,7 @@
     setNote: setNote,
     setMotto: setMotto,
     reorderByIds: reorderByIds,
+    pinKey: pinKey, reorderPins: reorderPins,
     createTable: createTable, findTable: findTable, deleteTable: deleteTable,
     setCell: setCell, addRow: addRow, addCol: addCol, removeRow: removeRow, removeCol: removeCol,
     createFlowchart: createFlowchart, findFlowchart: findFlowchart, deleteFlowchart: deleteFlowchart,

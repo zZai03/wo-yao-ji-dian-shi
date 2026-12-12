@@ -1,23 +1,23 @@
 (function () {
   const RS = (window.RS = window.RS || {});
 
-  function rowsOf(listEl) {
+  function rowsOf(listEl, rowClass) {
     return Array.prototype.filter.call(listEl.children, function (n) {
-      return n.classList && n.classList.contains('doc-row');
+      return n.classList && n.classList.contains(rowClass);
     });
   }
 
-  function captureRects(listEl, skip) {
+  function captureRects(listEl, skip, rowClass) {
     const map = new Map();
-    for (const r of rowsOf(listEl)) {
+    for (const r of rowsOf(listEl, rowClass)) {
       if (r !== skip) map.set(r, r.getBoundingClientRect());
     }
     return map;
   }
 
   // FLIP：换位前记录位置，换位后用弹性缓动把被挤开的行滑回新位置
-  function playMoveAnimation(listEl, before, skip) {
-    for (const r of rowsOf(listEl)) {
+  function playMoveAnimation(listEl, before, skip, rowClass) {
+    for (const r of rowsOf(listEl, rowClass)) {
       if (r === skip) continue;
       const b = before.get(r);
       if (!b) continue;
@@ -33,6 +33,8 @@
   function attach(listEl, opts) {
     opts = opts || {};
     const touchHold = opts.hold || 350;
+    const rowClass = opts.rowClass || 'doc-row';
+    const groupClass = opts.groupClass || 'pinned';
     let timer = null;
     let dragRow = null;
     let startX = 0;
@@ -47,7 +49,7 @@
     }
 
     function sameGroup(a, b) {
-      return a.classList.contains('pinned') === b.classList.contains('pinned');
+      return a.classList.contains(groupClass) === b.classList.contains(groupClass);
     }
 
     function unbindDocument() {
@@ -90,7 +92,7 @@
       }
       e.preventDefault();
       const y = e.clientY;
-      const rows = rowsOf(listEl);
+      const rows = rowsOf(listEl, rowClass);
       let ref = null;
       for (const r of rows) {
         if (r === dragRow || !sameGroup(r, dragRow)) continue;
@@ -100,7 +102,7 @@
       let before = null;
       if (ref) {
         if (dragRow.nextElementSibling !== ref) {
-          before = captureRects(listEl, dragRow);
+          before = captureRects(listEl, dragRow, rowClass);
           listEl.insertBefore(dragRow, ref);
         }
       } else {
@@ -109,11 +111,11 @@
           if (r !== dragRow && sameGroup(r, dragRow)) lastSame = r;
         }
         if (lastSame && lastSame.nextElementSibling !== dragRow) {
-          before = captureRects(listEl, dragRow);
+          before = captureRects(listEl, dragRow, rowClass);
           listEl.insertBefore(dragRow, lastSame.nextElementSibling);
         }
       }
-      if (before) playMoveAnimation(listEl, before, dragRow);
+      if (before) playMoveAnimation(listEl, before, dragRow, rowClass);
       const lb = listEl.getBoundingClientRect();
       if (y < lb.top + 28) listEl.scrollTop -= 12;
       else if (y > lb.bottom - 28) listEl.scrollTop += 12;
@@ -136,7 +138,7 @@
       pointerId = null;
       justDragged = true;
       setTimeout(function () { justDragged = false; }, 300);
-      if (opts.onDrop) opts.onDrop(rowsOf(listEl));
+      if (opts.onDrop) opts.onDrop(rowsOf(listEl, rowClass));
     }
 
     function onDocCancel(e) {
@@ -147,7 +149,7 @@
     listEl.addEventListener('pointerdown', function (e) {
       if (listEl.classList.contains('select-mode')) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
-      const row = e.target.closest ? e.target.closest('.doc-row') : null;
+      const row = e.target.closest ? e.target.closest('.' + rowClass) : null;
       if (!row || row.parentElement !== listEl) return;
       if (e.target.closest('button, a, input, textarea, [contenteditable="true"], .select-check')) return;
       reset();

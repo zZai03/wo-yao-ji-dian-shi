@@ -218,6 +218,26 @@ test('拖拽排序：选中行有清新青色描边与弹性抬起动画', async
   sandbox.host.remove();
 });
 
+test('置顶区拖拽：拾取行带青色描边与缩放，拖拽时启用变换优化', async function () {
+  const db = RS.storage.makeDefaultDb();
+  const sandbox = await styledSandbox(db, function () {
+    const list = document.createElement('div');
+    list.className = 'pins-list sorting';
+    const row = document.createElement('div');
+    row.className = 'pin-item drag-active';
+    row.textContent = '置顶词条';
+    list.append(row);
+    return list;
+  });
+  const row = sandbox.view.querySelector('.pin-item');
+  const cs = getComputedStyle(row);
+  assert.ok(cs.boxShadow.indexOf('47, 163, 155') >= 0, '置顶行拖动时带青色描边：' + cs.boxShadow);
+  assert.equal(cs.animationName, 'dragPickup', '抬起瞬间播放弹性动画');
+  assert.equal(cs.zIndex, '5', '拖动行浮于其他行之上');
+  assert.equal(cs.willChange, 'transform', '拖拽中启用变换优化');
+  sandbox.host.remove();
+});
+
 test('富文本颜色盘：7 列圆形色块网格，按钮内含当前色圆点', async function () {
   const db = RS.storage.makeDefaultDb();
   const sandbox = await styledSandbox(db, function () {

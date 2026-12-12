@@ -52,6 +52,7 @@
       }),
       el('span', { class: 'pin-item-title', text: r.title })
     );
+    row.dataset.pinKey = model.pinKey(r.pin);
 
     function cancel() {
       if (timer) { clearTimeout(timer); timer = null; }
@@ -180,6 +181,16 @@
       }));
     } else {
       for (const r of resolved) pinsList.append(pinRow(app, r));
+      if (resolved.length > 1) {
+        RS.sortable.attach(pinsList, {
+          rowClass: 'pin-item',
+          hold: 1e9,
+          onDrop: function (rows) {
+            const keys = rows.map(function (row) { return row.dataset.pinKey; });
+            if (model.reorderPins(db, keys)) app.save();
+          }
+        });
+      }
     }
 
     view.append(el('div', { class: 'top-zone' },

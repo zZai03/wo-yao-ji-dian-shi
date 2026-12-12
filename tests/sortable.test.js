@@ -157,6 +157,57 @@ test('排序：区内置顶行只能在置顶分组内移动', async function ()
   view.remove();
 });
 
+test('排序：reorderPins 按 pin key 顺序重排置顶列表，未列出的保留在末尾', function () {
+  const db = S21.makeDefaultDb();
+  const f1 = M21.createFeeling(db);
+  f1.name = '甲';
+  const f2 = M21.createFeeling(db);
+  f2.name = '乙';
+  const f3 = M21.createFeeling(db);
+  f3.name = '丙';
+  [f1, f2, f3].forEach(function (f) { M21.pinDoc(db, 'feelings', 'feeling', f.id); });
+  const keys = db.pins.map(function (p) { return M21.pinKey(p); });
+  assert.equal(keys.length, 3);
+  assert.ok(M21.reorderPins(db, [keys[2], keys[0], keys[1]]));
+  assert.deep(db.pins.map(function (p) { return p.docId; }), [f3.id, f1.id, f2.id]);
+  assert.ok(M21.reorderPins(db, [keys[1]]));
+  assert.deep(db.pins.map(function (p) { return p.docId; }), [f2.id, f3.id, f1.id], '未列出的项保持相对顺序在末尾');
+  assert.notOk(M21.reorderPins(db, 'bad'));
+});
+
+test('排序：主页置顶区长按鼠标拖动改变置顶顺序并写回数据', async function () {
+  const db = S21.makeDefaultDb();
+  const f1 = M21.createFeeling(db);
+  f1.name = '甲';
+  const f2 = M21.createFeeling(db);
+  f2.name = '乙';
+  const f3 = M21.createFeeling(db);
+  f3.name = '丙';
+  [f1, f2, f3].forEach(function (f) { M21.pinDoc(db, 'feelings', 'feeling', f.id); });
+  const app = fakeApp21(db);
+  const view = RS.views.home(app);
+  document.body.append(view);
+
+  let rows = view.querySelectorAll('.pin-item');
+  const initial = Array.from(rows).map(function (r) { return r.querySelector('.pin-item-title').textContent; });
+  assert.deep(initial, ['甲', '乙', '丙'], '置顶区按置顶顺序列出');
+  const last = rows[rows.length - 1].getBoundingClientRect();
+  await quickMouseDrag(rows[0], last.bottom - 4);
+
+  rows = view.querySelectorAll('.pin-item');
+  assert.deep(
+    Array.from(rows).map(function (r) { return r.querySelector('.pin-item-title').textContent; }),
+    ['乙', '丙', '甲'],
+    '拖动后 DOM 顺序更新'
+  );
+  assert.deep(db.pins.map(function (p) { return p.docId; }), [f2.id, f3.id, f1.id], '置顶数据同步新顺序');
+  assert.ok(app.saveCount >= 1, '拖拽结果已保存');
+
+  rows[rows.length - 1].dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.equal(app.goCount, 0, '拖拽结束后的点击不会误打开置顶文档');
+  view.remove();
+});
+
 test('排序：收藏夹内条目拖拽后更新 children 顺序', async function () {
   const db = S21.makeDefaultDb();
   const c1 = M21.createCollection(db, 'root');
