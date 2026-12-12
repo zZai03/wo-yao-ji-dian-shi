@@ -256,7 +256,7 @@
     function paintCellDot() {
       const bg = selectedCellBg();
       cellDot.style.background = bg || '';
-      cellDot.classList.toggle('empty', !bg);
+      cellDot.classList.toggle('is-blank', !bg);
     }
     function closeCellPalette() {
       if (!cellPalette) return;

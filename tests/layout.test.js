@@ -276,67 +276,54 @@ test('富文本颜色盘：7 列圆形色块网格，按钮内含当前色圆点
   sandbox.host.remove();
 });
 
-test('单元格底色：三列圆形色盘与按钮色点，仅选中格铺底色', async function () {
+test('单元格底色：三列圆形色盘与按钮色点，空态圆点不被全局样式撑大', async function () {
   const db = RS.storage.makeDefaultDb();
-  const sandbox = await styledSandbox(db, function () {
-    const box = document.createElement('div');
-    const toolbar = document.createElement('div');
-    toolbar.className = 'toolbar';
-    const cellWrap = document.createElement('div');
-    cellWrap.className = 'cell-bg-wrap';
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'tool-btn cell-bg-btn';
-    const dot = document.createElement('span');
-    dot.className = 'cell-bg-dot';
-    btn.append(dot);
-    const palette = document.createElement('div');
-    palette.className = 'cell-bg-palette';
-    for (let i = 0; i < 9; i++) {
-      const s = document.createElement('button');
-      s.className = 'cell-bg-swatch' + (i === 1 ? ' active' : '');
-      palette.append(s);
-    }
-    cellWrap.append(btn, palette);
-    toolbar.append(cellWrap);
+  const t = RS.model.createTable(db, 2, 2);
+  RS.model.setCellBg(t, 0, 0, '#eef5ea');
+  const sandbox = await styledSandbox(db, function (app) { return RS.views.plansTable(app, { id: t.id }); });
+  const view = sandbox.view;
+  const dot = view.querySelector('.cell-bg-dot');
+  assert.ok(dot, '工具条提供底色按钮色点');
 
-    const sheetWrap = document.createElement('div');
-    sheetWrap.className = 'sheet-wrap';
-    const table = document.createElement('table');
-    table.className = 'sheet';
-    const tr = document.createElement('tr');
-    const tdA = document.createElement('td');
-    tdA.textContent = '有底色';
-    tdA.style.backgroundColor = '#eef5ea';
-    const tdB = document.createElement('td');
-    tdB.textContent = '无底色';
-    tr.append(tdA, tdB);
-    table.append(tr);
-    sheetWrap.append(table);
+  // 空态（初始/选中未设色格）：圆点必须保持 12×12，不得命中全局 .empty 的内边距
+  let ds = getComputedStyle(dot);
+  assert.equal(ds.width, '12px', '空态圆点宽度 12px：' + ds.width);
+  assert.equal(ds.height, '12px', '空态圆点高度 12px：' + ds.height);
+  assert.equal(ds.borderRadius, '50%', '按钮色点为圆形');
+  assert.ok(dot.classList.contains('is-blank'), '空态使用专属修饰类');
+  assert.notOk(dot.classList.contains('empty'), '空态不复用全局 .empty 类');
+  assert.ok(ds.backgroundImage.indexOf('linear-gradient') >= 0, '空态显示斜纹渐变');
 
-    box.append(toolbar, sheetWrap);
-    return box;
-  });
+  const tdA = view.querySelector('.sheet td[data-r="0"][data-c="0"]');
+  const tdB = view.querySelector('.sheet td[data-r="1"][data-c="1"]');
+  tdA.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse', button: 0, pointerId: 76 }));
+  ds = getComputedStyle(dot);
+  assert.equal(ds.width, '12px', '选中已设色格后圆点仍为 12px');
+  assert.equal(ds.backgroundColor, 'rgb(238, 245, 234)', '色点显示选中格底色');
 
-  const dot = sandbox.view.querySelector('.cell-bg-dot');
-  const dotStyle = getComputedStyle(dot);
-  assert.equal(dotStyle.borderRadius, '50%', '按钮色点为圆形');
-  assert.equal(dotStyle.width, '12px');
+  // 原 bug 场景：每切到一个新的空单元格，空态圆点被撑成 48×80 大椭圆
+  tdB.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse', button: 0, pointerId: 77 }));
+  ds = getComputedStyle(dot);
+  assert.equal(ds.width, '12px', '切到新的空单元格后圆点宽度不变');
+  assert.equal(ds.height, '12px', '切到新的空单元格后圆点高度不变');
+  assert.ok(ds.backgroundImage.indexOf('linear-gradient') >= 0, '空态恢复斜纹渐变');
 
-  const palette = sandbox.view.querySelector('.cell-bg-palette');
+  view.querySelector('.cell-bg-btn').click();
+  const palette = view.querySelector('.cell-bg-palette');
   const palStyle = getComputedStyle(palette);
   assert.equal(palStyle.display, 'grid', '色盘使用网格布局');
   assert.equal(palStyle.gridTemplateColumns.split(' ').length, 3, '低调底色盘为 3 列：' + palStyle.gridTemplateColumns);
   assert.equal(palStyle.position, 'absolute', '色盘悬浮于工具条之上');
 
-  const swatch = sandbox.view.querySelector('.cell-bg-swatch');
+  const swatch = view.querySelector('.cell-bg-swatch');
   assert.equal(getComputedStyle(swatch).borderRadius, '50%', '色块为圆形');
   assert.equal(getComputedStyle(swatch).width, '22px');
-  const active = sandbox.view.querySelector('.cell-bg-swatch.active');
+  const active = view.querySelector('.cell-bg-swatch.active');
+  assert.equal(active.dataset.color, '', '当前空单元格的「默认」项激活');
   assert.ok(getComputedStyle(active).boxShadow.indexOf('47, 163, 155') >= 0, '当前格底色带青色描边');
 
-  const tds = sandbox.view.querySelectorAll('.sheet td');
+  const tds = view.querySelectorAll('.sheet td');
   assert.equal(getComputedStyle(tds[0]).backgroundColor, 'rgb(238, 245, 234)', '有底色的单元格单独着色');
-  assert.equal(getComputedStyle(tds[1]).backgroundColor, 'rgba(0, 0, 0, 0)', '未设底色的单元格保持透明');
+  assert.equal(getComputedStyle(tds[3]).backgroundColor, 'rgba(0, 0, 0, 0)', '未设底色的单元格保持透明');
   sandbox.host.remove();
 });
