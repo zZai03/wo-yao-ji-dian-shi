@@ -362,6 +362,13 @@
       style.textContent = DESKTOP_CSS;
       head.append(style);
     }
+    if (!doc.getElementById('rsdg-xingkai-font')) {
+      const link = doc.createElement('link');
+      link.id = 'rsdg-xingkai-font';
+      link.rel = 'stylesheet';
+      try { link.href = new URL('css/font-xingkai.css', document.baseURI).href; } catch (_) { /* ignore */ }
+      head.append(link);
+    }
     let body = doc.body;
     if (!body) {
       body = doc.createElement('body');

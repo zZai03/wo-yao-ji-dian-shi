@@ -5,7 +5,7 @@
 
   const ALLOWED = { B: 'b', STRONG: 'strong', I: 'i', EM: 'em', U: 'u', S: 's', SPAN: 'span', DIV: 'div', P: 'div', BR: 'br' };
   const DROP = { SCRIPT: 1, STYLE: 1, IFRAME: 1, OBJECT: 1, EMBED: 1, LINK: 1, META: 1, IMG: 1, SVG: 1, MATH: 1, INPUT: 1, TEXTAREA: 1, SELECT: 1, TEMPLATE: 1 };
-  const FAMILIES = ['SimHei', 'SimSun', 'KaiTi', 'STXingkai', 'FangSong', 'Microsoft YaHei', 'PingFang SC', 'Segoe UI'];
+  const FAMILIES = ['SimHei', 'SimSun', 'KaiTi', 'STXingkai', 'RSXingkai', 'FangSong', 'Microsoft YaHei', 'PingFang SC', 'Segoe UI'];
   const COLOR_RE = /^(#[0-9a-fA-F]{3,8}|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*(?:,\s*(?:0|1|0?\.\d+)\s*)?\)|[a-zA-Z]{3,20})$/;
   const TAG_RE = /<\/?(b|strong|i|em|u|s|span|br|div|p)\b/i;
 
@@ -115,7 +115,7 @@
   // ---------- 编辑工具条 ----------
   const FONT_OPTIONS = [
     ['Microsoft YaHei', '默认'], ['SimHei', '黑体'], ['SimSun', '宋体'],
-    ['KaiTi', '楷体'], ['STXingkai', '行楷'], ['FangSong', '仿宋'], ['PingFang SC', '苹方']
+    ['KaiTi', '楷体'], ['RSXingkai', '行楷'], ['FangSong', '仿宋'], ['PingFang SC', '苹方']
   ];
   const SIZE_OPTIONS = [['14px', '默认'], ['12px', '12'], ['13px', '13'], ['15px', '15'], ['16px', '16'], ['18px', '18'], ['20px', '20'], ['24px', '24'], ['28px', '28']];
   const PALETTE = [

@@ -95,13 +95,13 @@ test('富文本编辑器：样式工具条对选中文字生效并写回净化 H
   sel.removeAllRanges();
 });
 
-test('富文本：字体列表提供行楷，写入与净化往返均保留', function () {
+test('富文本：行楷选项使用随应用内置的可加载字体，写入与净化往返均保留', function () {
   const box = RT.editor({ value: '行楷样本' });
   document.body.append(box);
   const fontSel = box.querySelectorAll('.rt-select')[0];
   const labels = Array.from(fontSel.options).map(function (o) { return o.textContent; });
   assert.ok(labels.indexOf('行楷') >= 0, '字体列表包含行楷：' + labels.join('/'));
-  assert.equal(fontSel.options[labels.indexOf('行楷')].value, 'STXingkai', '行楷使用华文行楷字体名');
+  assert.equal(fontSel.options[labels.indexOf('行楷')].value, 'RSXingkai', '行楷使用内置字体名，不依赖系统安装');
 
   const root = box.querySelector('.rt-content');
   const range = document.createRange();
@@ -110,14 +110,50 @@ test('富文本：字体列表提供行楷，写入与净化往返均保留', fu
   sel.removeAllRanges();
   sel.addRange(range);
   fontSel.focus();
-  fontSel.value = 'STXingkai';
+  fontSel.value = 'RSXingkai';
   fontSel.dispatchEvent(new Event('change', { bubbles: true }));
-  assert.ok(/font-family:\s*['"]?STXingkai/.test(root.innerHTML), '选中文字切换为行楷：' + root.innerHTML);
+  assert.ok(/font-family:\s*['"]?RSXingkai/.test(root.innerHTML), '选中文字切换为行楷：' + root.innerHTML);
 
-  const back = RT.sanitize('<span style="font-family:STXingkai">行</span>');
-  assert.ok(back.indexOf('STXingkai') >= 0, '行楷在白名单内，存取往返保留：' + back);
+  const back = RT.sanitize('<span style="font-family:RSXingkai">行</span>');
+  assert.ok(back.indexOf('RSXingkai') >= 0, '行楷在白名单内，存取往返保留：' + back);
   box.remove();
   sel.removeAllRanges();
+});
+
+test('富文本：内置行楷字体样式表可加载，渲染与回退字体明显不同', async function () {
+  if (!document.getElementById('rsdg-xingkai-css')) {
+    const link = document.createElement('link');
+    link.id = 'rsdg-xingkai-css';
+    link.rel = 'stylesheet';
+    link.href = '../css/font-xingkai.css';
+    const done = new Promise(function (resolve) { link.onload = resolve; link.onerror = resolve; });
+    document.head.append(link);
+    await done;
+  }
+  const sample = '行楷字体';
+  await document.fonts.load("16px 'RSXingkai'", sample);
+  const faces = Array.from(document.fonts).filter(function (f) { return f.family.indexOf('RSXingkai') >= 0; });
+  assert.ok(faces.length >= 90, '字体按字集分包注册：' + faces.length);
+  assert.ok(faces.some(function (f) { return f.status === 'loaded'; }), '所需字包已实际加载');
+
+  const c = document.createElement('canvas');
+  c.width = 160;
+  c.height = 64;
+  const x = c.getContext('2d');
+  function draw(font) {
+    x.clearRect(0, 0, 160, 64);
+    x.font = font;
+    x.fillStyle = '#000';
+    x.fillText('行楷风', 4, 48);
+    return x.getImageData(0, 0, 160, 64).data;
+  }
+  const a = draw("48px 'RSXingkai'");
+  const b = draw("48px 'NoSuchFontXYZ', 'Microsoft YaHei'");
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 4) {
+    if (a[i] !== b[i] || a[i + 3] !== b[i + 3]) diff++;
+  }
+  assert.ok(diff > 100, '行楷渲染与回退字体有明显差异：' + diff);
 });
 
 test('富文本编辑器：颜色改为 7×4 色盘，点选色块应用并记住当前色', function () {
