@@ -203,40 +203,101 @@
       bold.setAttribute('aria-pressed', on ? 'true' : 'false');
     }
 
+    // 折叠光标处累积样式：多次设置字体/字号/颜色/加粗时合并进同一个占位标记，
+    // 避免 insertHTML 把新标记插成兄弟节点导致先前样式丢失
+    function caretState(ed, marker) {
+      const st = { color: '', fontSize: '', fontFamily: '', bold: false };
+      if (marker) {
+        st.color = marker.style.getPropertyValue('color').trim();
+        const size = marker.style.getPropertyValue('font-size').trim();
+        if (/^\d+(\.\d+)?px$/.test(size)) st.fontSize = size;
+        st.fontFamily = canonFamily(marker.style.getPropertyValue('font-family'));
+        const w = marker.style.getPropertyValue('font-weight').trim().toLowerCase();
+        st.bold = w === 'bold' || (!w && effectiveBold(ed)) || parseInt(w, 10) >= 600;
+        return st;
+      }
+      st.bold = effectiveBold(ed);
+      const sel = window.getSelection();
+      if (!sel || !sel.rangeCount) return st;
+      let node = sel.getRangeAt(0).startContainer;
+      if (node.nodeType === Node.TEXT_NODE) node = node.parentElement;
+      while (node && node !== ed && ed.contains(node)) {
+        const s = node.style;
+        if (s) {
+          if (!st.color) {
+            const c = s.getPropertyValue('color').trim();
+            if (c && COLOR_RE.test(c)) st.color = c;
+          }
+          if (!st.fontSize) {
+            const m = s.getPropertyValue('font-size').trim().match(/^([\d.]+)px$/);
+            if (m && parseFloat(m[1]) >= 9 && parseFloat(m[1]) <= 40) st.fontSize = m[1] + 'px';
+          }
+          if (!st.fontFamily) st.fontFamily = canonFamily(s.getPropertyValue('font-family'));
+        }
+        node = node.parentElement;
+      }
+      return st;
+    }
+
     function applyCaretStyle(cmd, value, px) {
       const ed = getEditor();
       if (!ed) return;
-      const ZW = '\u200b';
-      let html = '';
+      const sel = window.getSelection();
+      if (!sel || !sel.rangeCount) return;
+      let range = sel.getRangeAt(0);
+      if (!range.collapsed || !ed.contains(range.commonAncestorContainer)) return;
+
+      let node = range.startContainer;
+      if (node.nodeType === Node.TEXT_NODE) node = node.parentElement;
+      const near = node && node.closest ? node.closest('[data-rt-caret="1"]') : null;
+      const marker = near && ed.contains(near) && !near.textContent.replace(/\u200b/g, '') ? near : null;
+
+      const st = caretState(ed, marker);
       if (cmd === 'bold') {
-        const on = effectiveBold(ed);
-        html = on
-          ? '<span data-rt-caret="1" style="font-weight:normal">' + ZW + '</span>'
-          : '<b data-rt-caret="1">' + ZW + '</b>';
+        st.bold = !st.bold;
       } else if (cmd === 'fontName') {
         const fam = canonFamily(value);
         if (!fam) return;
-        html = '<span data-rt-caret="1" style="font-family:\'' + fam + '\'">' + ZW + '</span>';
+        st.fontFamily = fam;
       } else if (cmd === 'foreColor') {
         const color = String(value || '').trim();
         if (!COLOR_RE.test(color)) return;
-        html = '<span data-rt-caret="1" style="color:' + color + '">' + ZW + '</span>';
+        st.color = color;
       } else if (cmd === 'fontSize') {
         const size = String(px || '').trim();
         if (!/^\d+(\.\d+)?px$/.test(size)) return;
-        html = '<span data-rt-caret="1" style="font-size:' + size + '">' + ZW + '</span>';
+        st.fontSize = size;
       }
-      if (!html) return;
-      for (const old of Array.from(ed.querySelectorAll('[data-rt-caret]'))) old.removeAttribute('data-rt-caret');
-      exec('insertHTML', html);
-      const marker = ed.querySelector('[data-rt-caret="1"]');
-      if (!marker) return;
-      const r = document.createRange();
-      r.selectNodeContents(marker);
-      r.collapse(false);
-      const sel = window.getSelection();
+      const parts = [];
+      if (st.color) parts.push('color:' + st.color);
+      if (st.fontSize) parts.push('font-size:' + st.fontSize);
+      parts.push('font-weight:' + (st.bold ? 'bold' : 'normal'));
+      if (st.fontFamily) parts.push('font-family:\'' + st.fontFamily + '\'');
+      const style = parts.join(';');
+
+      if (marker) {
+        marker.setAttribute('style', style);
+        range = document.createRange();
+        range.selectNodeContents(marker);
+        range.collapse(false);
+        sel.removeAllRanges();
+        sel.addRange(range);
+        return;
+      }
+      for (const old of Array.from(ed.querySelectorAll('[data-rt-caret]'))) {
+        if (old.textContent.replace(/\u200b/g, '')) old.removeAttribute('data-rt-caret');
+        else old.remove();
+      }
+      const span = document.createElement('span');
+      span.setAttribute('data-rt-caret', '1');
+      span.setAttribute('style', style);
+      span.textContent = '\u200b';
+      range = sel.getRangeAt(0);
+      range.insertNode(span);
+      range.selectNodeContents(span);
+      range.collapse(false);
       sel.removeAllRanges();
-      sel.addRange(r);
+      sel.addRange(range);
     }
 
     function apply(cmd, value, px) {

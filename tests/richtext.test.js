@@ -308,6 +308,66 @@ test('富文本编辑器：未选中文字时设置字体/字号/颜色，随后
   sel.removeAllRanges();
 });
 
+test('富文本编辑器：折叠光标连续设字体+字号+颜色+加粗后再输入，样式全部生效', function () {
+  const box = RT.editor({ value: '' });
+  document.body.append(box);
+  const root = box.querySelector('.rt-content');
+  const sel = window.getSelection();
+  function caretAtEnd() {
+    root.focus();
+    const r = document.createRange();
+    r.selectNodeContents(root);
+    r.collapse(false);
+    sel.removeAllRanges();
+    sel.addRange(r);
+  }
+  function styleOf(ch) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = walker.nextNode())) {
+      if (n.nodeValue.indexOf(ch) >= 0) return getComputedStyle(n.parentElement);
+    }
+    return null;
+  }
+  const selects = box.querySelectorAll('.rt-select');
+  const bold = box.querySelector('.rt-btn');
+
+  caretAtEnd();
+  selects[0].focus();
+  selects[0].value = 'KaiTi';
+  selects[0].dispatchEvent(new Event('change', { bubbles: true }));
+  selects[1].focus();
+  selects[1].value = '20px';
+  selects[1].dispatchEvent(new Event('change', { bubbles: true }));
+  const colorBtn = box.querySelector('.rt-color-btn');
+  colorBtn.click();
+  box.querySelector('.rt-palette .rt-swatch[data-color="#d66a5f"]').click();
+  bold.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+  bold.click();
+  document.execCommand('insertText', false, '甲');
+
+  let cs = styleOf('甲');
+  assert.ok(cs, '输入文字存在：' + root.innerHTML);
+  assert.ok(cs.fontFamily.indexOf('KaiTi') >= 0, '多项设置后字体仍生效：' + root.innerHTML);
+  assert.equal(cs.fontSize, '20px', '多项设置后字号仍生效：' + root.innerHTML);
+  assert.ok(cs.color === 'rgb(214, 106, 95)', '多项设置后颜色仍生效：' + root.innerHTML);
+  assert.ok(parseInt(cs.fontWeight, 10) >= 600, '多项设置后加粗仍生效：' + root.innerHTML);
+
+  document.execCommand('insertText', false, '乙');
+  cs = styleOf('乙');
+  assert.ok(cs && cs.fontFamily.indexOf('KaiTi') >= 0 && cs.fontSize === '20px', '继续输入沿用组合样式：' + root.innerHTML);
+
+  bold.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+  bold.click();
+  document.execCommand('insertText', false, '丙');
+  cs = styleOf('丙');
+  assert.ok(cs && parseInt(cs.fontWeight, 10) < 600, '组合样式内取消加粗仅影响粗细：' + root.innerHTML);
+  assert.ok(cs.fontFamily.indexOf('KaiTi') >= 0 && cs.fontSize === '20px' && cs.color === 'rgb(214, 106, 95)', '取消加粗不丢其他样式：' + root.innerHTML);
+
+  box.remove();
+  sel.removeAllRanges();
+});
+
 test('表格：选中新单元格后先设样式再输入，样式保持而不回退默认', function () {
   const db = RS.storage.makeDefaultDb();
   const t = RS.model.createTable(db, 2, 2);
