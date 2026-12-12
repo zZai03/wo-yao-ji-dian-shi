@@ -275,3 +275,66 @@ test('富文本颜色盘：7 列圆形色块网格，按钮内含当前色圆点
   assert.equal(getComputedStyle(swatch).width, '18px');
   sandbox.host.remove();
 });
+
+test('表格底色：三列圆形色盘与按钮色点，底色透出单元格', async function () {
+  const db = RS.storage.makeDefaultDb();
+  const sandbox = await styledSandbox(db, function () {
+    const box = document.createElement('div');
+    const toolbar = document.createElement('div');
+    toolbar.className = 'toolbar';
+    const bgWrap = document.createElement('div');
+    bgWrap.className = 'sheet-bg-wrap';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'tool-btn sheet-bg-btn';
+    const dot = document.createElement('span');
+    dot.className = 'sheet-bg-dot';
+    btn.append(dot);
+    const palette = document.createElement('div');
+    palette.className = 'sheet-bg-palette';
+    for (let i = 0; i < 9; i++) {
+      const s = document.createElement('button');
+      s.className = 'sheet-bg-swatch' + (i === 1 ? ' active' : '');
+      palette.append(s);
+    }
+    bgWrap.append(btn, palette);
+    toolbar.append(bgWrap);
+
+    const sheetWrap = document.createElement('div');
+    sheetWrap.className = 'sheet-wrap';
+    const table = document.createElement('table');
+    table.className = 'sheet';
+    table.style.backgroundColor = '#eef5ea';
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.textContent = '单元格';
+    tr.append(td);
+    table.append(tr);
+    sheetWrap.append(table);
+
+    box.append(toolbar, sheetWrap);
+    return box;
+  });
+
+  const dot = sandbox.view.querySelector('.sheet-bg-dot');
+  const dotStyle = getComputedStyle(dot);
+  assert.equal(dotStyle.borderRadius, '50%', '按钮色点为圆形');
+  assert.equal(dotStyle.width, '12px');
+
+  const palette = sandbox.view.querySelector('.sheet-bg-palette');
+  const palStyle = getComputedStyle(palette);
+  assert.equal(palStyle.display, 'grid', '色盘使用网格布局');
+  assert.equal(palStyle.gridTemplateColumns.split(' ').length, 3, '低调底色盘为 3 列：' + palStyle.gridTemplateColumns);
+  assert.equal(palStyle.position, 'absolute', '色盘悬浮于工具条之上');
+
+  const swatch = sandbox.view.querySelector('.sheet-bg-swatch');
+  assert.equal(getComputedStyle(swatch).borderRadius, '50%', '色块为圆形');
+  assert.equal(getComputedStyle(swatch).width, '22px');
+  const active = sandbox.view.querySelector('.sheet-bg-swatch.active');
+  assert.ok(getComputedStyle(active).boxShadow.indexOf('47, 163, 155') >= 0, '当前底色带青色描边');
+
+  const td = sandbox.view.querySelector('.sheet td');
+  assert.equal(getComputedStyle(td).backgroundColor, 'rgba(0, 0, 0, 0)', '单元格透明，表级底色可透出');
+  assert.equal(getComputedStyle(sandbox.view.querySelector('.sheet')).backgroundColor, 'rgb(238, 245, 234)');
+  sandbox.host.remove();
+});

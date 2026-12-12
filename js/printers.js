@@ -17,6 +17,11 @@
     s.innerHTML = '';
     s.append(el('h1', { class: 'print-title', text: t.name }));
     const table = el('table', { class: 'print-table' });
+    if (t.bg && /^#[0-9a-fA-F]{6}$/.test(t.bg)) {
+      table.style.background = t.bg;
+      table.style.webkitPrintColorAdjust = 'exact';
+      table.style.printColorAdjust = 'exact';
+    }
     const tbody = el('tbody');
     for (const row of t.cells) {
       const tr = el('tr');

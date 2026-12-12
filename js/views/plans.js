@@ -8,6 +8,12 @@
 
   let activeTab = 'table';
 
+  // 表格底色：低饱和浅色，避免与文字抢画面
+  const TABLE_BG = [
+    ['#faf6ec', '米白'], ['#eef5ea', '浅绿'], ['#e9f3f1', '浅青'], ['#eaf1f7', '浅蓝'],
+    ['#f0edf5', '浅紫'], ['#f8eeea', '浅粉'], ['#faf5e3', '浅黄'], ['#f1f3f2', '浅灰']
+  ];
+
   function docRow(app, doc, kind, onMulti) {
     const open = function () {
       app.go(kind === 'table' ? 'plans-table' : 'plans-flow', { id: doc.id });
@@ -193,6 +199,7 @@
       lastTd = null;
       const table = el('table', { class: 'sheet' });
       table.style.zoom = zoomValue;
+      if (t.bg) table.style.backgroundColor = t.bg;
       const thead = el('thead');
       const headRow = el('tr');
       headRow.append(el('th', { class: 'row-num corner' }));
@@ -233,11 +240,61 @@
       updateMeta();
     }
 
+    let bgPalette = null;
+    const bgDot = el('span', { class: 'sheet-bg-dot' });
+    const bgBtn = el('button', {
+      class: 'tool-btn sheet-bg-btn', type: 'button', title: '更换表格底色', 'aria-expanded': 'false',
+      onclick: function () { toggleBgPalette(); }
+    }, bgDot, el('span', { text: '底色' }));
+    const bgWrap = el('div', { class: 'sheet-bg-wrap' }, bgBtn);
+
+    function paintBgDot() {
+      bgDot.style.background = t.bg || '';
+      bgDot.classList.toggle('empty', !t.bg);
+    }
+    function closeBgPalette() {
+      if (!bgPalette) return;
+      bgPalette.remove();
+      bgPalette = null;
+      bgBtn.setAttribute('aria-expanded', 'false');
+      document.removeEventListener('pointerdown', onBgDocDown, true);
+    }
+    function onBgDocDown(e) {
+      if (!bgBtn.isConnected) { closeBgPalette(); return; }
+      if (bgPalette && !bgWrap.contains(e.target)) closeBgPalette();
+    }
+    function toggleBgPalette() {
+      if (bgPalette) { closeBgPalette(); return; }
+      bgPalette = el('div', { class: 'sheet-bg-palette', role: 'listbox', 'aria-label': '表格底色' });
+      for (const entry of [['', '默认']].concat(TABLE_BG)) {
+        bgPalette.append(el('button', {
+          class: 'sheet-bg-swatch' + (t.bg === entry[0] ? ' active' : ''),
+          type: 'button', title: entry[1], 'aria-label': entry[1], 'data-color': entry[0],
+          style: { background: entry[0] || '#ffffff' },
+          onclick: function (e) {
+            e.stopPropagation();
+            if (model.setTableBg(t, entry[0])) {
+              if (tableEl) tableEl.style.backgroundColor = t.bg;
+              paintBgDot();
+              app.save();
+              updateMeta();
+            }
+            closeBgPalette();
+          }
+        }));
+      }
+      bgWrap.append(bgPalette);
+      bgBtn.setAttribute('aria-expanded', 'true');
+      document.addEventListener('pointerdown', onBgDocDown, true);
+    }
+    paintBgDot();
+
     const toolbar = el('div', { class: 'toolbar' },
       el('button', { class: 'tool-btn', text: '＋ 行', title: '在底部添加一行', onclick: function () { dimChange(function () { model.addRow(t); }); } }),
       el('button', { class: 'tool-btn', text: '－ 行', title: '删除最后一行', onclick: function () { dimChange(function () { model.removeRow(t); }); } }),
       el('button', { class: 'tool-btn', text: '＋ 列', title: '在右侧添加一列', onclick: function () { dimChange(function () { model.addCol(t); }); } }),
       el('button', { class: 'tool-btn', text: '－ 列', title: '删除最后一列', onclick: function () { dimChange(function () { model.removeCol(t); }); } }),
+      bgWrap,
       el('button', { class: 'tool-btn', text: '导出 PDF', onclick: function () { RS.printers.printTable(t); } }),
       comp.zoomControls({
         onChange: function (z) {

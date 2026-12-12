@@ -28,6 +28,7 @@
     const t = {
       id: uid(),
       name: uniqueName(db.plans.tables, '表格'),
+      bg: '',
       cells: Array.from({ length: rows }, function () {
         return Array.from({ length: cols }, function () { return ''; });
       }),
@@ -52,6 +53,15 @@
   function setCell(t, r, c, v) {
     if (!t.cells[r] || c < 0 || c >= t.cells[r].length) return false;
     t.cells[r][c] = v == null ? '' : String(v);
+    touch(t);
+    return true;
+  }
+
+  function setTableBg(t, bg) {
+    if (!t) return false;
+    const v = String(bg == null ? '' : bg).trim();
+    if (v && !/^#[0-9a-fA-F]{6}$/.test(v)) return false;
+    t.bg = v.toLowerCase();
     touch(t);
     return true;
   }
@@ -534,6 +544,7 @@
     pinKey: pinKey, reorderPins: reorderPins,
     createTable: createTable, findTable: findTable, deleteTable: deleteTable,
     setCell: setCell, addRow: addRow, addCol: addCol, removeRow: removeRow, removeCol: removeCol,
+    setTableBg: setTableBg,
     createFlowchart: createFlowchart, findFlowchart: findFlowchart, deleteFlowchart: deleteFlowchart,
     addNode: addNode, findNode: findNode, moveNode: moveNode, setNodeText: setNodeText, deleteNode: deleteNode,
     addEdge: addEdge, setEdgeLabel: setEdgeLabel, deleteEdge: deleteEdge,

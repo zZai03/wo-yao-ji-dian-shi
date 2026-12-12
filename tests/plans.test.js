@@ -116,3 +116,77 @@ test('导出：表格 PDF 内容构建包含全部文字', function () {
   assert.equal(tds[0].textContent, '目标');
   assert.equal(tds[3].textContent, '复盘');
 });
+
+test('表格：底色字段默认空，可设置/清除且非法值被拒绝', function () {
+  const db = freshDb3();
+  const t = M3.createTable(db);
+  assert.equal(t.bg, '', '新表格默认无底色');
+  const before = t.updatedAt;
+  assert.ok(M3.setTableBg(t, '#EEF5EA'));
+  assert.equal(t.bg, '#eef5ea', '合法底色统一存为小写');
+  assert.ok(t.updatedAt >= before);
+  assert.ok(M3.setTableBg(t, ''));
+  assert.equal(t.bg, '', '空串恢复默认无底色');
+  assert.ok(M3.setTableBg(t, '#e9f3f1'));
+  assert.notOk(M3.setTableBg(t, 'red'), '颜色名不接受');
+  assert.notOk(M3.setTableBg(t, '#12345'), '位数不足拒绝');
+  assert.notOk(M3.setTableBg(t, '#1234567'), '位数超出拒绝');
+  assert.equal(t.bg, '#e9f3f1', '非法值不改变原底色');
+});
+
+test('表格：底色随存储往返保留，载入时清理非法底色', async function () {
+  const db = freshDb3();
+  const t = M3.createTable(db);
+  M3.setTableBg(t, '#faf6ec');
+  const backend = S3.createMemoryBackend();
+  await backend.save(JSON.stringify(db));
+  const re = await S3.loadDb(backend);
+  assert.equal(re.db.plans.tables[0].bg, '#faf6ec');
+
+  const bad = S3.normalizeDb({ plans: { tables: [{ id: 'x', name: '坏底色', bg: 'javascript:alert(1)' }] } });
+  assert.equal(bad.plans.tables[0].bg, '', '非法底色被清为空');
+});
+
+test('表格：底色按钮弹出色盘，点选写入背景并可恢复默认', function () {
+  const db = freshDb3();
+  const t = M3.createTable(db, 2, 2);
+  let saves = 0;
+  const app = { db: db, save: function () { saves++; }, rerender: function () {}, go: function () {}, back: function () {}, home: function () {} };
+  const view = RS.views.plansTable(app, { id: t.id });
+  document.body.append(view);
+
+  const btn = view.querySelector('.sheet-bg-btn');
+  assert.ok(btn, '工具条提供底色按钮');
+  btn.click();
+  const palette = view.querySelector('.sheet-bg-palette');
+  assert.ok(palette, '点击按钮弹出色盘');
+  assert.equal(palette.querySelectorAll('.sheet-bg-swatch').length, 9, '8 种低调底色 + 默认');
+  assert.ok(palette.querySelector('[data-color=""].active'), '无底色时「默认」项激活');
+
+  document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse', button: 0, pointerId: 72 }));
+  assert.notOk(view.querySelector('.sheet-bg-palette'), '点击色盘外部自动关闭');
+
+  btn.click();
+  view.querySelector('.sheet-bg-palette [data-color="#eef5ea"]').click();
+  assert.equal(t.bg, '#eef5ea', '点选写入表格底色');
+  assert.ok(saves >= 1, '换底色后触发保存');
+  assert.equal(view.querySelector('table.sheet').style.backgroundColor, 'rgb(238, 245, 234)', '表格背景即时生效');
+  assert.equal(view.querySelector('.sheet-bg-dot').style.backgroundColor, 'rgb(238, 245, 234)');
+  assert.notOk(view.querySelector('.sheet-bg-palette'), '选色后色盘关闭');
+
+  btn.click();
+  view.querySelector('.sheet-bg-palette [data-color=""]').click();
+  assert.equal(t.bg, '', '可恢复默认无底色');
+  assert.equal(view.querySelector('table.sheet').style.backgroundColor, '', '恢复后背景移除');
+  view.remove();
+});
+
+test('导出：表格底色写入打印表格并强制打印背景色', function () {
+  const db = freshDb3();
+  const t = M3.createTable(db, 1, 1);
+  M3.setTableBg(t, '#eaf1f7');
+  const sheet = RS.printers.buildPrintTable(t);
+  const table = sheet.querySelector('.print-table');
+  assert.equal(table.style.background, 'rgb(234, 241, 247)');
+  assert.equal(String(table.style.printColorAdjust || table.style.webkitPrintColorAdjust), 'exact', '打印时保留背景色');
+});

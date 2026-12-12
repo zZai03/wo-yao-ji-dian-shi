@@ -424,6 +424,30 @@ input, textarea { color: var(--ink); }
 }
 .sheet th.corner { z-index: 2; top: 0; }
 
+/* 表格底色 */
+.sheet-bg-wrap { position: relative; display: flex; }
+.sheet-bg-btn { display: inline-flex; align-items: center; gap: 5px; }
+.sheet-bg-dot {
+  width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0;
+  background: #ffffff; box-shadow: inset 0 0 0 1px rgba(38, 60, 54, 0.18);
+}
+.sheet-bg-dot.empty {
+  background: linear-gradient(135deg, #ffffff 44%, #d9e2df 44%, #d9e2df 56%, #ffffff 56%);
+}
+.sheet-bg-palette {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 30;
+  display: grid; grid-template-columns: repeat(3, 22px); gap: 7px;
+  padding: 10px; background: var(--card); border-radius: 12px;
+  box-shadow: 0 10px 26px rgba(38, 60, 54, 0.18);
+}
+.sheet-bg-swatch {
+  width: 22px; height: 22px; border-radius: 50%; border: none; padding: 0; cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(38, 60, 54, 0.18);
+  transition: transform 0.15s;
+}
+.sheet-bg-swatch:hover { transform: scale(1.14); }
+.sheet-bg-swatch.active { box-shadow: 0 0 0 2px var(--accent); }
+
 /* ---------- 流程图编辑器 ---------- */
 .flow-wrap {
   position: relative; background: var(--card); border-radius: 16px; box-shadow: var(--shadow);

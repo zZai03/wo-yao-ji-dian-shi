@@ -70,10 +70,12 @@
       }
       cells.push(row);
     }
+    const bg = str(t.bg);
     return {
       id: str(t.id) || util.uid(),
       name: str(t.name) || '未命名表格',
       areaPinned: t.areaPinned === true,
+      bg: /^#[0-9a-fA-F]{6}$/.test(bg) ? bg.toLowerCase() : '',
       cells: cells,
       createdAt: num(t.createdAt) || Date.now(),
       updatedAt: num(t.updatedAt) || Date.now()
