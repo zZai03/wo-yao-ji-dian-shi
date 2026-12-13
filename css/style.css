@@ -80,7 +80,8 @@ input, textarea { color: var(--ink); }
 /* ---------- 首页 ---------- */
 .home-head { display: flex; align-items: flex-start; justify-content: space-between; padding: 8px 2px 14px; }
 .home-head h1 {
-  margin: 0; font-size: 22px; line-height: 1.3; letter-spacing: 1px; font-weight: 600;
+  margin: 0; font-family: "RSXingkai", "KaiTi", serif;
+  font-size: 30px; line-height: 1.15; letter-spacing: 1.5px; font-weight: 400;
 }
 .home-head .sub { margin: 5px 0 0; font-size: 11.5px; color: var(--muted); letter-spacing: 2px; }
 .home-head .motto { cursor: pointer; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); }
