@@ -2,6 +2,7 @@ using System;
 using System.Drawing;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
@@ -11,19 +12,61 @@ namespace RsdgHost
 {
     static class Program
     {
+        // 只允许一个实例：再次双击时把已在运行的窗口还原并置前，而不是开新窗口。
+        internal const int WM_SHOW_APP = 0x8000 + 1;
+        const int SW_RESTORE = 9;
+
         [DllImport("user32.dll")]
         static extern bool SetProcessDPIAware();
 
         [DllImport("user32.dll")]
         internal static extern int GetDpiForWindow(IntPtr h);
 
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        static extern IntPtr FindWindow(string lpClassName, string lpWindowName);
+
+        [DllImport("user32.dll")]
+        static extern bool ShowWindowAsync(IntPtr hWnd, int nCmdShow);
+
+        [DllImport("user32.dll")]
+        static extern bool PostMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+
+        [DllImport("user32.dll")]
+        static extern bool SetForegroundWindow(IntPtr hWnd);
+
         [STAThread]
         static void Main()
         {
-            SetProcessDPIAware();
-            Application.EnableVisualStyles();
-            Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new MainForm());
+            bool created;
+            using (var mutex = new Mutex(true, @"Local\我要记点事.SingleInstance", out created))
+            {
+                if (!created)
+                {
+                    ActivateRunningInstance();
+                    return;
+                }
+                SetProcessDPIAware();
+                Application.EnableVisualStyles();
+                Application.SetCompatibleTextRenderingDefault(false);
+                Application.Run(new MainForm());
+            }
+        }
+
+        static void ActivateRunningInstance()
+        {
+            // 首次实例可能还在启动，找不到窗口时短暂重试。
+            for (int i = 0; i < 20; i++)
+            {
+                IntPtr h = FindWindow(null, "我要记点事");
+                if (h != IntPtr.Zero)
+                {
+                    ShowWindowAsync(h, SW_RESTORE);
+                    PostMessage(h, WM_SHOW_APP, IntPtr.Zero, IntPtr.Zero);
+                    SetForegroundWindow(h);
+                    return;
+                }
+                System.Threading.Thread.Sleep(150);
+            }
         }
     }
 
@@ -35,10 +78,13 @@ namespace RsdgHost
         // 鼠标触到边缘细条再滑出，鼠标离开窗口且应用不在前台一段时间后重新收起。
         const int HotPx = 6;
         const int DockPx = 24;
+        static readonly string AppDir = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "我要记点事");
+        static readonly string BoundsPath = Path.Combine(AppDir, "window.txt");
 
         readonly WebView2 web = new WebView2();
-        readonly Timer poll = new Timer();
-        readonly Timer anim = new Timer();
+        readonly System.Windows.Forms.Timer poll = new System.Windows.Forms.Timer();
+        readonly System.Windows.Forms.Timer anim = new System.Windows.Forms.Timer();
         DockSide dock = DockSide.None;
         bool collapsed;
         bool animating;
@@ -58,6 +104,7 @@ namespace RsdgHost
             ClientSize = new Size((int)Math.Round(wCss * scale), (int)Math.Round(hCss * scale));
             MinimumSize = new Size((int)Math.Round(380 * scale), (int)Math.Round(620 * scale));
             StartPosition = FormStartPosition.CenterScreen;
+            RestoreWindowBounds(MinimumSize);
             BackColor = Color.FromArgb(233, 239, 237);
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
             web.Dock = DockStyle.Fill;
@@ -66,7 +113,8 @@ namespace RsdgHost
             poll.Tick += delegate { PollTick(); };
             anim.Interval = 16;
             anim.Tick += delegate { AnimTick(); };
-            ResizeEnd += delegate { TryDock(); };
+            ResizeEnd += delegate { TryDock(); SaveWindowBounds(); };
+            FormClosing += delegate { poll.Stop(); anim.Stop(); SaveWindowBounds(); };
             Move += delegate
             {
                 // 用户按住标题栏把窗口从停靠位拖走：立即取消停靠，恢复普通窗口。
@@ -229,15 +277,62 @@ namespace RsdgHost
         [DllImport("user32.dll")]
         static extern IntPtr GetForegroundWindow();
 
+        void SaveWindowBounds()
+        {
+            try
+            {
+                Rectangle r = dock != DockSide.None
+                    ? dockExpanded
+                    : (WindowState == FormWindowState.Normal ? Bounds : RestoreBounds);
+                if (r.Width <= 0 || r.Height <= 0) return;
+                Directory.CreateDirectory(AppDir);
+                File.WriteAllText(BoundsPath, r.X + "," + r.Y + "," + r.Width + "," + r.Height);
+            }
+            catch { }
+        }
+
+        void RestoreWindowBounds(Size min)
+        {
+            try
+            {
+                if (!File.Exists(BoundsPath)) return;
+                string[] parts = File.ReadAllText(BoundsPath).Split(',');
+                if (parts.Length != 4) return;
+                var r = new Rectangle(
+                    int.Parse(parts[0]), int.Parse(parts[1]),
+                    Math.Max(min.Width, int.Parse(parts[2])), Math.Max(min.Height, int.Parse(parts[3])));
+                foreach (Screen s in Screen.AllScreens)
+                {
+                    Rectangle v = Rectangle.Intersect(r, s.WorkingArea);
+                    if (v.Width >= 80 && v.Height >= 80)
+                    {
+                        StartPosition = FormStartPosition.Manual;
+                        Bounds = r;
+                        return;
+                    }
+                }
+            }
+            catch { }
+        }
+
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == Program.WM_SHOW_APP)
+            {
+                if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+                if (collapsed && dock != DockSide.None) Expand();
+                Activate();
+            }
+            base.WndProc(ref m);
+        }
+
         async Task Init()
         {
             try
             {
                 // 加载托管站点：Service Worker 首次联网后缓存整个应用，断网照常使用；
                 // 云存档与网页版走同一已验证通道（平台网关只允许同源 API）。
-                string dataDir = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "我要记点事", "WebView2");
+                string dataDir = Path.Combine(AppDir, "WebView2");
                 Directory.CreateDirectory(dataDir);
                 var env = await CoreWebView2Environment.CreateAsync(null, dataDir);
                 await web.EnsureCoreWebView2Async(env);
