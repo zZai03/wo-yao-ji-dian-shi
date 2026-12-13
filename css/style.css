@@ -51,6 +51,28 @@ input, textarea { color: var(--ink); }
 }
 #app { flex: 1; min-height: 0; overflow: hidden; position: relative; }
 
+/* 右下角下载入口：小而不显眼，点击打开下载站 */
+.dl-fab {
+  position: absolute;
+  right: 10px;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .86);
+  color: var(--accent-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: .62;
+  box-shadow: 0 3px 10px rgba(38, 60, 54, .1);
+  z-index: 30;
+}
+.dl-fab:hover { opacity: .95; }
+
 /* 触屏手机（PWA / 原生壳）：整页铺满且固定不滚动，整体让出灵动岛/状态栏区域；
    页面级滚动关闭，滚动只发生在各视图内部（.view / .doc-list 等）。
    桌面窗口（鼠标）不命中此规则，仍保持 440×956 居中手机框。 */
