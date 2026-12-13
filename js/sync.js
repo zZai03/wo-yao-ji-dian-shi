@@ -14,7 +14,7 @@
   let pushing = false;
 
   function available() {
-    return location.protocol === 'https:' && location.hostname !== 'app.wyjdsh';
+    return location.protocol === 'https:';
   }
 
   function getState() {

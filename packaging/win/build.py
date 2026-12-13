@@ -46,6 +46,8 @@ def make_icon():
 
 
 def compile_host(ico):
+    # 构建目录是脚本自己的临时目录，必须清空：否则上一次构建残留的 app/ 旧文件会被打进 payload。
+    shutil.rmtree(BUILD, ignore_errors=True)
     BUILD.mkdir(parents=True, exist_ok=True)
     exe = BUILD / '我要记点事.exe'
     run([CSC, '/nologo', '/target:winexe', '/platform:x64',

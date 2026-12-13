@@ -97,16 +97,17 @@
 
 ## 打包与托管（2026-12-13 新增）
 
-- Windows 安装包：`python packaging/win/build.py` → 桌面 `我要记点事\Windows\我要记点事-Setup-1.0.0.exe`；数据在 `%LOCALAPPDATA%\我要记点事\WebView2`，与浏览器互不相通
+- Windows 安装包：`python packaging/win/build.py` → 桌面 `我要记点事\Windows\我要记点事-Setup-1.1.0.exe`（1.1.0 起宿主不再打包本地应用文件，直接加载托管站点）；首次使用需联网打开一次，Service Worker 缓存后断网可用；数据在 `%LOCALAPPDATA%\我要记点事\WebView2`，与浏览器互不相通；云存档与该 WebView 数据互通，靠云在网页/软件/iOS 间同步
 - iOS 工程：`python packaging/ios/build.py` → 桌面 `我要记点事\iOS\`（Capacitor 6 Xcode 工程）；签名 IPA 只能 macOS+Xcode 产出，免费 Apple ID 签名 7 天有效
 - PWA 托管：Qoder Sites 公开站点 `https://wo-yao-ji-dian-shi-puzjit4zg4a.qoder.zone`（输出目录 `dist/`）；iPhone Safari「添加到主屏幕」使用
 - **改应用资源后必须同步 `dist/` 并重新发布同一站点**（sites-hosting 流程），否则手机端停留旧版；sw 缓存版本同时递增（当前 v24）
 - 云存档后端：同站点 Function（`server/`，Deno），浏览器同源调 `/functions/v1/app/api/*`；数据库 4 表 users/sessions/snapshots/rate_limits，只存密文与哈希；站点 projectId `01a26e9e-3169-786a-9ee6-1c089ae2ab38`；改后端需 prepare_site 带 `functionDirectory: "server"` 与最新 schemaRef 重新发布
+- **平台网关只放行同源页面调用 Functions**：原生壳（WebView2 虚拟主机、Capacitor）跨域请求在网关层即返回 `sites_gateway_origin_forbidden`，到不了 Function。因此原生端必须加载托管站点（同源），不能直连 API；后端虽已支持 Bearer 令牌 + CORS 白名单（`APP_ORIGINS`），但该通道目前不可用，属预留能力
 
 ## 当前状态（2026-12-13）
 
 - 9 个开发阶段 + 五轮用户评测修复 + 打包托管 + 云存档（第1步数据契约、第2步后端与前端）全部完成；203 项测试在 file:// 与 http:// 双环境全部通过；稳定基线标签 `v1.0.0`
 - 已交付：四功能区（固定高度内部滚动、区内置顶、拖拽排序含弹性换位动画与青色选中描边、多选删除、富文本含加粗实时状态）+ 七类文件类型色（图标与置顶词条一致）+ 便签（富文本 + 应用内玻璃悬浮小窗：透明度/固定/拖动/拉伸 + Document PiP 桌面小窗）+ 置顶区（紧凑列表内部滚动/右键与长按取消/长按拖动排序）+ 计划表缩放与列号 + 单元格与流程图单框低调底色 + 表/图图标 + 多行箭头 + 收藏夹移动整理 + 备份导出/导入 + 图片型 PDF 导出（预览后可选下载）+ PWA 外壳 + Windows 安装包 + iOS 可构建工程 + Qoder Sites 公开托管
-- 本轮改动：数据契约 version=1 + 导入拒绝未来版本；云存档后端（邮箱密码认证、加密快照、乐观并发、限流）与前端（备份面板入口、可选登录、上传/恢复/冲突三选/自动上传）
-- 待办候选：云存档线上真机验收（注册→上传→恢复→冲突）；用户内容修改批次；安卓 Capacitor APK；悬浮窗真实浏览器手测；iOS 原生版待 Mac 签名；Windows 安装包如需含云存档需重建（打包宿主内云存档按设计禁用）
+- 本轮改动：数据契约 version=1 + 导入拒绝未来版本；云存档后端（邮箱密码认证、加密快照、乐观并发、限流）与前端（备份面板入口、可选登录、上传/恢复/冲突三选/自动上传）；sw 不再缓存 `/functions/` API 响应；Windows 宿主 1.1.0 改为加载托管站点（离线+云存档全端一致）
+- 待办候选：用户内容修改批次；安卓 Capacitor APK（同样加载托管站点实现离线+云存档）；悬浮窗真实浏览器手测；iOS 原生版待 Mac 签名；Windows 1.1.0 安装包真机验收（联网首开→断网可用→云存档上传/恢复）
 - 桌面快捷方式：用户可按需自建 `msedge --app=file:///...index.html` 快捷方式（图标用 `icons/` 内 PNG）；开发提示词存档在桌面 `我要记点事-开发提示词.md`
