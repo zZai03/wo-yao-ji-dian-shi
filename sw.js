@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rsdg-shell-v18';
+const CACHE_NAME = 'rsdg-shell-v19';
 const SHELL = [
   './',
   './index.html',
@@ -25,6 +25,7 @@ const SHELL = [
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png'
 ];
 
