@@ -1,4 +1,5 @@
 __pycache__/
 *.pyc
 dist/
-*.qoder.site
+*.qoder.sitedownload/*.apk
+download/*.exe
