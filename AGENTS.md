@@ -103,6 +103,7 @@
   - 安卓工程放在含中文的路径时 AGP 会以非 ASCII 路径直接失败，需在 `android/gradle.properties` 加 `android.overridePathCheck=true`（aapt2 实测可正常打包）
   - `/download/` 必须跳过 sw：它是独立静态页，若走缓存优先且导航离线回落 `index.html`，会把下载站变成应用首页；sw.test.js 有回归守卫
   - 托管网关**不会**把 `/download/` 裸目录映射到 `download/index.html`，会回落成应用首页；所有下载中心入口（应用小圆钮、`.url`、文档、二维码）必须写全 `/download/index.html`
+  - 交付文件夹里的 `.url` 必须**无 BOM**（UTF-8 BOM 会让 Windows 认不出 `[InternetShortcut]`，双击提示「快捷方式无效」）；改写时按 ASCII/无 BOM + CRLF 写
   - 下载页只是前端登录门禁（静态文件本身公开），页面需如实披露；登录复用云存档账号，服务端仍只存密文快照
 
 ## 打包与托管（2026-12-13 新增）
