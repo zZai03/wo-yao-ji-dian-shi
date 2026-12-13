@@ -5,13 +5,13 @@
 ## 这是什么
 
 面向个人的工作底稿应用：便签、置顶、计划表（表格+流程图）、收藏夹、省记本（吃一堑+惑与解）、感悟集。
-**纯静态网页应用**：无登录、无网络请求、无云端；所有数据保存在本机浏览器（IndexedDB 优先，localStorage 兜底），刷新/关闭/重启不丢失。
+**纯静态网页应用**：本地优先，所有数据保存在本机浏览器（IndexedDB 优先，localStorage 兜底），刷新/关闭/重启不丢失。不登录也能完整使用；仅在 https 托管版提供**可选**云存档（邮箱登录 + 客户端加密整库快照，服务器只存密文）。
 
 ## 快速开始
 
 - 运行：双击 `index.html`（推荐 Chrome / Edge）
 - 手机 / PWA：`python -m http.server` 等静态托管后访问（`file://` 下 Service Worker 自动跳过）
-- 测试：打开 `tests/tests.html`，页面标题显示 `PASS` 即全部通过；当前基线 **184 项**；结果对象在 `window.__TEST_RESULTS`
+- 测试：打开 `tests/tests.html`，页面标题显示 `PASS` 即全部通过；当前基线 **198 项**；结果对象在 `window.__TEST_RESULTS`
 - 应用实例暴露在 `window.__APP`（db、save、saveNow、go、home…），供自动化脚本操作
 
 ## 硬性约定（违反会导致 file:// 打不开或数据丢失）
@@ -28,7 +28,7 @@
 
 | 路径 | 职责 |
 | --- | --- |
-| `index.html` | 唯一入口，按顺序加载 18 个脚本 |
+| `index.html` | 唯一入口，按顺序加载 19 个脚本 |
 | `css/style.css` | 全部样式（设计变量 `:root`，界面固定 440 × 956 竖屏） |
 | `js/util.js` | `RS.util`：el / uid / fmtTime / downloadText / snippet / colLabel / pad2 |
 | `js/richtext.js` | `RS.richtext`：白名单净化、旧纯文本兼容渲染、字体（含内置行楷）/字号/加粗/25 色圆点色盘/恢复默认样式工具条、contenteditable 编辑器；折叠光标样式统一写入单个 marker span |
@@ -40,6 +40,7 @@
 | `js/ui.js` | 底部弹窗、confirm/prompt/textarea 对话框、toast、页头、更多菜单 |
 | `js/printers.js` | 导出 PDF：表格/流程图绘制成图片并封装为单页 PDF（先预览、可取消或下载；文件名只用文档名，不含时间/地址等额外信息） |
 | `js/components.js` | 置顶星标 `pinToggle`、区内置顶 `areaPinToggle`、缩放控件 `zoomControls`、附件编辑器、`normUrl` |
+| `js/sync.js` | `RS.sync`：可选云存档（仅 https 且非打包宿主生效）；邮箱注册/登录、PBKDF2(310k)+AES-GCM 客户端加密整库快照、上传/恢复、时间戳冲突三选（取消/拉取云端/覆盖云端）、自动上传 3s 防抖可开关；状态存 `rsdg_sync`，密码仅内存不落盘 |
 | `js/notepip.js` | 便签悬浮窗：应用内 fixed 玻璃小窗（透明度滑杆、固定/拖动/拉伸长宽、与主页双向同步；状态存 `rsdg_note_float`）+ Document PiP 桌面窗口（可拖到桌面、原生缩放、可回页面；不支持时 window.open 回退） |
 | `js/sortable.js` | 列表长按拖拽排序（区内置顶分组锁定；FLIP 弹性换位动画与青色选中描边） |
 | `js/views/home.js` | 主页（便签富文本与悬浮入口、置顶区可拖拽排序、四入口）、备份弹窗、置顶跳转 |
@@ -48,7 +49,9 @@
 | `js/views/study.js` | 省记本：吃一堑 + 惑与解 |
 | `js/views/feelings.js` | 感悟集 |
 | `js/app.js` | 路由表、启动流程、`window.__APP` |
-| `tests/` | `mini-test.js` + 19 个测试套件 + `tests.html` |
+| `tests/` | `mini-test.js` + 20 个测试套件 + `tests.html` |
+| `server/` | 云存档 Function（Deno）：`index.ts` 入口 + `router/http/validate/passwords/sessions/limiter.mjs`；PBKDF2(600k) 存盐哈希、会话只存 SHA-256 摘要、快照乐观并发 CAS、登录/注册限流；`_qoder/` 平台运行时不入库不打包 |
+| `dev/` | 本地演练：`fake-db.mjs` 假数据库 + `server-check.mjs` 34 项后端检查（用 VS Code Electron 当 Node 跑，见历史坑） |
 | `css/font-xingkai.css` `fonts/` | 内置行楷字体（马善政楷书，家族名 `RSXingkai`，SIL OFL；92 个 unicode-range 分片按需加载，file:// 可用） |
 | `manifest.webmanifest` `sw.js` `icons/` | PWA（仅 http(s) 生效；sw 缓存版本改动资源后必须递增；字体分片走运行时缓存） |
 | `packaging/` | 打包脚本：`win/`（WebView2 宿主+自编译安装/卸载）、`ios/`（Capacitor 工程组装）、`icon_art.py`（图标绘制） |
@@ -56,7 +59,7 @@
 
 ## 数据与存储要点
 
-- db 结构：`note`、`pins[{area,kind,docId}]`、`plans{tables,flowcharts}`、`favorites{rootId,nodes}`、`study{lessons,qas}`、`feelings[]`
+- db 结构：`version`（数据契约版本，当前 1）、`note`、`pins[{area,kind,docId}]`、`plans{tables,flowcharts}`、`favorites{rootId,nodes}`、`study{lessons,qas}`、`feelings[]`；`normalizeDb` 末尾统一盖版本戳；`parseBackup` 拒绝更高版本备份（防静默降级丢数据），旧备份无 version 视为 0 兼容导入
 - 表格底色：`plans.tables[].cellBg` 按 `"行:列"` 存 6 位 `#rrggbb`（`setCellBg`/`getCellBg` 校验）；删行删列时越界键清理；非法或越界键在 `normalizeTable` 载入时丢弃
 - 流程图框底色：`plans.flowcharts[].nodes[].bg` 存 6 位 `#rrggbb`（`setNodeBg`/`getNodeBg` 校验）；非法值在 `normalizeFlowchart` 载入时丢弃；编辑区选中框的「底色」色盘与表格一致，导出 PDF 时按框铺色
 - 富文本字段（`note`、`topic`、`question`、`answer`、表格 `cells`）可能保存净化后的 HTML；旧纯文本无需迁移，渲染层自动转义并保留换行
@@ -65,6 +68,7 @@
 - 悬浮窗状态：`localStorage['rsdg_note_float']` 保存 `{fixed,left,top,alpha,width,height}`；固定后刷新/重载自动恢复（应用内固定无法置顶其他 Windows 应用；桌面化使用 Document PiP，窗口带浏览器信息条）
 - 导入备份流程：`parseBackup` → 确认框 → 原地清空 `app.db` 并 `Object.assign` → `saveNow()` → 回主页
 - 删除文档必须级联清理置顶（`removePinsFor` / `deleteFavNode` 递归）
+- 云存档：`localStorage['rsdg_sync']` 存 `{email,cloudUpdatedAt,lastPushAt,auto}`；加密信封 = salt(16)+iv(12)+AES-GCM 密文，base64url；上传带 `baseUpdatedAt` 做乐观并发，409 冲突手动三选、自动模式只暂停不重试；恢复走与备份导入相同的清空+覆盖+`saveNow` 流程
 
 ## 测试与调试约定
 
@@ -85,18 +89,22 @@
   - WinForms 宿主高 DPI：`Form.DeviceDpi` 可能误报 96，必须用 `GetDpiForWindow(Handle)` 换算窗口尺寸并嵌 PerMonitorV2 manifest（`packaging/win/app.manifest`），否则 440 界面被裁切；初始尺寸按屏幕工作区 clamp
   - csc 报 CS0016 写不出 exe = 旧宿主进程占用文件，先 `Stop-Process -Name '我要记点事'` 再编译
   - 仓库无 git 用户配置：提交必须 `git -c user.name="人生底稿开发" -c user.email="rsdg@local" commit`，不改全局配置
+  - 本机 PATH 无 node/npm：用 `ELECTRON_RUN_AS_NODE=1 "/d/Microsoft VS Code/Code.exe" script.mjs` 当 Node（v24）跑脚本/`--check` 语法检查；node-repl MCP 仅限浏览器自动化用途
+  - headless Edge `--virtual-time-budget`/`--timeout` 等不到真实 PBKDF2/crypto 异步完成，含 sync 测试的全量跑会输出空结果；**全量验收必须用 browser-use 真实浏览器**等 `window.__TEST_RESULTS`
+  - 弹窗叠弹窗：打开新弹窗前必须先 `close()` 旧弹窗（sync 面板 /me 401 路径曾漏关加载弹窗导致叠层）
 
 ## 打包与托管（2026-12-13 新增）
 
 - Windows 安装包：`python packaging/win/build.py` → 桌面 `我要记点事\Windows\我要记点事-Setup-1.0.0.exe`；数据在 `%LOCALAPPDATA%\我要记点事\WebView2`，与浏览器互不相通
 - iOS 工程：`python packaging/ios/build.py` → 桌面 `我要记点事\iOS\`（Capacitor 6 Xcode 工程）；签名 IPA 只能 macOS+Xcode 产出，免费 Apple ID 签名 7 天有效
 - PWA 托管：Qoder Sites 公开站点 `https://wo-yao-ji-dian-shi-puzjit4zg4a.qoder.zone`（输出目录 `dist/`）；iPhone Safari「添加到主屏幕」使用
-- **改应用资源后必须同步 `dist/` 并重新发布同一站点**（sites-hosting 流程），否则手机端停留旧版；sw 缓存版本同时递增
+- **改应用资源后必须同步 `dist/` 并重新发布同一站点**（sites-hosting 流程），否则手机端停留旧版；sw 缓存版本同时递增（当前 v23）
+- 云存档后端：同站点 Function（`server/`，Deno），浏览器同源调 `/functions/v1/app/api/*`；数据库 4 表 users/sessions/snapshots/rate_limits，只存密文与哈希；站点 projectId `01a26e9e-3169-786a-9ee6-1c089ae2ab38`；改后端需 prepare_site 带 `functionDirectory: "server"` 与最新 schemaRef 重新发布
 
 ## 当前状态（2026-12-13）
 
-- 9 个开发阶段 + 五轮用户评测修复 + 打包托管全部完成；184 项测试在 file:// 与 http:// 双环境全部通过；稳定基线标签 `v1.0.0`
+- 9 个开发阶段 + 五轮用户评测修复 + 打包托管 + 云存档（第1步数据契约、第2步后端与前端）全部完成；198 项测试在 file:// 与 http:// 双环境全部通过；稳定基线标签 `v1.0.0`
 - 已交付：四功能区（固定高度内部滚动、区内置顶、拖拽排序含弹性换位动画与青色选中描边、多选删除、富文本含加粗实时状态）+ 七类文件类型色（图标与置顶词条一致）+ 便签（富文本 + 应用内玻璃悬浮小窗：透明度/固定/拖动/拉伸 + Document PiP 桌面小窗）+ 置顶区（紧凑列表内部滚动/右键与长按取消/长按拖动排序）+ 计划表缩放与列号 + 单元格与流程图单框低调底色 + 表/图图标 + 多行箭头 + 收藏夹移动整理 + 备份导出/导入 + 图片型 PDF 导出（预览后可选下载）+ PWA 外壳 + Windows 安装包 + iOS 可构建工程 + Qoder Sites 公开托管
-- 本轮改动：闻道录更名为感悟集；表格/流程图导出改为图片型 PDF；便签占位文案更新；四功能区新建命名弹窗；流程图单框底色；冗余代码清理（createNamed 共享）；Windows/iOS 打包与 PWA 发布
-- 待办候选：悬浮窗在真实浏览器手动验收；拖拽动画若不满意可回退提交 `3dffe6b`；iPhone 主屏幕 PWA 真机验收；需要时再做 Electron/Tauri 独立 exe（可真正置顶其他应用）；iOS 原生版待 Mac 签名
+- 本轮改动：数据契约 version=1 + 导入拒绝未来版本；云存档后端（邮箱密码认证、加密快照、乐观并发、限流）与前端（备份面板入口、可选登录、上传/恢复/冲突三选/自动上传）
+- 待办候选：云存档线上真机验收（注册→上传→恢复→冲突）；用户内容修改批次；安卓 Capacitor APK；悬浮窗真实浏览器手测；iOS 原生版待 Mac 签名；Windows 安装包如需含云存档需重建（打包宿主内云存档按设计禁用）
 - 桌面快捷方式：用户可按需自建 `msedge --app=file:///...index.html` 快捷方式（图标用 `icons/` 内 PNG）；开发提示词存档在桌面 `我要记点事-开发提示词.md`
