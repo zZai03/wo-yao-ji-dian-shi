@@ -11,7 +11,7 @@
 
 - 运行：双击 `index.html`（推荐 Chrome / Edge）
 - 手机 / PWA：`python -m http.server` 等静态托管后访问（`file://` 下 Service Worker 自动跳过）
-- 测试：打开 `tests/tests.html`，页面标题显示 `PASS` 即全部通过；当前基线 **183 项**；结果对象在 `window.__TEST_RESULTS`
+- 测试：打开 `tests/tests.html`，页面标题显示 `PASS` 即全部通过；当前基线 **184 项**；结果对象在 `window.__TEST_RESULTS`
 - 应用实例暴露在 `window.__APP`（db、save、saveNow、go、home…），供自动化脚本操作
 
 ## 硬性约定（违反会导致 file:// 打不开或数据丢失）
@@ -51,6 +51,8 @@
 | `tests/` | `mini-test.js` + 19 个测试套件 + `tests.html` |
 | `css/font-xingkai.css` `fonts/` | 内置行楷字体（马善政楷书，家族名 `RSXingkai`，SIL OFL；92 个 unicode-range 分片按需加载，file:// 可用） |
 | `manifest.webmanifest` `sw.js` `icons/` | PWA（仅 http(s) 生效；sw 缓存版本改动资源后必须递增；字体分片走运行时缓存） |
+| `packaging/` | 打包脚本：`win/`（WebView2 宿主+自编译安装/卸载）、`ios/`（Capacitor 工程组装）、`icon_art.py`（图标绘制） |
+| `dist/` | Qoder Sites 发布输出（应用资源拷贝，git 忽略；改资源后需重新拷贝并发布） |
 
 ## 数据与存储要点
 
@@ -80,11 +82,21 @@
   - 行楷依赖内置 `RSXingkai`（`fonts/` 分片），系统没有 STXingkai；不要把行楷选项改回系统字体名（PiP 窗口会尽力注入同一个样式表链接）
   - 置顶区拖拽用 `hold: 1e9` 关闭触屏长按拖拽，保留原有 550ms 长按菜单；鼠标路径“按下后移动 >8px”才进入拖拽
   - 悬浮窗是应用内 fixed 面板，自动化环境无法完整验证拖动/固定/桌面 PiP，需在真实 Chrome/Edge 手测；真正置顶其他程序需 Electron/Tauri
+  - WinForms 宿主高 DPI：`Form.DeviceDpi` 可能误报 96，必须用 `GetDpiForWindow(Handle)` 换算窗口尺寸并嵌 PerMonitorV2 manifest（`packaging/win/app.manifest`），否则 440 界面被裁切；初始尺寸按屏幕工作区 clamp
+  - csc 报 CS0016 写不出 exe = 旧宿主进程占用文件，先 `Stop-Process -Name '我要记点事'` 再编译
+  - 仓库无 git 用户配置：提交必须 `git -c user.name="人生底稿开发" -c user.email="rsdg@local" commit`，不改全局配置
+
+## 打包与托管（2026-12-13 新增）
+
+- Windows 安装包：`python packaging/win/build.py` → 桌面 `我要记点事\Windows\我要记点事-Setup-1.0.0.exe`；数据在 `%LOCALAPPDATA%\我要记点事\WebView2`，与浏览器互不相通
+- iOS 工程：`python packaging/ios/build.py` → 桌面 `我要记点事\iOS\`（Capacitor 6 Xcode 工程）；签名 IPA 只能 macOS+Xcode 产出，免费 Apple ID 签名 7 天有效
+- PWA 托管：Qoder Sites 公开站点 `https://wo-yao-ji-dian-shi-puzjit4zg4a.qoder.zone`（输出目录 `dist/`）；iPhone Safari「添加到主屏幕」使用
+- **改应用资源后必须同步 `dist/` 并重新发布同一站点**（sites-hosting 流程），否则手机端停留旧版；sw 缓存版本同时递增
 
 ## 当前状态（2026-12-13）
 
-- 9 个开发阶段 + 五轮用户评测修复全部完成；183 项测试在 file:// 与 http:// 双环境全部通过
-- 已交付：四功能区（固定高度内部滚动、区内置顶、拖拽排序含弹性换位动画与青色选中描边、多选删除、富文本含加粗实时状态）+ 七类文件类型色（图标与置顶词条一致）+ 便签（富文本 + 应用内玻璃悬浮小窗：透明度/固定/拖动/拉伸 + Document PiP 桌面小窗）+ 置顶区（紧凑列表内部滚动/右键与长按取消/长按拖动排序）+ 计划表缩放与列号 + 单元格与流程图单框低调底色 + 表/图图标 + 多行箭头 + 收藏夹移动整理 + 备份导出/导入 + 图片型 PDF 导出（预览后可选下载）+ PWA 外壳
-- 本轮改动：闻道录更名为感悟集（标题、图标「悟」、新建默认名同步，旧数据文件名保留）；表格/流程图导出改为图片型 PDF，仅以文档名作文件名；便签占位文案改为「记录当前需时刻提醒自己的事……」；四个功能区新建改为命名弹窗，可取消放弃或完成后回到功能区页面；流程图每个框可选择底色，编辑与导出同步
-- 待办候选：悬浮窗在真实浏览器手动验收；拖拽动画若不满意可回退提交 `3dffe6b`；需要时再做独立 exe（Electron/Tauri，可真正置顶其他应用）；iPhone 阶段（暂缓）
-- 桌面快捷方式：用户可按需自建 `msedge --app=file:///...index.html` 快捷方式（图标用 `icons/` 内 PNG）
+- 9 个开发阶段 + 五轮用户评测修复 + 打包托管全部完成；184 项测试在 file:// 与 http:// 双环境全部通过；稳定基线标签 `v1.0.0`
+- 已交付：四功能区（固定高度内部滚动、区内置顶、拖拽排序含弹性换位动画与青色选中描边、多选删除、富文本含加粗实时状态）+ 七类文件类型色（图标与置顶词条一致）+ 便签（富文本 + 应用内玻璃悬浮小窗：透明度/固定/拖动/拉伸 + Document PiP 桌面小窗）+ 置顶区（紧凑列表内部滚动/右键与长按取消/长按拖动排序）+ 计划表缩放与列号 + 单元格与流程图单框低调底色 + 表/图图标 + 多行箭头 + 收藏夹移动整理 + 备份导出/导入 + 图片型 PDF 导出（预览后可选下载）+ PWA 外壳 + Windows 安装包 + iOS 可构建工程 + Qoder Sites 公开托管
+- 本轮改动：闻道录更名为感悟集；表格/流程图导出改为图片型 PDF；便签占位文案更新；四功能区新建命名弹窗；流程图单框底色；冗余代码清理（createNamed 共享）；Windows/iOS 打包与 PWA 发布
+- 待办候选：悬浮窗在真实浏览器手动验收；拖拽动画若不满意可回退提交 `3dffe6b`；iPhone 主屏幕 PWA 真机验收；需要时再做 Electron/Tauri 独立 exe（可真正置顶其他应用）；iOS 原生版待 Mac 签名
+- 桌面快捷方式：用户可按需自建 `msedge --app=file:///...index.html` 快捷方式（图标用 `icons/` 内 PNG）；开发提示词存档在桌面 `我要记点事-开发提示词.md`
