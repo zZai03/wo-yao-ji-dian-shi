@@ -51,16 +51,16 @@ function styledHomeSandbox(db) {
   return styledSandbox(db, function (app) { return RS.views.home(app); });
 }
 
-test('主页标题：使用内置行楷、字号舒展，避免六字标题僵硬', async function () {
+test('主页标题：使用衬线字体并收小字号，朴素且有稿纸感', async function () {
   const db = RS.storage.makeDefaultDb();
   const sandbox = await styledHomeSandbox(db);
   const h1 = sandbox.view.querySelector('.home-head h1');
   assert.equal(h1.textContent, '我要记点事');
   const cs = getComputedStyle(h1);
-  assert.ok(cs.fontFamily.indexOf('RSXingkai') >= 0, '标题使用内置行楷');
-  assert.equal(cs.fontWeight, '400', '不再使用粗体');
-  assert.ok(parseFloat(cs.fontSize) >= 28, '六字标题需要更舒展的字号');
-  assert.ok(parseFloat(cs.letterSpacing) <= 2, '收紧字距，避免显得僵硬');
+  assert.ok(cs.fontFamily.indexOf('Songti SC') >= 0 || cs.fontFamily.indexOf('SimSun') >= 0, '标题使用衬线字体');
+  assert.ok(cs.fontFamily.indexOf('RSXingkai') < 0, '不再使用行楷');
+  assert.ok(parseFloat(cs.fontSize) >= 25 && parseFloat(cs.fontSize) <= 28, '字号比上一版小一号');
+  assert.ok(parseFloat(cs.letterSpacing) <= 1.5, '字距保持克制');
   sandbox.host.remove();
 });
 
