@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rsdg-shell-v23';
+const CACHE_NAME = 'rsdg-shell-v24';
 const SHELL = [
   './',
   './index.html',
@@ -52,7 +52,11 @@ self.addEventListener('activate', function (e) {
 self.addEventListener('fetch', function (e) {
   const req = e.request;
   if (req.method !== 'GET') return;
-  if (new URL(req.url).origin !== self.location.origin) return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  // API 响应绝不缓存：缓存 GET /api/snapshot 会把「云端暂无存档」永久固化，
+  // 缓存 /api/me 会在换账号后返回旧身份。
+  if (url.pathname.startsWith('/functions/')) return;
   e.respondWith(
     caches.match(req, { ignoreSearch: true }).then(function (hit) {
       if (hit) return hit;

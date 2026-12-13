@@ -11,7 +11,7 @@
 
 - 运行：双击 `index.html`（推荐 Chrome / Edge）
 - 手机 / PWA：`python -m http.server` 等静态托管后访问（`file://` 下 Service Worker 自动跳过）
-- 测试：打开 `tests/tests.html`，页面标题显示 `PASS` 即全部通过；当前基线 **198 项**；结果对象在 `window.__TEST_RESULTS`
+- 测试：打开 `tests/tests.html`，页面标题显示 `PASS` 即全部通过；当前基线 **203 项**；结果对象在 `window.__TEST_RESULTS`
 - 应用实例暴露在 `window.__APP`（db、save、saveNow、go、home…），供自动化脚本操作
 
 ## 硬性约定（违反会导致 file:// 打不开或数据丢失）
@@ -49,7 +49,7 @@
 | `js/views/study.js` | 省记本：吃一堑 + 惑与解 |
 | `js/views/feelings.js` | 感悟集 |
 | `js/app.js` | 路由表、启动流程、`window.__APP` |
-| `tests/` | `mini-test.js` + 20 个测试套件 + `tests.html` |
+| `tests/` | `mini-test.js` + 21 个测试套件 + `tests.html`（含 sw.js 页面内加载与 fetch 监听捕获） |
 | `server/` | 云存档 Function（Deno）：`index.ts` 入口 + `router/http/validate/passwords/sessions/limiter.mjs`；PBKDF2(600k) 存盐哈希、会话只存 SHA-256 摘要、快照乐观并发 CAS、登录/注册限流；`_qoder/` 平台运行时不入库不打包 |
 | `dev/` | 本地演练：`fake-db.mjs` 假数据库 + `server-check.mjs` 34 项后端检查（用 VS Code Electron 当 Node 跑，见历史坑） |
 | `css/font-xingkai.css` `fonts/` | 内置行楷字体（马善政楷书，家族名 `RSXingkai`，SIL OFL；92 个 unicode-range 分片按需加载，file:// 可用） |
@@ -92,18 +92,20 @@
   - 本机 PATH 无 node/npm：用 `ELECTRON_RUN_AS_NODE=1 "/d/Microsoft VS Code/Code.exe" script.mjs` 当 Node（v24）跑脚本/`--check` 语法检查；node-repl MCP 仅限浏览器自动化用途
   - headless Edge `--virtual-time-budget`/`--timeout` 等不到真实 PBKDF2/crypto 异步完成，含 sync 测试的全量跑会输出空结果；**全量验收必须用 browser-use 真实浏览器**等 `window.__TEST_RESULTS`
   - 弹窗叠弹窗：打开新弹窗前必须先 `close()` 旧弹窗（sync 面板 /me 401 路径曾漏关加载弹窗导致叠层）
+  - **sw 绝不拦截/缓存 `/functions/` API**：曾把上传前的 `{"snapshot":null}` 缓存固化，导致云端永远「暂无存档」；/api/me 被缓存还会换账号后返回旧身份。sw.test.js 有回归守卫；改 sw 必须递增 CACHE_NAME 清掉已污染缓存
+  - file:// 下 `new URL('/path', location.href)` 解析到盘符根（`C:/path`）；构造同源绝对路径用 `location.origin + '/path'`
 
 ## 打包与托管（2026-12-13 新增）
 
 - Windows 安装包：`python packaging/win/build.py` → 桌面 `我要记点事\Windows\我要记点事-Setup-1.0.0.exe`；数据在 `%LOCALAPPDATA%\我要记点事\WebView2`，与浏览器互不相通
 - iOS 工程：`python packaging/ios/build.py` → 桌面 `我要记点事\iOS\`（Capacitor 6 Xcode 工程）；签名 IPA 只能 macOS+Xcode 产出，免费 Apple ID 签名 7 天有效
 - PWA 托管：Qoder Sites 公开站点 `https://wo-yao-ji-dian-shi-puzjit4zg4a.qoder.zone`（输出目录 `dist/`）；iPhone Safari「添加到主屏幕」使用
-- **改应用资源后必须同步 `dist/` 并重新发布同一站点**（sites-hosting 流程），否则手机端停留旧版；sw 缓存版本同时递增（当前 v23）
+- **改应用资源后必须同步 `dist/` 并重新发布同一站点**（sites-hosting 流程），否则手机端停留旧版；sw 缓存版本同时递增（当前 v24）
 - 云存档后端：同站点 Function（`server/`，Deno），浏览器同源调 `/functions/v1/app/api/*`；数据库 4 表 users/sessions/snapshots/rate_limits，只存密文与哈希；站点 projectId `01a26e9e-3169-786a-9ee6-1c089ae2ab38`；改后端需 prepare_site 带 `functionDirectory: "server"` 与最新 schemaRef 重新发布
 
 ## 当前状态（2026-12-13）
 
-- 9 个开发阶段 + 五轮用户评测修复 + 打包托管 + 云存档（第1步数据契约、第2步后端与前端）全部完成；198 项测试在 file:// 与 http:// 双环境全部通过；稳定基线标签 `v1.0.0`
+- 9 个开发阶段 + 五轮用户评测修复 + 打包托管 + 云存档（第1步数据契约、第2步后端与前端）全部完成；203 项测试在 file:// 与 http:// 双环境全部通过；稳定基线标签 `v1.0.0`
 - 已交付：四功能区（固定高度内部滚动、区内置顶、拖拽排序含弹性换位动画与青色选中描边、多选删除、富文本含加粗实时状态）+ 七类文件类型色（图标与置顶词条一致）+ 便签（富文本 + 应用内玻璃悬浮小窗：透明度/固定/拖动/拉伸 + Document PiP 桌面小窗）+ 置顶区（紧凑列表内部滚动/右键与长按取消/长按拖动排序）+ 计划表缩放与列号 + 单元格与流程图单框低调底色 + 表/图图标 + 多行箭头 + 收藏夹移动整理 + 备份导出/导入 + 图片型 PDF 导出（预览后可选下载）+ PWA 外壳 + Windows 安装包 + iOS 可构建工程 + Qoder Sites 公开托管
 - 本轮改动：数据契约 version=1 + 导入拒绝未来版本；云存档后端（邮箱密码认证、加密快照、乐观并发、限流）与前端（备份面板入口、可选登录、上传/恢复/冲突三选/自动上传）
 - 待办候选：云存档线上真机验收（注册→上传→恢复→冲突）；用户内容修改批次；安卓 Capacitor APK；悬浮窗真实浏览器手测；iOS 原生版待 Mac 签名；Windows 安装包如需含云存档需重建（打包宿主内云存档按设计禁用）

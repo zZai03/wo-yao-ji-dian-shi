@@ -63,6 +63,18 @@
 <script src="createfile.test.js"></script>
 <script src="sync.test.js"></script>
 <script>
+  window.__SW_LISTENERS = {};
+  (function () {
+    const orig = window.addEventListener.bind(window);
+    window.addEventListener = function (type, fn, opts) {
+      if (type === 'fetch' || type === 'install' || type === 'activate') { window.__SW_LISTENERS[type] = fn; return; }
+      return orig(type, fn, opts);
+    };
+  })();
+</script>
+<script src="../sw.js"></script>
+<script src="sw.test.js"></script>
+<script>
   (async function () {
     try {
       const r = await window.__runTests();
