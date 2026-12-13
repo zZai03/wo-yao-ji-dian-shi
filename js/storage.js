@@ -248,6 +248,7 @@
         return normalizeDocBase(n, { topic: str(n.topic) });
       });
     }
+    db.version = VERSION;
     return db;
   }
 

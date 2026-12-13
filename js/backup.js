@@ -27,6 +27,11 @@
     const raw = ('db' in obj && obj.db && typeof obj.db === 'object') ? obj.db : obj;
     const looksLikeDb = ('plans' in raw) || ('favorites' in raw) || ('study' in raw) || ('feelings' in raw) || ('note' in raw) || ('pins' in raw);
     if (!looksLikeDb) return { ok: false, error: '备份文件内容不正确，无法识别为我要记点事的数据' };
+    const declared = (typeof raw.version === 'number' && isFinite(raw.version)) ? raw.version
+      : (typeof obj.version === 'number' && isFinite(obj.version)) ? obj.version : 0;
+    if (declared > RS.storage.VERSION) {
+      return { ok: false, error: '备份来自更新版本的应用（数据版本 ' + declared + '，当前支持 ' + RS.storage.VERSION + '），请先升级应用再导入，避免丢失数据' };
+    }
     return { ok: true, db: RS.storage.normalizeDb(raw) };
   }
 

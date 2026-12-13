@@ -184,3 +184,31 @@ test('localStorage 后端：若可用则读写一致（Windows 浏览器 file://
     try { localStorage.removeItem(key); } catch (e) { /* ignore */ }
   }
 });
+
+test('数据契约：normalizeDb 幂等（规范化结果再规范化不变）', function () {
+  const raw = {
+    note: '<b>便签</b>',
+    motto: '座右铭',
+    pins: [{ area: 'plans', kind: 'table', docId: 't1', createdAt: 100 }],
+    plans: {
+      tables: [{ id: 't1', name: '表', cells: [['a', 'b'], ['c']], cellBg: { '0:1': '#AABBCC', '9:9': '#112233' } }],
+      flowcharts: [{ id: 'f1', name: '图', nodes: [{ id: 'n1', x: 1, y: 2, text: '框', bg: '#aabbcc' }], edges: [] }]
+    },
+    favorites: { rootId: 'root', nodes: { root: { id: 'root', type: 'collection', name: '收藏夹', parentId: null, children: [] } } },
+    study: { lessons: [{ id: 'l1', topic: '教训' }], qas: [{ id: 'q1', question: '问', answer: '答' }] },
+    feelings: [{ id: 'g1', topic: '感悟' }]
+  };
+  const once = S.normalizeDb(raw);
+  const twice = S.normalizeDb(JSON.parse(JSON.stringify(once)));
+  assert.deep(twice, once, '二次规范化必须与一次完全一致');
+});
+
+test('数据契约：旧数据无版本号或版本号非法时统一盖当前版本戳', function () {
+  for (const v of [undefined, null, 'x', {}, NaN]) {
+    const raw = { note: '旧数据' };
+    if (v !== undefined) raw.version = v;
+    const db = S.normalizeDb(raw);
+    assert.equal(db.version, S.VERSION);
+    assert.equal(db.note, '旧数据');
+  }
+});

@@ -155,3 +155,28 @@ test('置顶：非法区或类型被拒绝，重复置顶去重', function () {
   assert.notOk(M8.pinDoc(db, 'plans', 'table', t.id), '重复置顶拒绝');
   assert.equal(db.pins.length, 1);
 });
+
+test('数据契约：旧备份无外层版本号仍可导入并补当前版本戳', function () {
+  const r = B8.parseBackup(JSON.stringify({ app: '我要记点事', db: { note: '旧备份', pins: [] } }));
+  assert.ok(r.ok);
+  assert.equal(r.db.note, '旧备份');
+  assert.equal(r.db.version, S8.VERSION);
+});
+
+test('数据契约：更高版本备份被拒绝且提示升级（外层与裸数据两种形态）', function () {
+  const future = S8.VERSION + 1;
+  const r1 = B8.parseBackup(JSON.stringify({ app: '我要记点事', version: future, db: { note: '未来', pins: [] } }));
+  assert.notOk(r1.ok);
+  assert.ok(r1.error.indexOf('更新版本') >= 0, '错误信息应说明来自更新版本');
+  const r2 = B8.parseBackup(JSON.stringify({ note: '未来', pins: [], version: future }));
+  assert.notOk(r2.ok);
+  assert.ok(r2.error.indexOf('更新版本') >= 0);
+});
+
+test('数据契约：导出导入往返保留版本戳且等于当前版本', function () {
+  const db = freshDb8();
+  M8.setNote(db, '版本往返');
+  const r = B8.parseBackup(B8.makeBackupJson(db));
+  assert.ok(r.ok);
+  assert.equal(r.db.version, S8.VERSION);
+});
