@@ -53,7 +53,8 @@ namespace RsdgHost
         {
             try
             {
-                string appDir = Path.Combine(Path.GetDirectoryName(Application.ExecutablePath), "app");
+                // 加载托管站点：Service Worker 首次联网后缓存整个应用，断网照常使用；
+                // 云存档与网页版走同一已验证通道（平台网关只允许同源 API）。
                 string dataDir = Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                     "我要记点事", "WebView2");
@@ -61,7 +62,6 @@ namespace RsdgHost
                 var env = await CoreWebView2Environment.CreateAsync(null, dataDir);
                 await web.EnsureCoreWebView2Async(env);
                 var c = web.CoreWebView2;
-                c.SetVirtualHostNameToFolderMapping("app.wyjdsh", appDir, CoreWebView2HostResourceAccessKind.Allow);
                 c.Settings.AreDefaultContextMenusEnabled = false;
                 c.Settings.AreDevToolsEnabled = false;
                 c.Settings.IsStatusBarEnabled = false;
@@ -92,7 +92,16 @@ namespace RsdgHost
                         }
                     }
                 };
-                web.Source = new Uri("https://app.wyjdsh/index.html");
+                web.NavigationCompleted += delegate(object s, CoreWebView2NavigationCompletedEventArgs ev)
+                {
+                    if (!ev.IsSuccess)
+                    {
+                        MessageBox.Show(this,
+                            "无法连接网络，且本机还没有可用的离线缓存。\n\n首次使用需要联网打开一次，之后断网也可以正常使用。",
+                            "我要记点事", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    }
+                };
+                web.Source = new Uri("https://wo-yao-ji-dian-shi-puzjit4zg4a.qoder.zone/");
             }
             catch (Exception ex)
             {

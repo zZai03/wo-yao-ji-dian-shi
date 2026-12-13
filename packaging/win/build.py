@@ -13,9 +13,8 @@ BUILD = WORK / 'build'
 OUT = Path.home() / 'Desktop' / '我要记点事' / 'Windows'
 CSC = Path('C:/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe')
 NUPKG_URL = 'https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/1.0.2903.40'
-APP_ITEMS = ['index.html', 'manifest.webmanifest', 'sw.js', 'css', 'js', 'fonts', 'icons']
 SDK_DLLS = ['Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.WinForms.dll', 'WebView2Loader.dll']
-VERSION = '1.0.0'
+VERSION = '1.1.0'
 
 
 def run(cmd):
@@ -46,20 +45,6 @@ def make_icon():
     return ico
 
 
-def copy_app():
-    app = BUILD / 'app'
-    if app.exists():
-        shutil.rmtree(app)
-    app.mkdir()
-    for item in APP_ITEMS:
-        s = REPO / item
-        d = app / item
-        if s.is_dir():
-            shutil.copytree(s, d)
-        else:
-            shutil.copy2(s, d)
-
-
 def compile_host(ico):
     BUILD.mkdir(parents=True, exist_ok=True)
     exe = BUILD / '我要记点事.exe'
@@ -73,7 +58,6 @@ def compile_host(ico):
          REPO / 'packaging' / 'win' / 'host.cs'])
     for n in SDK_DLLS:
         shutil.copy2(WORK / n, BUILD / n)
-    copy_app()
     return exe
 
 
