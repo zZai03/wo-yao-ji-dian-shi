@@ -25,6 +25,12 @@
     assert.notOk(e.handled, '网关变体路径也是 API');
   });
 
+  test('sw: version.json 不经过缓存，保证每次都能发现新版本', function () {
+    const e = makeEvent(location.origin + '/version.json?ts=123');
+    listeners().fetch(e);
+    assert.notOk(e.handled, '版本文件必须原样走网络');
+  });
+
   test('sw: 非 GET 请求不被拦截', function () {
     const e = makeEvent(new URL('index.html', location.href), 'POST');
     listeners().fetch(e);

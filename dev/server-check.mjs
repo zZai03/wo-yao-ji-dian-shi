@@ -1,6 +1,7 @@
 // 本地演练：用假数据库跑真实路由逻辑（注册/登录/会话/快照存取/冲突/限流/来源校验）。
 // 运行：ELECTRON_RUN_AS_NODE=1 "D:/Microsoft VS Code/Code.exe" dev/server-check.mjs
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createFakeDb } from './fake-db.mjs';
 import { createApplication } from '../server/router.mjs';
 import { SESSION_COOKIE } from '../server/sessions.mjs';
@@ -196,6 +197,18 @@ let cookieA;
 
   const login = await call('/api/login', { method: 'POST', body: { email: 'token@example.com', password: PASS } });
   ok('登录也返回会话令牌', login.status === 200 && /^[A-Za-z0-9_-]{43}$/.test((await bodyOf(login)).sessionToken || ''));
+}
+
+// 版本号一致性：发版时四处必须同步，否则更新提示会错乱。
+{
+  const read = function (p) { return readFileSync(new URL(p, import.meta.url), 'utf8'); };
+  const vj = JSON.parse(read('../version.json'));
+  const upd = read('../js/update.js').match(/currentVersion = '([0-9.]+)'/);
+  const py = read('../packaging/win/build.py').match(/VERSION = '([0-9.]+)'/);
+  const cs = read('../packaging/win/host.cs').match(/HostVersion = "([0-9.]+)"/);
+  ok('版本号一致（version.json / update.js / build.py / host.cs）', !!upd && !!py && !!cs
+    && vj.appVersion === upd[1] && vj.appVersion === py[1] && vj.appVersion === cs[1]
+    && vj.installerVersion === py[1]);
 }
 
 console.log(`\n全部通过：${passed} 项`);

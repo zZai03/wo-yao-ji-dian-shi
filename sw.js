@@ -12,6 +12,7 @@ const SHELL = [
   './js/flowgeom.js',
   './js/images.js',
   './js/ui.js',
+  './js/update.js',
   './js/printers.js',
   './js/components.js',
   './js/sync.js',
@@ -57,6 +58,8 @@ self.addEventListener('fetch', function (e) {
   // API 响应绝不缓存：缓存 GET /api/snapshot 会把「云端暂无存档」永久固化，
   // 缓存 /api/me 会在换账号后返回旧身份。
   if (url.pathname.startsWith('/functions/')) return;
+  // 版本检查文件必须每次都走网络，缓存（含 ignoreSearch）会把旧版本号固化，永远不提示更新。
+  if (url.pathname.endsWith('/version.json')) return;
   e.respondWith(
     caches.match(req, { ignoreSearch: true }).then(function (hit) {
       if (hit) return hit;

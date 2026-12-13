@@ -105,6 +105,10 @@ def main():
     compile_uninstall(ico)
     payload = make_payload()
     out = compile_setup(ico, payload)
+    # 同步一份安装包到站点发布目录，供应用内「立即下载」更新使用。
+    dl = REPO / 'dist' / 'download'
+    dl.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(out, dl / ('wyjdsh-setup-' + VERSION + '.exe'))
     print('OK ->', out)
 
 
