@@ -105,7 +105,8 @@
           id: id,
           x: num(n.x), y: num(n.y),
           w: Math.max(60, num(n.w, 150)), h: Math.max(40, num(n.h, 58)),
-          text: str(n.text)
+          text: str(n.text),
+          bg: /^#[0-9a-f]{6}$/i.test(str(n.bg)) ? str(n.bg).toLowerCase() : ''
         });
       }
     }

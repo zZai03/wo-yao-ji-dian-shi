@@ -43,7 +43,7 @@
 | `js/notepip.js` | 便签悬浮窗：应用内 fixed 玻璃小窗（透明度滑杆、固定/拖动/拉伸长宽、与主页双向同步；状态存 `rsdg_note_float`）+ Document PiP 桌面窗口（可拖到桌面、原生缩放、可回页面；不支持时 window.open 回退） |
 | `js/sortable.js` | 列表长按拖拽排序（区内置顶分组锁定；FLIP 弹性换位动画与青色选中描边） |
 | `js/views/home.js` | 主页（便签富文本与悬浮入口、置顶区可拖拽排序、四入口）、备份弹窗、置顶跳转 |
-| `js/views/plans.js` | 计划表列表、表格编辑器（列号/缩放/单元格富文本/单元格低调底色）、流程图编辑器（缩放/多行箭头） |
+| `js/views/plans.js` | 计划表列表、表格编辑器（列号/缩放/单元格富文本/单元格低调底色）、流程图编辑器（缩放/多行箭头/单框低调底色） |
 | `js/views/favorites.js` | 收藏夹列表/条目/面包屑（根区域不可置顶；「更多操作」支持移动到其他收藏夹，防循环） |
 | `js/views/study.js` | 省记本：吃一堑 + 惑与解 |
 | `js/views/feelings.js` | 感悟集 |
@@ -55,7 +55,8 @@
 ## 数据与存储要点
 
 - db 结构：`note`、`pins[{area,kind,docId}]`、`plans{tables,flowcharts}`、`favorites{rootId,nodes}`、`study{lessons,qas}`、`feelings[]`
-- 表格底色：`plans.tables[].cellBg` 按 `"行:列"` 存 6 位 `#rrggbb`（`setCellBg`/`getCellBg` 校验）；删行删列时越界键清理；非法或越界键在 `normalizeTable` 载入时丢弃；导出打印时对应单元格加 `print-color-adjust: exact`
+- 表格底色：`plans.tables[].cellBg` 按 `"行:列"` 存 6 位 `#rrggbb`（`setCellBg`/`getCellBg` 校验）；删行删列时越界键清理；非法或越界键在 `normalizeTable` 载入时丢弃
+- 流程图框底色：`plans.flowcharts[].nodes[].bg` 存 6 位 `#rrggbb`（`setNodeBg`/`getNodeBg` 校验）；非法值在 `normalizeFlowchart` 载入时丢弃；编辑区选中框的「底色」色盘与表格一致，导出 PDF 时按框铺色
 - 富文本字段（`note`、`topic`、`question`、`answer`、表格 `cells`）可能保存净化后的 HTML；旧纯文本无需迁移，渲染层自动转义并保留换行
 - 净化白名单：`b/strong/i/em/u/s/span/div/br`；仅保留 `color`、`font-size(9–40px)`、`font-weight`、`font-family(白名单)`、`font-style`、`text-decoration`；脚本、事件属性、图片等一律移除
 - 自动保存：300ms 防抖；同步写 localStorage 镜像 `rsdg_mirror`；pagehide / visibilitychange 时 `saver.flush(app.db)` 兜底

@@ -405,6 +405,57 @@
 
     const selBar = el('div', { class: 'selection-bar', style: { display: 'none' } });
 
+    let nodePalette = null;
+    let nodePaletteWrap = null;
+    function closeNodePalette() {
+      if (!nodePalette) return;
+      nodePalette.remove();
+      nodePalette = null;
+      nodePaletteWrap = null;
+      document.removeEventListener('pointerdown', onNodePaletteDoc, true);
+    }
+    function onNodePaletteDoc(e) {
+      if (!nodePalette) return;
+      if (nodePaletteWrap && nodePaletteWrap.contains(e.target)) return;
+      closeNodePalette();
+    }
+
+    function nodeBgControl(n) {
+      const dot = el('span', { class: 'cell-bg-dot' + (n.bg ? '' : ' is-blank') });
+      if (n.bg) dot.style.background = n.bg;
+      const btn = el('button', {
+        class: 'soft-btn cell-bg-btn', type: 'button', title: '给选中框换底色', 'aria-expanded': 'false'
+      }, dot, el('span', { text: '底色' }));
+      const wrapEl = el('div', { class: 'cell-bg-wrap' }, btn);
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (nodePalette) { closeNodePalette(); return; }
+        nodePalette = el('div', { class: 'cell-bg-palette', role: 'listbox', 'aria-label': '框底色' });
+        for (const entry of [['', '默认']].concat(CELL_BG)) {
+          nodePalette.append(el('button', {
+            class: 'cell-bg-swatch' + (n.bg === entry[0] ? ' active' : ''),
+            type: 'button', title: entry[1], 'aria-label': entry[1], 'data-color': entry[0],
+            style: { background: entry[0] || '#ffffff' },
+            onclick: function (ev) {
+              ev.stopPropagation();
+              if (model.setNodeBg(fc, n.id, entry[0])) {
+                const nodeEl = nodeEls[n.id];
+                if (nodeEl) nodeEl.style.background = entry[0] || '';
+                app.save();
+                updateMeta();
+                updateSelBar();
+              }
+            }
+          }));
+        }
+        wrapEl.append(nodePalette);
+        nodePaletteWrap = wrapEl;
+        btn.setAttribute('aria-expanded', 'true');
+        document.addEventListener('pointerdown', onNodePaletteDoc, true);
+      });
+      return wrapEl;
+    }
+
     let canvas = null;
     let fitScroll = null;
 
@@ -555,6 +606,7 @@
 
     function buildNodeEl(n) {
       const nodeEl = el('div', { class: 'flow-node', style: { left: n.x + 'px', top: n.y + 'px', width: n.w + 'px' } });
+      if (n.bg) nodeEl.style.background = n.bg;
       nodeEl.textContent = n.text;
       nodeEls[n.id] = nodeEl;
       let dragging = false, moved = false;
@@ -668,6 +720,7 @@
     }
 
     function updateSelBar() {
+      closeNodePalette();
       selBar.innerHTML = '';
       if (!selected) {
         selBar.style.display = 'none';
@@ -679,6 +732,7 @@
         selBar.style.display = 'flex';
         selBar.append(
           el('button', { class: 'soft-btn', text: '改文字', onclick: function () { editNodeText(n); } }),
+          nodeBgControl(n),
           el('button', {
             class: 'soft-btn', text: '连箭头',
             onclick: function () {

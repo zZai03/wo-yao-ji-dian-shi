@@ -145,7 +145,8 @@
       x: Math.max(0, Math.round(x == null ? 40 : x)),
       y: Math.max(0, Math.round(y == null ? 40 : y)),
       w: 150, h: 58,
-      text: text == null ? '新阶段' : String(text)
+      text: text == null ? '新阶段' : String(text),
+      bg: ''
     };
     fc.nodes.push(n);
     touch(fc);
@@ -171,6 +172,21 @@
     n.text = text == null ? '' : String(text);
     touch(fc);
     return true;
+  }
+
+  function setNodeBg(fc, id, color) {
+    const n = findNode(fc, id);
+    if (!n) return false;
+    const v = String(color == null ? '' : color).trim();
+    if (v && !/^#[0-9a-fA-F]{6}$/.test(v)) return false;
+    n.bg = v ? v.toLowerCase() : '';
+    touch(fc);
+    return true;
+  }
+
+  function getNodeBg(fc, id) {
+    const n = findNode(fc, id);
+    return n && typeof n.bg === 'string' ? n.bg : '';
   }
 
   function deleteNode(fc, id) {
@@ -569,7 +585,7 @@
     setCell: setCell, addRow: addRow, addCol: addCol, removeRow: removeRow, removeCol: removeCol,
     setCellBg: setCellBg, getCellBg: getCellBg,
     createFlowchart: createFlowchart, findFlowchart: findFlowchart, deleteFlowchart: deleteFlowchart,
-    addNode: addNode, findNode: findNode, moveNode: moveNode, setNodeText: setNodeText, deleteNode: deleteNode,
+    addNode: addNode, findNode: findNode, moveNode: moveNode, setNodeText: setNodeText, setNodeBg: setNodeBg, getNodeBg: getNodeBg, deleteNode: deleteNode,
     addEdge: addEdge, setEdgeLabel: setEdgeLabel, deleteEdge: deleteEdge,
     renameDoc: renameDoc, suggestName: uniqueName,
     setAreaPin: setAreaPin, areaSorted: areaSorted,

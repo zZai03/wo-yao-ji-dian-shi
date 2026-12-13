@@ -194,6 +194,92 @@ test('导出：流程图绘制为图片并可生成单页 PDF', function () {
   assert.equal(RS.printers.pdfFilename(f.name), '发布计划.pdf', '文件名只使用流程图名称');
 });
 
+test('框底色：按框存色并可清除，载入旧数据时修复非法值', function () {
+  const db = freshDb4();
+  const f = M4.createFlowchart(db);
+  const n = M4.addNode(f, 0, 0, 'A');
+  assert.equal(n.bg, '', '新框默认无底色');
+  assert.equal(M4.getNodeBg(f, n.id), '');
+  assert.ok(M4.setNodeBg(f, n.id, '#F8EEEA'));
+  assert.equal(M4.getNodeBg(f, n.id), '#f8eeea', '合法底色统一存为小写');
+  assert.notOk(M4.setNodeBg(f, n.id, 'red'), '非法颜色被拒绝');
+  assert.equal(M4.getNodeBg(f, n.id), '#f8eeea', '非法值不覆盖已有底色');
+  assert.notOk(M4.setNodeBg(f, 'missing', '#ffffff'));
+  assert.ok(M4.setNodeBg(f, n.id, ''));
+  assert.equal(M4.getNodeBg(f, n.id), '', '可恢复默认无底色');
+
+  const raw = S4.makeDefaultDb();
+  raw.plans.flowcharts.push({
+    id: 'f1', name: '旧图',
+    nodes: [
+      { id: 'n1', x: 0, y: 0, text: '甲', bg: '#EEF5EA' },
+      { id: 'n2', x: 10, y: 10, text: '乙', bg: 'blue' },
+      { id: 'n3', x: 20, y: 20, text: '丙' }
+    ],
+    edges: []
+  });
+  const norm = S4.normalizeDb(JSON.parse(JSON.stringify(raw)));
+  const nf = norm.plans.flowcharts[0];
+  assert.equal(nf.nodes[0].bg, '#eef5ea', '旧数据合法底色保留并小写化');
+  assert.equal(nf.nodes[1].bg, '', '非法底色丢弃');
+  assert.equal(nf.nodes[2].bg, '', '缺失底色补为空');
+});
+
+test('框底色：选中框后可打开色盘换色、恢复默认并写入数据', function () {
+  const db = freshDb4();
+  const f = M4.createFlowchart(db);
+  const n = M4.addNode(f, 40, 40, '节点');
+  let saves = 0;
+  const app = {
+    db: db, save: function () { saves++; }, rerender: function () {}, go: function () {}, back: function () {}, home: function () {}
+  };
+  const view = RS.views.plansFlow(app, { id: f.id });
+  document.body.append(view);
+
+  const nodeEl = view.querySelector('.flow-node');
+  const base = { bubbles: true, pointerType: 'mouse', button: 0, pointerId: 77, clientX: 80, clientY: 60 };
+  nodeEl.dispatchEvent(new PointerEvent('pointerdown', base));
+  nodeEl.dispatchEvent(new PointerEvent('pointerup', base));
+  const bar = view.querySelector('.selection-bar');
+  assert.ok(bar.style.display !== 'none', '选中框后出现操作条');
+  let bgBtn = Array.from(bar.querySelectorAll('button')).find(function (b) { return b.textContent.indexOf('底色') >= 0; });
+  assert.ok(bgBtn, '操作条提供底色按钮');
+  assert.ok(bgBtn.querySelector('.cell-bg-dot').classList.contains('is-blank'), '默认显示空态色点');
+
+  bgBtn.click();
+  let palette = bar.querySelector('.cell-bg-palette');
+  assert.ok(palette, '打开色盘');
+  palette.querySelector('[data-color="#f8eeea"]').click();
+  assert.equal(M4.getNodeBg(f, n.id), '#f8eeea');
+  assert.equal(nodeEl.style.backgroundColor, 'rgb(248, 238, 234)', '框内即时换色');
+  assert.ok(saves >= 1);
+  const dot = view.querySelector('.selection-bar .cell-bg-dot');
+  assert.notOk(dot.classList.contains('is-blank'));
+
+  bgBtn = Array.from(view.querySelectorAll('.selection-bar button')).find(function (b) { return b.textContent.indexOf('底色') >= 0; });
+  bgBtn.click();
+  palette = view.querySelector('.selection-bar .cell-bg-palette');
+  palette.querySelector('[data-color=""]').click();
+  assert.equal(M4.getNodeBg(f, n.id), '', '可选默认恢复无底色');
+  assert.equal(nodeEl.style.background, '');
+  view.remove();
+});
+
+test('框底色：导出图片按框铺入对应底色', function () {
+  const db = freshDb4();
+  const f = M4.createFlowchart(db);
+  const a = M4.addNode(f, 0, 0, '开始');
+  M4.addNode(f, 300, 0, '结束');
+  M4.setNodeBg(f, a.id, '#eaf1f7');
+  const out = RS.printers.renderFlowExport(f);
+  const data = out.canvas.getContext('2d').getImageData(0, 0, out.canvas.width, out.canvas.height).data;
+  let fill = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i] === 234 && data[i + 1] === 241 && data[i + 2] === 247) fill++;
+  }
+  assert.ok(fill > 100, '节点底色绘制到导出图片');
+});
+
 test('导出：流程图工具栏先预览图片，取消不下载', function () {
   const db = freshDb4();
   const f = M4.createFlowchart(db);
