@@ -1,2 +1,4 @@
 __pycache__/
-*.pycdist/
+*.pyc
+dist/
+*.qoder.site
