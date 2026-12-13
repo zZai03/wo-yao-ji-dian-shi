@@ -571,7 +571,7 @@
     createFlowchart: createFlowchart, findFlowchart: findFlowchart, deleteFlowchart: deleteFlowchart,
     addNode: addNode, findNode: findNode, moveNode: moveNode, setNodeText: setNodeText, deleteNode: deleteNode,
     addEdge: addEdge, setEdgeLabel: setEdgeLabel, deleteEdge: deleteEdge,
-    renameDoc: renameDoc,
+    renameDoc: renameDoc, suggestName: uniqueName,
     setAreaPin: setAreaPin, areaSorted: areaSorted,
     getFavNode: getFavNode, favChildren: favChildren, createCollection: createCollection, createItem: createItem,
     renameFavNode: renameFavNode, favPath: favPath, deleteFavNode: deleteFavNode,

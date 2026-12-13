@@ -96,9 +96,9 @@
         title: title,
         body: body,
         actions: [
-          { label: '取消', onClick: function (c) { done(null); c(); } },
+          { label: opts.cancelText || '取消', onClick: function (c) { done(null); c(); } },
           {
-            label: '确定', kind: 'primary',
+            label: opts.okText || '确定', kind: 'primary',
             onClick: function (c) { done(input.value); c(); }
           }
         ],

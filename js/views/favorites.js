@@ -167,19 +167,31 @@
     const addRow = el('div', { class: 'toolbar', style: { marginTop: '14px' } });
     addRow.append(el('button', {
       class: 'primary-btn', style: { flex: '1', width: 'auto' }, text: '＋ 收藏夹',
-      onclick: function () {
-        const n = model.createCollection(db, node.id);
+      onclick: async function () {
+        const name = await ui.promptDialog('新建收藏夹', {
+          label: '文件名称',
+          value: model.suggestName(model.favChildren(db, node.id), '收藏夹'),
+          okText: '完成'
+        });
+        if (name == null) return;
+        const n = model.createCollection(db, node.id, name);
         app.save();
         app.rerender();
-        if (n) ui.toast('已创建收藏夹，可在「⋯」中重命名');
+        if (n && !name.trim()) ui.toast('已创建收藏夹，可在「⋯」中重命名');
       }
     }));
     addRow.append(el('button', {
       class: 'primary-btn', style: { flex: '1', width: 'auto' }, text: '＋ 收藏',
-      onclick: function () {
-        const n = model.createItem(db, node.id);
+      onclick: async function () {
+        const name = await ui.promptDialog('新建收藏', {
+          label: '文件名称',
+          value: model.suggestName(model.favChildren(db, node.id), '新收藏'),
+          okText: '完成'
+        });
+        if (name == null) return;
+        model.createItem(db, node.id, name);
         app.save();
-        if (n) app.go('favorites-node', { id: n.id });
+        app.rerender();
       }
     }));
     view.append(addRow);

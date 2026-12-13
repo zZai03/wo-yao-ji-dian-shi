@@ -80,10 +80,17 @@
 
     view.append(el('button', {
       class: 'primary-btn create-btn', text: '＋ 新建感悟集',
-      onclick: function () {
+      onclick: async function () {
+        const name = await ui.promptDialog('新建感悟集', {
+          label: '文件名称',
+          value: model.suggestName(db.feelings, '感悟集'),
+          okText: '完成'
+        });
+        if (name == null) return;
         const d = model.createFeeling(db);
+        if (name.trim()) model.renameDoc(d, name);
         app.save();
-        app.go('feelings-doc', { id: d.id });
+        app.rerender();
       }
     }));
 

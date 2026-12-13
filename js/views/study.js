@@ -111,16 +111,19 @@
     view.append(el('button', {
       class: 'primary-btn create-btn',
       text: activeTab === 'lesson' ? '＋ 新建吃一堑' : '＋ 新建惑与解',
-      onclick: function () {
-        if (activeTab === 'lesson') {
-          const d = model.createLesson(db);
-          app.save();
-          app.go('study-lesson', { id: d.id });
-        } else {
-          const d = model.createQa(db);
-          app.save();
-          app.go('study-qa', { id: d.id });
-        }
+      onclick: async function () {
+        const isLesson = activeTab === 'lesson';
+        const base = isLesson ? '吃一堑' : '惑与解';
+        const name = await ui.promptDialog('新建' + base, {
+          label: '文件名称',
+          value: model.suggestName(isLesson ? db.study.lessons : db.study.qas, base),
+          okText: '完成'
+        });
+        if (name == null) return;
+        const doc = isLesson ? model.createLesson(db) : model.createQa(db);
+        if (name.trim()) model.renameDoc(doc, name);
+        app.save();
+        app.rerender();
       }
     }));
 

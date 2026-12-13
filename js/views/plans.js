@@ -110,16 +110,19 @@
     view.append(el('button', {
       class: 'primary-btn create-btn',
       text: activeTab === 'table' ? '＋ 新建表格' : '＋ 新建流程图',
-      onclick: function () {
-        if (activeTab === 'table') {
-          const t = model.createTable(db);
-          app.save();
-          app.go('plans-table', { id: t.id });
-        } else {
-          const f = model.createFlowchart(db);
-          app.save();
-          app.go('plans-flow', { id: f.id });
-        }
+      onclick: async function () {
+        const isTable = activeTab === 'table';
+        const base = isTable ? '表格' : '流程图';
+        const name = await ui.promptDialog('新建' + base, {
+          label: '文件名称',
+          value: model.suggestName(isTable ? db.plans.tables : db.plans.flowcharts, base),
+          okText: '完成'
+        });
+        if (name == null) return;
+        const doc = isTable ? model.createTable(db) : model.createFlowchart(db);
+        if (name.trim()) model.renameDoc(doc, name);
+        app.save();
+        app.rerender();
       }
     }));
 
