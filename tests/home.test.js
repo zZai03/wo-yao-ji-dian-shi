@@ -12,6 +12,19 @@ test('便签：设置文字并保存在数据中', function () {
   assert.equal(db.note, '', '非字符串输入当作清空');
 });
 
+test('便签：空白时显示「时刻提醒自己」占位文案', function () {
+  const db = freshDb2();
+  const app = {
+    db: db,
+    save: function () {}, rerender: function () {}, go: function () {}, back: function () {}, home: function () {}
+  };
+  const view = RS.views.home(app);
+  const root = view.querySelector('.note-editor .rt-content');
+  assert.ok(root, '主页便签使用富文本编辑区');
+  assert.equal(root.getAttribute('data-placeholder'), '记录当前需时刻提醒自己的事……');
+  view.remove();
+});
+
 test('便签：刷新/重启后内容不丢失（经存储往返）', async function () {
   const backend = S2.createMemoryBackend();
   const db = freshDb2();

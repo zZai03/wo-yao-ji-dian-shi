@@ -50,7 +50,7 @@ test('便签悬浮窗：应用内小窗外壳可编辑、净化渲染并回传�
 test('便签悬浮窗：旧纯文本按换行渲染，空内容带占位提示', function () {
   const parts = RS.notePip.buildContent(document, '第一行\n第二行');
   assert.equal(parts.root.innerHTML, '第一行<br>第二行');
-  assert.ok(parts.root.getAttribute('data-placeholder').indexOf('记录') >= 0);
+  assert.equal(parts.root.getAttribute('data-placeholder'), '记录当前需时刻提醒自己的事……');
 });
 
 test('便签悬浮窗：打开后挂载到页面，与主页双向同步并可关闭', function () {

@@ -162,7 +162,7 @@
 
     const noteBox = RS.richtext.editor({
       value: db.note,
-      placeholder: '记录当前的任务、注意事项……',
+      placeholder: '记录当前需时刻提醒自己的事……',
       ariaLabel: '便签',
       onChange: function (html) {
         model.setNote(db, html);

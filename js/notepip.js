@@ -146,7 +146,7 @@
     root.className = 'note-float-content';
     root.contentEditable = 'true';
     root.setAttribute('aria-label', '悬浮便签');
-    root.setAttribute('data-placeholder', '记录当前的任务、注意事项……');
+    root.setAttribute('data-placeholder', '记录当前需时刻提醒自己的事……');
     root.innerHTML = RS.richtext.render(value);
 
     root.addEventListener('input', function () {
