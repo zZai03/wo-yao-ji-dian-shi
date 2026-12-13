@@ -10,15 +10,15 @@ test('备份：makeBackupJson 外层结构与内容正确', function () {
   M8.setNote(db, '今天的便签');
   const text = B8.makeBackupJson(db);
   const obj = JSON.parse(text);
-  assert.equal(obj.app, '人生底稿');
+  assert.equal(obj.app, '我要记点事');
   assert.equal(obj.version, S8.VERSION);
   assert.ok(!isNaN(Date.parse(obj.exportedAt)), 'exportedAt 应为有效时间');
   assert.deep(obj.db, db);
 });
 
-test('备份：文件名格式为 人生底稿备份-YYYYMMDD-HHMM.json', function () {
+test('备份：文件名格式为 我要记点事备份-YYYYMMDD-HHMM.json', function () {
   const d = new Date(2026, 0, 5, 9, 7, 0);
-  assert.equal(B8.backupFilename(d), '人生底稿备份-20260105-0907.json');
+  assert.equal(B8.backupFilename(d), '我要记点事备份-20260105-0907.json');
 });
 
 test('备份：完整场景导出导入往返后数据一致', function () {

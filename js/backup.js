@@ -4,7 +4,7 @@
 
   function makeBackupJson(db) {
     return JSON.stringify({
-      app: '人生底稿',
+      app: '我要记点事',
       version: RS.storage.VERSION,
       exportedAt: new Date().toISOString(),
       db: db
@@ -14,7 +14,7 @@
   function backupFilename(d) {
     d = d || new Date();
     const p = util.pad2;
-    return '人生底稿备份-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + '.json';
+    return '我要记点事备份-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + '.json';
   }
 
   function parseBackup(text) {
@@ -26,7 +26,7 @@
     }
     const raw = ('db' in obj && obj.db && typeof obj.db === 'object') ? obj.db : obj;
     const looksLikeDb = ('plans' in raw) || ('favorites' in raw) || ('study' in raw) || ('feelings' in raw) || ('note' in raw) || ('pins' in raw);
-    if (!looksLikeDb) return { ok: false, error: '备份文件内容不正确，无法识别为人生底稿的数据' };
+    if (!looksLikeDb) return { ok: false, error: '备份文件内容不正确，无法识别为我要记点事的数据' };
     return { ok: true, db: RS.storage.normalizeDb(raw) };
   }
 

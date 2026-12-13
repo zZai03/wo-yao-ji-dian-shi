@@ -350,7 +350,7 @@
 
   function installDesktopShell(win) {
     const doc = win.document;
-    try { doc.title = '便签 · 人生底稿'; } catch (_) { /* ignore */ }
+    try { doc.title = '便签 · 我要记点事'; } catch (_) { /* ignore */ }
     let head = doc.head;
     if (!head) {
       head = doc.createElement('head');
@@ -461,7 +461,7 @@
     if (!win) return false;
     try {
       win.document.open();
-      win.document.write('<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>便签 · 人生底稿</title></head><body></body></html>');
+      win.document.write('<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>便签 · 我要记点事</title></head><body></body></html>');
       win.document.close();
     } catch (_) {
       try { win.close(); } catch (_) { /* ignore */ }

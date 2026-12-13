@@ -154,7 +154,7 @@
 
     view.append(el('header', { class: 'home-head' },
       el('div', null,
-        el('h1', { text: '人生底稿' }),
+        el('h1', { text: '我要记点事' }),
         motto
       ),
       el('button', { class: 'ghost-btn', text: '备份', onclick: function () { openBackup(app); } })

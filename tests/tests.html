@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>人生底稿 · 自动化测试</title>
+<title>我要记点事 · 自动化测试</title>
 <style>
   body { font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif; background: #f6f9f8; color: #26332f; margin: 0; padding: 24px; }
   h1 { font-size: 20px; letter-spacing: 2px; }
@@ -17,7 +17,7 @@
 </style>
 </head>
 <body>
-<h1>人生底稿 · 自动化测试</h1>
+<h1>我要记点事 · 自动化测试</h1>
 <div id="status">正在运行…</div>
 <div id="results"></div>
 <div id="modal-layer"></div>
@@ -66,7 +66,7 @@
       const r = await window.__runTests();
       document.getElementById('status').textContent =
         r.failed === 0 ? '全部通过' : '存在失败用例（' + r.failed + ' 个）';
-      document.title = (r.failed === 0 ? 'PASS' : 'FAIL') + ' · 人生底稿测试';
+      document.title = (r.failed === 0 ? 'PASS' : 'FAIL') + ' · 我要记点事测试';
     } catch (e) {
       document.getElementById('status').textContent = '运行器异常：' + e;
       window.__TEST_RESULTS = { total: 0, passed: 0, failed: 1, results: [], runnerError: String(e) };
