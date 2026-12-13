@@ -340,3 +340,37 @@ test('单元格底色：三列圆形色盘与按钮色点，空态圆点不被�
   assert.equal(getComputedStyle(tds[3]).backgroundColor, 'rgba(0, 0, 0, 0)', '未设底色的单元格保持透明');
   sandbox.host.remove();
 });
+
+test('手机全屏：窄屏触屏下整体避开灵动岛，整页固定不滚动', async function () {
+  const db = RS.storage.makeDefaultDb();
+  const sandbox = await styledHomeSandbox(db);
+  const link = sandbox.host.shadowRoot.querySelector('link');
+  const rules = Array.from(link.sheet.cssRules);
+  const mq = rules.find(function (r) {
+    if (r.type !== 4) return false;
+    const text = r.conditionText || (r.media && r.media.mediaText) || '';
+    return /max-width:\s*519px/.test(text) && /pointer:\s*coarse/.test(text);
+  });
+  assert.ok(mq, '存在触屏窄屏媒体查询');
+
+  const inner = Array.from(mq.cssRules);
+  const pick = function (sel) {
+    return inner.find(function (r) { return r.selectorText === sel; });
+  };
+  const page = pick('html, body');
+  assert.ok(page, '媒体查询内定义 html/body 规则');
+  assert.equal(page.style.overflow, 'hidden', '整页禁止滚动');
+  assert.equal(page.style.overscrollBehavior, 'none', '关闭回弹滚动');
+
+  const bodyRule = pick('body');
+  assert.ok(bodyRule, '媒体查询内定义 body 规则');
+  assert.ok(bodyRule.style.paddingTop.indexOf('safe-area-inset-top') >= 0, '顶部让出灵动岛/状态栏安全区');
+  assert.equal(bodyRule.style.height, '100dvh', '按动态视口高度铺满');
+
+  const phone = pick('#phone');
+  assert.ok(phone, '媒体查询内定义 #phone 规则');
+  assert.equal(phone.style.width, '100%', '手机端横向铺满');
+  assert.equal(phone.style.height, '100%', '手机端纵向铺满剩余区域');
+  assert.equal(phone.style.borderRadius, '0px', '手机端不显示桌面手机框圆角');
+  sandbox.host.remove();
+});
