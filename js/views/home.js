@@ -6,10 +6,10 @@
   const model = RS.model;
 
   const AREA_BUTTONS = [
-    { view: 'plans', name: '计划表' },
-    { view: 'favorites', name: '收藏夹' },
-    { view: 'study', name: '省记本' },
-    { view: 'feelings', name: '感悟集' }
+    { view: 'plans', name: '计划表', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14.5h18M9 4v16M15 4v16"/></svg>' },
+    { view: 'favorites', name: '收藏夹', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/><path d="M9.5 8.5h5"/></svg>' },
+    { view: 'study', name: '省记本', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-1.8-1.6-4.2-2-7-2v14c2.8 0 5.2.4 7 2 1.8-1.6 4.2-2 7-2V4c-2.8 0-5.2.4-7 2z"/><path d="M12 6v14"/></svg>' },
+    { view: 'feelings', name: '感悟集', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21c0-6 0-9 0-11"/><path d="M12 10C12 6 9 3 4 3c0 5 3 8 8 8z"/><path d="M12 13c0-3.5 2.6-6 7-6 0 4.4-2.6 7-7 7z"/></svg>' }
   ];
 
   function openPin(app, pin) {
@@ -157,11 +157,14 @@
     });
 
     view.append(el('header', { class: 'home-head' },
-      el('div', null,
+      el('div', { class: 'head-left' },
         el('h1', { text: '我要记点事' }),
         motto
       ),
-      el('button', { class: 'ghost-btn', text: '备份', onclick: function () { openBackup(app); } })
+      el('div', { class: 'head-actions' },
+        el('button', { class: 'ghost-btn skin-btn', text: '皮肤', title: '更换皮肤与白天/夜间模式', onclick: function () { RS.skin.openPanel(app); } }),
+        el('button', { class: 'ghost-btn', text: '备份', onclick: function () { openBackup(app); } })
+      )
     ));
 
     const noteBox = RS.richtext.editor({
@@ -217,10 +220,13 @@
 
     const grid = el('div', { class: 'area-grid' });
     for (const b of AREA_BUTTONS) {
+      const ico = el('span', { class: 'area-ico', 'aria-hidden': 'true' });
+      ico.innerHTML = b.ico;
       grid.append(el('button', {
         class: 'area-btn',
         onclick: function () { app.go(b.view); }
       },
+        ico,
         el('span', { class: 'area-name', text: b.name }),
         el('span', { class: 'area-dot' })
       ));

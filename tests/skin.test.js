@@ -1,0 +1,277 @@
+// 皮肤系统：目录完整性 / 持久化 / 变量应用 / 面板 / 个性与夜间视觉 / 对比度守卫
+const SK = RS.skin;
+
+function skinCleanup() {
+  SK.MANAGED.forEach(function (k) { document.documentElement.style.removeProperty(k); });
+  document.documentElement.removeAttribute('data-skin');
+  document.documentElement.removeAttribute('data-group');
+  document.documentElement.removeAttribute('data-mode');
+  const art = document.querySelector('#phone > .skin-art');
+  if (art) art.remove();
+  try { localStorage.removeItem('rsdg_skin'); } catch (_) {}
+}
+
+// ---- 颜色对比度工具 ----
+function parseColor(str) {
+  str = String(str).trim();
+  let m = /^#([0-9a-f]{6})$/i.exec(str);
+  if (m) {
+    const n = parseInt(m[1], 16);
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255, a: 1 };
+  }
+  m = /^rgba?\(([^)]+)\)$/i.exec(str);
+  if (m) {
+    const p = m[1].split(/[,\/\s]+/).filter(Boolean).map(Number);
+    return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
+  }
+  return { r: 0, g: 0, b: 0, a: 1 };
+}
+function composite(fg, bg) {
+  const a = fg.a;
+  return { r: a * fg.r + (1 - a) * bg.r, g: a * fg.g + (1 - a) * bg.g, b: a * fg.b + (1 - a) * bg.b, a: 1 };
+}
+function luminance(c) {
+  const f = function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+  return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
+}
+function contrast(c1, c2) {
+  const l1 = luminance(c1), l2 = luminance(c2);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+function cardOverPaper(vars) {
+  return composite(parseColor(vars['--card']), parseColor(vars['--paper']));
+}
+
+test('皮肤目录：经典≥5 含现用青瓷，个性≥8 含指定主题，字段齐全', function () {
+  assert.ok(SK.CLASSIC.length >= 5, '经典至少 5 款');
+  assert.ok(SK.get('qingci'), '含现用青瓷默认皮肤');
+  assert.equal(SK.DEFAULT_ID, 'qingci');
+  const personalIds = SK.PERSONAL.map(function (s) { return s.id; });
+  ['sky', 'mountains', 'galaxy', 'pets', 'vinyl', 'vangogh-night', 'vangogh-sun', 'salary-cat', 'shinchan'].forEach(function (id) {
+    assert.ok(personalIds.indexOf(id) >= 0, '个性含主题 ' + id);
+  });
+  assert.ok(SK.PERSONAL.length >= 8, '个性至少 8 款');
+  SK.CATALOG.forEach(function (s) {
+    assert.ok(s.name && s.group && s.vars, '每款皮肤有名称/分类/变量：' + s.id);
+    assert.ok(s.group === 'classic' || s.group === 'personal', '分类合法：' + s.id);
+    if (s.group === 'personal') {
+      ['--a1', '--a2', '--a3', '--a4'].forEach(function (k) {
+        assert.ok(s.vars[k] && s.vars[k].indexOf('gradient') >= 0, '个性皮肤有功能区渐变 ' + k + '：' + s.id);
+      });
+      assert.ok(s.art, '个性皮肤有背景画：' + s.id);
+    }
+  });
+  assert.equal(SK.CATALOG.length, SK.CLASSIC.length + SK.PERSONAL.length);
+  assert.equal(SK.get('nope'), null, '未知 id 返回 null');
+});
+
+test('皮肤持久化：往返一致，非法值回退默认，偏好不入 db', function () {
+  let orig = null;
+  try { orig = localStorage.getItem('rsdg_skin'); } catch (_) {}
+  try {
+    SK.writeState({ skin: 'khaki', mode: 'day' });
+    assert.deep(SK.readState(), { skin: 'khaki', mode: 'day' });
+    SK.writeState({ skin: 'galaxy', mode: 'night' });
+    assert.deep(SK.readState(), { skin: 'galaxy', mode: 'night' });
+    SK.writeState({ skin: 'ghost', mode: 'noon' });
+    assert.deep(SK.readState(), { skin: 'qingci', mode: 'day' }, '非法皮肤/模式回退默认白天');
+    localStorage.removeItem('rsdg_skin');
+    assert.deep(SK.readState(), { skin: 'qingci', mode: 'day' }, '无记录回退默认');
+    const db = RS.storage.makeDefaultDb();
+    assert.equal(db.skin, undefined, '皮肤偏好不写入 db');
+    assert.equal(db.mode, undefined);
+  } finally {
+    try { if (orig === null) localStorage.removeItem('rsdg_skin'); else localStorage.setItem('rsdg_skin', orig); } catch (_) {}
+  }
+});
+
+test('皮肤变量：夜间用 NIGHT，经典合并基准，个性含渐变', function () {
+  assert.deep(SK.varsFor({ skin: 'qingci', mode: 'day' }), SK.BASE, '青瓷即基准');
+  const khaki = SK.varsFor({ skin: 'khaki', mode: 'day' });
+  assert.equal(khaki['--bg'], SK.get('khaki').vars['--bg']);
+  assert.equal(khaki['--radius'], undefined, '不管理圆角');
+  assert.equal(khaki['--accent'], SK.get('khaki').vars['--accent']);
+  const sky = SK.varsFor({ skin: 'sky', mode: 'day' });
+  assert.ok(sky['--a1'].indexOf('gradient') >= 0);
+  assert.deep(SK.varsFor({ skin: 'sky', mode: 'night' }), SK.NIGHT.vars, '夜间忽略所选皮肤');
+});
+
+test('皮肤应用：写入变量与属性，切换时清除残留渐变', function () {
+  const root = document.createElement('div');
+  document.body.append(root);
+  try {
+    SK.applyTo(root, { skin: 'sky', mode: 'day' });
+    assert.equal(root.getAttribute('data-skin'), 'sky');
+    assert.equal(root.getAttribute('data-group'), 'personal');
+    assert.equal(root.getAttribute('data-mode'), 'day');
+    assert.ok(root.style.getPropertyValue('--a1').indexOf('gradient') >= 0);
+    assert.equal(root.style.getPropertyValue('--bg'), SK.get('sky').vars['--bg']);
+
+    SK.applyTo(root, { skin: 'khaki', mode: 'day' });
+    assert.equal(root.style.getPropertyValue('--a1'), '', '切到经典清除个性渐变残留');
+    assert.equal(root.getAttribute('data-group'), 'classic');
+    assert.equal(root.style.getPropertyValue('--bg'), SK.get('khaki').vars['--bg']);
+
+    SK.applyTo(root, { skin: 'sky', mode: 'night' });
+    assert.equal(root.getAttribute('data-mode'), 'night');
+    assert.equal(root.getAttribute('data-skin'), null, '夜间移除皮肤标识');
+    assert.equal(root.getAttribute('data-group'), null);
+    assert.equal(root.style.getPropertyValue('--a1'), '', '夜间清除渐变');
+    assert.equal(root.style.getPropertyValue('--ink'), SK.NIGHT.vars['--ink']);
+  } finally { root.remove(); }
+});
+
+test('背景画：白天个性挂载 SVG，夜间与经典不挂载', function () {
+  const phone = document.createElement('div');
+  phone.id = 'phone';
+  document.body.append(phone);
+  try {
+    SK.mountArt({ skin: 'sky', mode: 'day' });
+    let art = phone.querySelector('.skin-art');
+    assert.ok(art, '个性白天挂载背景画');
+    assert.ok(art.querySelector('svg'), '背景画为 SVG');
+    assert.equal(art.getAttribute('aria-hidden'), 'true');
+    SK.mountArt({ skin: 'galaxy', mode: 'day' });
+    assert.equal(phone.querySelectorAll('.skin-art').length, 1, '切换不重复挂载');
+    SK.mountArt({ skin: 'sky', mode: 'night' });
+    assert.equal(phone.querySelector('.skin-art'), null, '夜间移除背景画');
+    SK.mountArt({ skin: 'khaki', mode: 'day' });
+    assert.equal(phone.querySelector('.skin-art'), null, '经典无背景画');
+  } finally { phone.remove(); }
+});
+
+test('主页：皮肤键在备份键左侧，点击打开皮肤面板', async function () {
+  const db = RS.storage.makeDefaultDb();
+  const sandbox = await styledSandbox(db, function (app) { return RS.views.home(app); });
+  const view = sandbox.view;
+  const actions = view.querySelector('.head-actions');
+  const skinBtn = actions.querySelector('.skin-btn');
+  const backupBtn = Array.from(actions.querySelectorAll('.ghost-btn')).find(function (b) { return b.textContent === '备份'; });
+  assert.ok(skinBtn && backupBtn, '皮肤键与备份键都在头部右侧');
+  assert.equal(skinBtn.textContent, '皮肤');
+  assert.ok(skinBtn.getBoundingClientRect().right <= backupBtn.getBoundingClientRect().left + 0.5, '皮肤键在备份键左侧');
+  sandbox.host.remove();
+});
+
+test('皮肤面板：白天/夜间 + 经典/个性两页，点选即应用并退出夜间', function () {
+  const stubApp = { db: RS.storage.makeDefaultDb(), save: function () {}, rerender: function () {} };
+  let handle = null;
+  try {
+    handle = SK.openPanel(stubApp);
+    const panel = document.querySelector('.skin-panel');
+    assert.ok(panel, '面板已打开');
+    assert.equal(panel.querySelectorAll('.skin-mode-btn').length, 2, '白天/夜间两个模式键');
+    const tabs = panel.querySelectorAll('.skin-tabs .seg-btn');
+    assert.equal(tabs.length, 2, '经典/个性两个分类键');
+    assert.deep(Array.from(tabs).map(function (t) { return t.textContent; }), ['经典', '个性']);
+    assert.equal(panel.querySelectorAll('.skin-card').length, SK.CLASSIC.length, '默认展示经典网格');
+
+    tabs[1].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    assert.equal(panel.querySelectorAll('.skin-card').length, SK.PERSONAL.length, '切到个性网格');
+    assert.ok(panel.querySelector('.skin-card[data-skin-id="galaxy"]'), '个性含星河宇宙');
+
+    const galaxyCard = panel.querySelector('.skin-card[data-skin-id="galaxy"]');
+    galaxyCard.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    assert.equal(SK.state.skin, 'galaxy', '点选即应用');
+    assert.equal(SK.state.mode, 'day');
+    const activeCard = panel.querySelector('.skin-card[data-skin-id="galaxy"]');
+    assert.ok(activeCard.classList.contains('active'), '选中卡片高亮');
+    assert.equal(document.documentElement.getAttribute('data-skin'), 'galaxy', '全局变量已应用');
+
+    const nightBtn = panel.querySelectorAll('.skin-mode-btn')[1];
+    nightBtn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    assert.equal(SK.state.mode, 'night', '切到夜间');
+    assert.ok(panel.classList.contains('night-on'), '夜间面板进入 dim 态');
+    assert.equal(document.documentElement.getAttribute('data-skin'), null, '夜间皮肤自动关闭');
+
+    const dayBtn = panel.querySelectorAll('.skin-mode-btn')[0];
+    dayBtn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    assert.equal(SK.state.mode, 'day', '切回白天');
+    assert.notOk(panel.classList.contains('night-on'));
+  } finally {
+    if (handle) handle.close();
+    skinCleanup();
+  }
+});
+
+test('个性皮肤：功能区按键渐变+图标，圆点隐藏，卡片磨砂', async function () {
+  const db = RS.storage.makeDefaultDb();
+  const sandbox = await styledSandbox(db, function (app) { return RS.views.home(app); });
+  const phone = sandbox.host.shadowRoot.querySelector('#phone');
+  SK.applyTo(phone, { skin: 'sky', mode: 'day' });
+  const view = sandbox.view;
+  const btns = view.querySelectorAll('.area-grid .area-btn');
+  assert.equal(btns.length, 4);
+  const bgs = Array.from(btns).map(function (b) { return getComputedStyle(b).backgroundImage; });
+  bgs.forEach(function (bg, i) { assert.ok(bg.indexOf('gradient') >= 0, '功能区按键 ' + i + ' 为渐变：' + bg); });
+  assert.equal(new Set(bgs).size, 4, '四个按键渐变互不相同');
+  const ico = view.querySelector('.area-ico');
+  assert.notOk(getComputedStyle(ico).display === 'none', '个性皮肤显示功能区图标');
+  assert.ok(ico.querySelector('svg'), '图标为 SVG');
+  assert.equal(getComputedStyle(view.querySelector('.area-dot')).display, 'none', '个性皮肤隐藏圆点');
+  assert.equal(getComputedStyle(btns[0]).color, 'rgb(255, 255, 255)', '按键文字为白');
+  const top = view.querySelector('.top-zone');
+  assert.ok(getComputedStyle(top).backdropFilter.indexOf('blur') >= 0, '卡片磨砂透出背景');
+  sandbox.host.remove();
+});
+
+test('夜间模式：皮肤关闭，功能区回到深色卡片，类型词条换深色配色', async function () {
+  const db = RS.storage.makeDefaultDb();
+  const t = RS.model.createTable(db);
+  RS.model.pinDoc(db, 'plans', 'table', t.id);
+  const sandbox = await styledSandbox(db, function (app) { return RS.views.home(app); });
+  const phone = sandbox.host.shadowRoot.querySelector('#phone');
+  SK.applyTo(phone, { skin: 'sky', mode: 'night' });
+  const view = sandbox.view;
+  assert.equal(phone.getAttribute('data-mode'), 'night');
+  assert.equal(phone.getAttribute('data-group'), null, '夜间不保留个性分组');
+  const btn = view.querySelector('.area-grid .area-btn');
+  assert.equal(getComputedStyle(btn).backgroundImage, 'none', '夜间功能区无渐变');
+  assert.equal(getComputedStyle(view.querySelector('.area-ico')).display, 'none', '夜间隐藏个性图标');
+  const chip = view.querySelector('.pin-item-area.type-table');
+  assert.ok(chip, '存在表格置顶词条');
+  const nightColor = getComputedStyle(chip).color;
+  assert.equal(nightColor, 'rgb(143, 180, 214)', '夜间表格词条用深色配色亮字：' + nightColor);
+  sandbox.host.remove();
+});
+
+test('对比度守卫：正文文字与磨砂卡片合成底色 ≥ 4.5', function () {
+  const all = SK.CATALOG.concat([{ id: 'night', vars: SK.NIGHT.vars }]);
+  all.forEach(function (s) {
+    const vars = s.id === 'night' ? SK.NIGHT.vars : SK.varsFor({ skin: s.id, mode: 'day' });
+    const bg = cardOverPaper(vars);
+    [['--ink', '正文'], ['--ink-2', '次级'], ['--accent-ink', '强调']].forEach(function (pair) {
+      const ratio = contrast(parseColor(vars[pair[0]]), bg);
+      assert.ok(ratio >= 4.5, s.id + ' ' + pair[1] + '对比度 ' + ratio.toFixed(2) + ' ≥ 4.5');
+    });
+  });
+});
+
+test('对比度守卫：个性功能区白字与最浅渐变色停 ≥ 4.5', function () {
+  SK.PERSONAL.forEach(function (s) {
+    ['--a1', '--a2', '--a3', '--a4'].forEach(function (k) {
+      const stops = (s.vars[k].match(/#[0-9a-f]{6}/gi) || []).map(parseColor);
+      assert.ok(stops.length >= 2, s.id + ' ' + k + ' 含两个渐变色停');
+      let lightest = stops[0];
+      stops.forEach(function (c) { if (luminance(c) > luminance(lightest)) lightest = c; });
+      const ratio = contrast({ r: 255, g: 255, b: 255, a: 1 }, lightest);
+      assert.ok(ratio >= 4.5, s.id + ' ' + k + ' 白字对比度 ' + ratio.toFixed(2) + ' ≥ 4.5');
+    });
+  });
+});
+
+test('减少动效：存在关闭背景动画的媒体查询', async function () {
+  const db = RS.storage.makeDefaultDb();
+  const sandbox = await styledSandbox(db, function (app) { return RS.views.home(app); });
+  const link = sandbox.host.shadowRoot.querySelector('link');
+  const rules = Array.from(link.sheet.cssRules);
+  const mq = rules.find(function (r) {
+    if (r.type !== 4) return false;
+    const text = r.conditionText || (r.media && r.media.mediaText) || '';
+    return /prefers-reduced-motion:\s*reduce/.test(text);
+  });
+  assert.ok(mq, '存在 prefers-reduced-motion 媒体查询');
+  const inner = Array.from(mq.cssRules);
+  assert.ok(inner.some(function (r) { return /\.skin-art/.test(r.selectorText || ''); }), '减少动效时关闭背景动画');
+  sandbox.host.remove();
+});

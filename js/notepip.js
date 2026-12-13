@@ -11,21 +11,24 @@
 
   const DESKTOP_CSS = [
     'html,body{height:100%;}',
-    'body.note-desktop-body{margin:0;background:#eef4f2;color:#26332f;font-family:"Microsoft YaHei","PingFang SC","Segoe UI",system-ui,sans-serif;display:flex;overflow:hidden;}',
+    'body.note-desktop-body{margin:0;background:var(--bg,#eef4f2);color:var(--ink,#26332f);font-family:"Microsoft YaHei","PingFang SC","Segoe UI",system-ui,sans-serif;display:flex;overflow:hidden;}',
     '.note-float{--note-alpha:.86;flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;padding:10px 12px 12px;background:rgba(250,252,251,var(--note-alpha));}',
-    '.note-float-head{display:flex;align-items:center;gap:8px;flex-shrink:0;padding-bottom:8px;border-bottom:1px solid rgba(38,60,54,.08);}',
-    '.note-float-label{font-size:11.5px;letter-spacing:2.5px;color:#94a5a0;font-weight:600;}',
-    '.note-float-hint{flex:1;min-width:0;font-size:10.5px;color:#a9b7b3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
-    '.note-float-back{height:24px;padding:0 9px;border:1px solid rgba(38,60,54,.12);border-radius:8px;background:rgba(255,255,255,.5);color:#5d6f69;font-size:10.5px;letter-spacing:1px;cursor:pointer;flex-shrink:0;}',
-    '.note-float-back:hover{background:#e6f4f1;}',
-    '.note-float-close{width:24px;height:24px;border:none;border-radius:8px;background:transparent;color:#94a5a0;font-size:17px;line-height:1;cursor:pointer;flex-shrink:0;}',
-    '.note-float-close:hover{background:rgba(38,60,54,.08);color:#26332f;}',
-    '.note-float-content{flex:1;min-height:0;overflow-y:auto;outline:none;margin-top:8px;background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.8);border-radius:12px;padding:10px 12px;font-size:14.5px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere;}',
-    '.note-float-content:empty::before{content:attr(data-placeholder);color:#b9c7c3;pointer-events:none;}',
-    '.note-float-foot{display:flex;align-items:center;gap:8px;flex-shrink:0;padding-top:8px;border-top:1px solid rgba(38,60,54,.08);margin-top:8px;}',
-    '.note-float-alpha-label{font-size:10.5px;color:#94a5a0;letter-spacing:1px;}',
-    '.note-float-alpha{flex:1;min-width:0;height:14px;margin:0;accent-color:#2fa39b;cursor:pointer;}',
-    '.note-float-alpha-val{width:34px;text-align:right;font-size:10.5px;color:#5d6f69;font-variant-numeric:tabular-nums;}'
+    '.note-float-head{display:flex;align-items:center;gap:8px;flex-shrink:0;padding-bottom:8px;border-bottom:1px solid var(--line,rgba(38,60,54,.08));}',
+    '.note-float-label{font-size:11.5px;letter-spacing:2.5px;color:var(--muted,#94a5a0);font-weight:600;}',
+    '.note-float-hint{flex:1;min-width:0;font-size:10.5px;color:var(--faint,#a9b7b3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+    '.note-float-back{height:24px;padding:0 9px;border:1px solid var(--line,rgba(38,60,54,.12));border-radius:8px;background:rgba(255,255,255,.5);color:var(--ink-2,#5d6f69);font-size:10.5px;letter-spacing:1px;cursor:pointer;flex-shrink:0;}',
+    '.note-float-back:hover{background:var(--accent-soft,#e6f4f1);}',
+    '.note-float-close{width:24px;height:24px;border:none;border-radius:8px;background:transparent;color:var(--muted,#94a5a0);font-size:17px;line-height:1;cursor:pointer;flex-shrink:0;}',
+    '.note-float-close:hover{background:rgba(38,60,54,.08);color:var(--ink,#26332f);}',
+    '.note-float-content{flex:1;min-height:0;overflow-y:auto;outline:none;margin-top:8px;background:var(--card,rgba(255,255,255,.72));border:1px solid var(--line,rgba(255,255,255,.8));border-radius:12px;padding:10px 12px;font-size:14.5px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere;}',
+    '.note-float-content:empty::before{content:attr(data-placeholder);color:var(--faint,#b9c7c3);pointer-events:none;}',
+    '.note-float-foot{display:flex;align-items:center;gap:8px;flex-shrink:0;padding-top:8px;border-top:1px solid var(--line,rgba(38,60,54,.08));margin-top:8px;}',
+    '.note-float-alpha-label{font-size:10.5px;color:var(--muted,#94a5a0);letter-spacing:1px;}',
+    '.note-float-alpha{flex:1;min-width:0;height:14px;margin:0;accent-color:var(--accent,#2fa39b);cursor:pointer;}',
+    '.note-float-alpha-val{width:34px;text-align:right;font-size:10.5px;color:var(--ink-2,#5d6f69);font-variant-numeric:tabular-nums;}',
+    '[data-mode="night"] .note-float{background:rgba(24,32,38,var(--note-alpha));}',
+    '[data-mode="night"] .note-float-back{background:rgba(255,255,255,.05);}',
+    '[data-mode="night"] .note-float-content{background:var(--card,#1c252b);}'
   ].join('');
 
   function readSaved() {
@@ -362,6 +365,10 @@
       style.textContent = DESKTOP_CSS;
       head.append(style);
     }
+    // 把当前皮肤变量与白天/夜间属性带入桌面小窗，使其与主界面同色
+    try {
+      if (RS.skin && RS.skin.applyTo) RS.skin.applyTo(doc.documentElement, RS.skin.state);
+    } catch (_) { /* ignore */ }
     if (!doc.getElementById('rsdg-xingkai-font')) {
       const link = doc.createElement('link');
       link.id = 'rsdg-xingkai-font';

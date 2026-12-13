@@ -11,7 +11,7 @@
 
 - 运行：双击 `index.html`（推荐 Chrome / Edge）
 - 手机 / PWA：`python -m http.server` 等静态托管后访问（`file://` 下 Service Worker 自动跳过）
-- 测试：打开 `tests/tests.html`，页面标题显示 `PASS` 即全部通过；当前基线 **214 项**；结果对象在 `window.__TEST_RESULTS`
+- 测试：打开 `tests/tests.html`，页面标题显示 `PASS` 即全部通过；当前基线 **226 项**；结果对象在 `window.__TEST_RESULTS`
 - 应用实例暴露在 `window.__APP`（db、save、saveNow、go、home…），供自动化脚本操作
 
 ## 硬性约定（违反会导致 file:// 打不开或数据丢失）
@@ -28,7 +28,7 @@
 
 | 路径 | 职责 |
 | --- | --- |
-| `index.html` | 唯一入口，按顺序加载 21 个脚本 |
+| `index.html` | 唯一入口，按顺序加载 22 个脚本 |
 | `css/style.css` | 全部样式（设计变量 `:root`，界面固定 440 × 956 竖屏） |
 | `js/util.js` | `RS.util`：el / uid / fmtTime / downloadText / snippet / colLabel / pad2 |
 | `js/richtext.js` | `RS.richtext`：白名单净化、旧纯文本兼容渲染、字体（含内置行楷）/字号/加粗/25 色圆点色盘/恢复默认样式工具条、contenteditable 编辑器；折叠光标样式统一写入单个 marker span |
@@ -40,18 +40,19 @@
 | `js/ui.js` | 底部弹窗、confirm/prompt/textarea 对话框、toast、页头、更多菜单 |
 | `js/update.js` | `RS.update`：启动 1.5s 后拉取 `version.json`（no-store），数字段比较版本；新版本弹框「立即更新 / 稍后」，稍后可选「一天内不提醒」（`rsdg_update` 存 24h）或「下次启动再提醒」；Windows 壳带 `?shell=`，外壳版本落后时提示下载新安装包 |
 | `js/download.js` | `RS.download`：在 `#phone` 右下角挂载 30px 圆钮 `#download-fab`，新窗口打开站点 `/download/index.html`；重复挂载只保留一个 |
+| `js/skin.js` | `RS.skin`：皮肤系统。经典 6 款（青瓷默认/卡其/燕麦/陶土/石板/松墨）+ 个性 9 款（蓝天白云/绿色青山/星河宇宙/萌宠/网易云黑胶/梵高星月夜/梵高向日葵/月薪喵/蜡笔小新），每款含整套 CSS 变量覆盖 + 手绘 SVG 背景艺术层 + 四功能区渐变按键；白天/夜间模式（夜间自动停用皮肤）；状态存 `rsdg_skin`（UI 偏好，不入 db/备份）；`applyTo(el,state)` 供 PiP 窗口同步主题 |
 | `js/printers.js` | 导出 PDF：表格/流程图绘制成图片并封装为单页 PDF（先预览、可取消或下载；文件名只用文档名，不含时间/地址等额外信息） |
 | `js/components.js` | 置顶星标 `pinToggle`、区内置顶 `areaPinToggle`、缩放控件 `zoomControls`、附件编辑器、`normUrl` |
 | `js/sync.js` | `RS.sync`：可选云存档（仅 https 生效，file:// 不可用；托管壳同源可用）；邮箱注册/登录、PBKDF2(310k)+AES-GCM 客户端加密整库快照、上传/恢复、时间戳冲突三选（取消/拉取云端/覆盖云端）、自动上传 3s 防抖可开关；状态存 `rsdg_sync`，密码仅内存不落盘 |
 | `js/notepip.js` | 便签悬浮窗：应用内 fixed 玻璃小窗（透明度滑杆、固定/拖动/拉伸长宽、与主页双向同步；状态存 `rsdg_note_float`）+ Document PiP 桌面窗口（可拖到桌面、原生缩放、可回页面；不支持时 window.open 回退） |
 | `js/sortable.js` | 列表长按拖拽排序（区内置顶分组锁定；FLIP 弹性换位动画与青色选中描边） |
-| `js/views/home.js` | 主页（便签富文本与悬浮入口、置顶区可拖拽排序、四入口）、备份弹窗、置顶跳转 |
+| `js/views/home.js` | 主页（便签富文本与悬浮入口、置顶区可拖拽排序、四入口含 SVG 图标）、页头「皮肤」按钮（在「备份」左侧）+ 备份弹窗、置顶跳转 |
 | `js/views/plans.js` | 计划表列表、表格编辑器（列号/缩放/单元格富文本/单元格低调底色）、流程图编辑器（缩放/多行箭头/单框低调底色） |
 | `js/views/favorites.js` | 收藏夹列表/条目/面包屑（根区域不可置顶；「更多操作」支持移动到其他收藏夹，防循环） |
 | `js/views/study.js` | 省记本：吃一堑 + 惑与解 |
 | `js/views/feelings.js` | 感悟集 |
 | `js/app.js` | 路由表、启动流程、`window.__APP` |
-| `tests/` | `mini-test.js` + 23 个测试套件 + `tests.html`（含 sw.js 页面内加载与 fetch 监听捕获） |
+| `tests/` | `mini-test.js` + 24 个测试套件 + `tests.html`（含 sw.js 页面内加载与 fetch 监听捕获） |
 | `server/` | 云存档 Function（Deno）：`index.ts` 入口 + `router/http/validate/passwords/sessions/limiter.mjs`；PBKDF2(600k) 存盐哈希、会话只存 SHA-256 摘要、快照乐观并发 CAS、登录/注册限流；`_qoder/` 平台运行时不入库不打包 |
 | `dev/` | 本地演练：`fake-db.mjs` 假数据库 + `server-check.mjs` 49 项后端检查（含版本号一致性；用 VS Code Electron 当 Node 跑，见历史坑） |
 | `css/font-xingkai.css` `fonts/` | 内置行楷字体（马善政楷书，家族名 `RSXingkai`，SIL OFL；92 个 unicode-range 分片按需加载，file:// 可用） |
@@ -69,6 +70,7 @@
 - 净化白名单：`b/strong/i/em/u/s/span/div/br`；仅保留 `color`、`font-size(9–40px)`、`font-weight`、`font-family(白名单)`、`font-style`、`text-decoration`；脚本、事件属性、图片等一律移除
 - 自动保存：300ms 防抖；同步写 localStorage 镜像 `rsdg_mirror`；pagehide / visibilitychange 时 `saver.flush(app.db)` 兜底
 - 悬浮窗状态：`localStorage['rsdg_note_float']` 保存 `{fixed,left,top,alpha,width,height}`；固定后刷新/重载自动恢复（应用内固定无法置顶其他 Windows 应用；桌面化使用 Document PiP，窗口带浏览器信息条）
+- 皮肤状态：`localStorage['rsdg_skin']` 保存 `{skin:'<id>',mode:'day'|'night'}`，属 UI 偏好（与 `rsdg_note_float`/`rsdg_sync` 同类），**不入 db、不进备份**；夜间保留所选 skin id 但停用其变量与艺术层，选皮肤自动退出夜间；非法 id/mode 回退 `qingci`/`day`
 - 导入备份流程：`parseBackup` → 确认框 → 原地清空 `app.db` 并 `Object.assign` → `saveNow()` → 回主页
 - 删除文档必须级联清理置顶（`removePinsFor` / `deleteFavNode` 递归）
 - 云存档：`localStorage['rsdg_sync']` 存 `{email,cloudUpdatedAt,lastPushAt,auto}`；加密信封 = salt(16)+iv(12)+AES-GCM 密文，base64url；上传带 `baseUpdatedAt` 做乐观并发，409 冲突手动三选、自动模式只暂停不重试；恢复走与备份导入相同的清空+覆盖+`saveNow` 流程
@@ -105,6 +107,11 @@
   - 托管网关**不会**把 `/download/` 裸目录映射到 `download/index.html`，会回落成应用首页；所有下载中心入口（应用小圆钮、`.url`、文档、二维码）必须写全 `/download/index.html`
   - 交付文件夹里的 `.url` 必须**无 BOM**（UTF-8 BOM 会让 Windows 认不出 `[InternetShortcut]`，双击提示「快捷方式无效」）；改写时按 ASCII/无 BOM + CRLF 写
   - 下载页只是前端登录门禁（静态文件本身公开），页面需如实披露；登录复用云存档账号，服务端仍只存密文快照
+  - 皮肤变量必须写在 `document.documentElement`（不是 `#phone`），否则弹窗/toast/悬浮窗等 `#phone` 之外的层不继承主题；`applyTo` 切换前先清空全部 MANAGED 变量名，避免个性→经典/夜间残留 `--a1..--a4`
+  - 皮肤 CSS 选择器用裸属性 `[data-group="personal"] .x` / `[data-mode="night"] .x`（不要写 `html[...]`），才能在 `styledSandbox` 的 shadow root 内（属性挂在沙箱 `#phone` 上）同样命中
+  - 皮肤对比度守卫：正文 ink/ink-2/accent-ink 对「卡片叠加纸张」合成色、白字对最浅功能区渐变停靠色，WCAG 比值必须 ≥4.5（`skin.test.js` 断言）；调浅渐变停靠色会触发失败，需加深
+  - `--accent-ring` 默认值必须保持 `rgba(47,163,155,0.55)`（`layout.test.js` 断言拖拽描边含 `47, 163, 155`）；`richtext.themeInk()` 读 `--ink`，tests.html 无 style.css 时为空须回退 `#26332f`（保 rgb(38,51,47) 断言）
+  - 夜间模式移除 `.skin-art` 艺术层并清 `data-skin`/`data-group`；个性皮肤卡片用半透明 `--card` + backdrop-filter 让艺术层透出，经典不透明无艺术层
 
 ## 打包与托管（2026-12-13 新增）
 
@@ -113,7 +120,7 @@
 - iOS 工程：`python packaging/ios/build.py` → 桌面 `我要记点事\iOS\`（Capacitor 6 Xcode 工程）；签名 IPA 只能 macOS+Xcode 产出，免费 Apple ID 签名 7 天有效
 - Android 工程：`python packaging/android/build.py` → 桌面 `我要记点事\Android\`（Capacitor 6 工程，`server.url` 加载托管站点，云存档同源、打开即最新、SW 离线）；已交付 `我要记点事-1.2.0.apk`（7.5 MB，debug 签名，可直装），同文件上架 `dist/download/wyjdsh-1.2.0.apk`；本次用便携 Corretto 17 + cmdline-tools/SDK 34/build-tools 34.0.0 + Gradle 8.2.1 构建，无需系统安装；版本号取自 `version.json`
 - PWA 托管：Qoder Sites 公开站点 `https://wo-yao-ji-dian-shi-puzjit4zg4a.qoder.zone`（输出目录 `dist/`）；iPhone Safari「添加到主屏幕」使用
-- **改应用资源后必须同步 `dist/` 并重新发布同一站点**（sites-hosting 流程），否则手机端停留旧版；sw 缓存版本同时递增（当前 v27）
+- **改应用资源后必须同步 `dist/` 并重新发布同一站点**（sites-hosting 流程），否则手机端停留旧版；sw 缓存版本同时递增（当前 v28）
 - 下载中心：站点路径 `/download/index.html`，用云存档账号登录后展示 `releases.json` 中的各端版本（苹果版 PWA / Windows 安装包 / Android APK）与二维码；每个端侧应用右下角小圆钮直达；各交付文件夹内也放了 `.url` 快捷方式
 - 发版流程：改功能 → 升 `version.json` 的 `appVersion`（若壳有变，同时升 `installerVersion` 并重建安装包）→ 同步 `js/update.js`/`host.cs`/`build.py` 常量 → 跑 `server-check` 校验 → 发布站点；用户下次打开即弹更新提示
 - 云存档后端：同站点 Function（`server/`，Deno），浏览器同源调 `/functions/v1/app/api/*`；数据库 4 表 users/sessions/snapshots/rate_limits，只存密文与哈希；站点 projectId `01a26e9e-3169-786a-9ee6-1c089ae2ab38`；改后端需 prepare_site 带 `functionDirectory: "server"` 与最新 schemaRef 重新发布
@@ -121,9 +128,10 @@
 
 ## 当前状态（2026-12-13）
 
-- 9 个开发阶段 + 五轮用户评测修复 + 打包托管 + 云存档（第1步数据契约、第2步后端与前端）全部完成；214 项测试在 file:// 与 http:// 双环境全部通过；稳定基线标签 `v1.0.0`
+- 9 个开发阶段 + 五轮用户评测修复 + 打包托管 + 云存档（第1步数据契约、第2步后端与前端）+ 皮肤系统全部完成；226 项测试在 file:// 与 http:// 双环境全部通过；稳定基线标签 `v1.0.0`
 - 已交付：四功能区（固定高度内部滚动、区内置顶、拖拽排序含弹性换位动画与青色选中描边、多选删除、富文本含加粗实时状态）+ 七类文件类型色（图标与置顶词条一致）+ 便签（富文本 + 应用内玻璃悬浮小窗：透明度/固定/拖动/拉伸 + Document PiP 桌面小窗）+ 置顶区（紧凑列表内部滚动/右键与长按取消/长按拖动排序）+ 计划表缩放与列号 + 单元格与流程图单框低调底色 + 表/图图标 + 多行箭头 + 收藏夹移动整理 + 备份导出/导入 + 图片型 PDF 导出（预览后可选下载）+ PWA 外壳 + Windows 安装包 + iOS/Android 可构建工程 + Qoder Sites 公开托管
 - 本轮改动：数据契约 version=1 + 导入拒绝未来版本；云存档后端（邮箱密码认证、加密快照、乐观并发、限流）与前端（备份面板入口、可选登录、上传/恢复/冲突三选/自动上传）；sw 不再缓存 `/functions/` API 响应；Windows 宿主 1.1.0 改为加载托管站点（离线+云存档全端一致）
 - 2026-12-13 批次：Windows 宿主 1.2.0（边缘停靠/单实例/位置记忆/0.75 缩放对标 QQ 面板）；手机窄屏触屏整页固定并避开灵动岛安全区；新版本提醒（立即/稍后→一天内或下次启动，`rsdg_update`）；壳版本提示下载新安装包；版本号一致性检查；Android 工程组装与 1.2.0 APK；全端右下角下载入口；下载中心（登录/版本/二维码）；sw v27；下载中心入口统一 `/download/index.html`（裸目录被网关回落应用首页）
-- 待办候选：用户内容修改批次；托管站点发布 1.2.0 与下载中心；Android APK 真机安装验收；悬浮窗真实浏览器手测；iOS 原生版待 Mac 签名；Windows 1.2.0 安装包真机验收（停靠/单实例/更新提示/联网首开→断网可用→云存档）
+- 皮肤系统批次（仅本地网站测试，**尚未发布站点 / 未重建 Windows/Android/iOS 包**）：页头「皮肤」按钮（备份左侧）；经典 6 款 + 个性 9 款双 tab 面板；白天/夜间模式（夜间自动停用皮肤）；个性皮肤同时改背景艺术层与四功能区渐变按键（含 SVG 图标）；卡片磨砂半透明；对比度守卫 ≥4.5；`rsdg_skin` 持久化；PiP/富文本主题同步；新增 `js/skin.js` + `tests/skin.test.js`（12 项），基线 214→226，sw v28
+- 待办候选：皮肤系统发布站点与重建各端安装包（用户确认后再做）；用户内容修改批次；托管站点发布 1.2.0 与下载中心；Android APK 真机安装验收；悬浮窗真实浏览器手测；iOS 原生版待 Mac 签名；Windows 1.2.0 安装包真机验收（停靠/单实例/更新提示/联网首开→断网可用→云存档）
 - 桌面快捷方式：用户可按需自建 `msedge --app=file:///...index.html` 快捷方式（图标用 `icons/` 内 PNG）；开发提示词存档在桌面 `我要记点事-开发提示词.md`

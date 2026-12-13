@@ -121,6 +121,14 @@
   const DEFAULT_FAMILY = FONT_OPTIONS[0][0];
   const DEFAULT_SIZE = SIZE_OPTIONS[0][0];
   const DEFAULT_COLOR = '#26332f';
+  // 恢复默认样式时回到当前皮肤的文字色（夜间为浅色）；无皮肤变量时回退墨黑
+  function themeInk() {
+    try {
+      const v = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim();
+      if (v) return v;
+    } catch (_) {}
+    return DEFAULT_COLOR;
+  }
   const PALETTE = [
     ['#d64541', '红'], ['#e0782f', '橙'], ['#e3b23c', '黄'], ['#4f9e4f', '绿'], ['#3a9a95', '青'], ['#4a7fb5', '蓝'], ['#7a6bb0', '紫'],
     ['#9e3b3b', '酒红'], ['#8a5a3b', '棕'], ['#6b6b35', '橄榄'], ['#2f6b4f', '深绿'], ['#2f6360', '墨青'], ['#334f80', '藏蓝'], ['#553f7a', '深紫'],
@@ -271,7 +279,7 @@
         if (!/^\d+(\.\d+)?px$/.test(size)) return;
         st.fontSize = size;
       } else if (cmd === 'reset') {
-        st.color = DEFAULT_COLOR;
+        st.color = themeInk();
         st.fontSize = DEFAULT_SIZE;
         st.fontFamily = DEFAULT_FAMILY;
         st.bold = false;
@@ -349,7 +357,7 @@
       }
       fontSel.value = DEFAULT_FAMILY;
       sizeSel.value = DEFAULT_SIZE;
-      lastColor = DEFAULT_COLOR;
+      lastColor = themeInk();
       colorDot.style.background = lastColor;
       colorBtn.dataset.color = lastColor;
       afterChange();
@@ -372,7 +380,7 @@
       onclick: function () { apply('bold'); }
     });
 
-    let lastColor = DEFAULT_COLOR;
+    let lastColor = themeInk();
     const colorWrap = el('div', { class: 'rt-color-wrap' });
     const colorDot = el('span', { class: 'rt-color-dot' });
     colorDot.style.background = lastColor;
