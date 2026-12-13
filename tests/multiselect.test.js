@@ -37,7 +37,7 @@ async function msDelete(view) {
   await new Promise(function (r) { setTimeout(r, 0); });
 }
 
-test('多选删除：闻道录可进入选择模式，取消不删除，批量删除选中项并清理置顶', async function () {
+test('多选删除：感悟集可进入选择模式，取消不删除，批量删除选中项并清理置顶', async function () {
   const db = RS.storage.makeDefaultDb();
   const a = RS.model.createFeeling(db); a.name = '甲';
   const b = RS.model.createFeeling(db); b.name = '乙';

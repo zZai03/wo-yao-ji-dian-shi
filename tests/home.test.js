@@ -110,9 +110,9 @@ test('置顶：七类文件解析出具体类型词条，而不是只显示所�
   assert.deep(list.map(function (r) { return r.typeKey; }),
     ['table', 'flowchart', 'collection', 'item', 'lesson', 'qa', 'feeling']);
   assert.deep(list.map(function (r) { return r.typeLabel; }),
-    ['表格', '流程图', '收藏夹', '收藏', '吃一堑', '惑与解', '闻道录']);
+    ['表格', '流程图', '收藏夹', '收藏', '吃一堑', '惑与解', '感悟集']);
   assert.deep(list.map(function (r) { return r.areaLabel; }),
-    ['计划表', '计划表', '收藏夹', '收藏夹', '省记本', '省记本', '闻道录']);
+    ['计划表', '计划表', '收藏夹', '收藏夹', '省记本', '省记本', '感悟集']);
   assert.equal(new Set(list.map(function (r) { return r.typeKey; })).size, 7, '七类词条互不重复');
   const direct = M2.resolvePin(db, { area: 'favorites', kind: 'node', docId: item.id });
   assert.equal(direct.typeLabel, '收藏');

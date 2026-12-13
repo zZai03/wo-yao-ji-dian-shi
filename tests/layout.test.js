@@ -123,7 +123,7 @@ test('置顶词条：七类文件分别显示具体类型并使用不同中性�
   const chips = Array.from(sandbox.view.querySelectorAll('.pin-item-area'));
   assert.equal(chips.length, 7);
   assert.deep(chips.map(function (c) { return c.textContent; }),
-    ['表格', '流程图', '收藏夹', '收藏', '吃一堑', '惑与解', '闻道录']);
+    ['表格', '流程图', '收藏夹', '收藏', '吃一堑', '惑与解', '感悟集']);
   const keys = ['table', 'flowchart', 'collection', 'item', 'lesson', 'qa', 'feeling'];
   chips.forEach(function (c, i) {
     assert.ok(c.classList.contains('type-' + keys[i]), '词条带具体类型样式 #' + i);

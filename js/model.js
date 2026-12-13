@@ -457,9 +457,9 @@
     return true;
   }
 
-  // ---------- 闻道录 ----------
+  // ---------- 感悟集 ----------
   function createFeeling(db) {
-    const doc = { id: uid(), name: uniqueName(db.feelings, '闻道录'), topic: '', attachments: [], createdAt: now(), updatedAt: now() };
+    const doc = { id: uid(), name: uniqueName(db.feelings, '感悟集'), topic: '', attachments: [], createdAt: now(), updatedAt: now() };
     db.feelings.unshift(doc);
     return doc;
   }
@@ -477,12 +477,12 @@
   }
 
   // ---------- 置顶 ----------
-  const AREA_LABELS = { plans: '计划表', favorites: '收藏夹', study: '省记本', feelings: '闻道录' };
+  const AREA_LABELS = { plans: '计划表', favorites: '收藏夹', study: '省记本', feelings: '感悟集' };
   const TYPE_LABELS = {
     table: '表格', flowchart: '流程图',
     collection: '收藏夹', item: '收藏',
     lesson: '吃一堑', qa: '惑与解',
-    feeling: '闻道录'
+    feeling: '感悟集'
   };
   const AREA_KINDS = {
     plans: ['table', 'flowchart'],

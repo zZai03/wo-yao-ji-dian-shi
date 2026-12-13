@@ -4,7 +4,7 @@
 
 ## 这是什么
 
-面向个人的工作底稿应用：便签、置顶、计划表（表格+流程图）、收藏夹、省记本（吃一堑+惑与解）、闻道录。
+面向个人的工作底稿应用：便签、置顶、计划表（表格+流程图）、收藏夹、省记本（吃一堑+惑与解）、感悟集。
 **纯静态网页应用**：无登录、无网络请求、无云端；所有数据保存在本机浏览器（IndexedDB 优先，localStorage 兜底），刷新/关闭/重启不丢失。
 
 ## 快速开始
@@ -33,7 +33,7 @@
 | `js/util.js` | `RS.util`：el / uid / fmtTime / downloadText / snippet / colLabel / pad2 |
 | `js/richtext.js` | `RS.richtext`：白名单净化、旧纯文本兼容渲染、字体（含内置行楷）/字号/加粗/25 色圆点色盘/恢复默认样式工具条、contenteditable 编辑器；折叠光标样式统一写入单个 marker span |
 | `js/storage.js` | 默认数据、`normalizeDb` 修复、三种后端（memory/localStorage/indexeddb）、`loadDb`、`createAutoSaver`（防抖保存 + 镜像 + `flush(dbIfIdle)` 兜底） |
-| `js/model.js` | 全部数据操作：表格/流程图/收藏树/省记本/闻道录/置顶（`AREA_KINDS` 白名单、`resolvePin`/`cleanupPins`） |
+| `js/model.js` | 全部数据操作：表格/流程图/收藏树/省记本/感悟集/置顶（`AREA_KINDS` 白名单、`resolvePin`/`cleanupPins`） |
 | `js/backup.js` | `makeBackupJson` / `backupFilename` / `parseBackup`（含校验与自动修复） |
 | `js/flowgeom.js` | 连线裁剪（Liang-Barsky）、文本换行（打印 SVG 用） |
 | `js/images.js` | 图片压缩（canvas → JPEG，长边 1600，GIF 透传） |
@@ -46,7 +46,7 @@
 | `js/views/plans.js` | 计划表列表、表格编辑器（列号/缩放/单元格富文本/单元格低调底色）、流程图编辑器（缩放/多行箭头） |
 | `js/views/favorites.js` | 收藏夹列表/条目/面包屑（根区域不可置顶；「更多操作」支持移动到其他收藏夹，防循环） |
 | `js/views/study.js` | 省记本：吃一堑 + 惑与解 |
-| `js/views/feelings.js` | 闻道录 |
+| `js/views/feelings.js` | 感悟集 |
 | `js/app.js` | 路由表、启动流程、`window.__APP` |
 | `tests/` | `mini-test.js` + 18 个测试套件 + `tests.html` |
 | `css/font-xingkai.css` `fonts/` | 内置行楷字体（马善政楷书，家族名 `RSXingkai`，SIL OFL；92 个 unicode-range 分片按需加载，file:// 可用） |

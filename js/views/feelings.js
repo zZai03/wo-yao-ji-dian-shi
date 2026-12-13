@@ -9,7 +9,7 @@
   function docRow(app, doc, onMulti) {
     const db = app.db;
     return el('div', { class: 'doc-row' + (doc.areaPinned ? ' pinned' : ''), 'data-id': doc.id, onclick: function () { app.go('feelings-doc', { id: doc.id }); } },
-      el('div', { class: 'type-icon type-feeling', text: '闻' }),
+      el('div', { class: 'type-icon type-feeling', text: '悟' }),
       el('div', { class: 'doc-main' },
         el('div', { class: 'doc-name', text: doc.name }),
         el('div', { class: 'doc-meta', text: RS.util.snippet(RS.richtext.plain(doc.topic), 40) || '暂无内容' })
@@ -53,12 +53,12 @@
   RS.views.feelings = function (app) {
     const db = app.db;
     const view = el('section', { class: 'view list-view' });
-    view.append(ui.viewHeader('闻道录', { onBack: function () { app.home(); } }));
+    view.append(ui.viewHeader('感悟集', { onBack: function () { app.home(); } }));
 
     const list = el('div', { class: 'doc-list' });
     let startMulti = function () {};
     if (!db.feelings.length) {
-      list.append(el('div', { class: 'empty', text: '还没有记录\n点击下方按钮，写下第一份闻道录' }));
+      list.append(el('div', { class: 'empty', text: '还没有记录\n点击下方按钮，写下第一条感悟' }));
     } else {
       for (const d of model.areaSorted(db.feelings)) list.append(docRow(app, d, function () { startMulti(); }));
       RS.sortable.attach(list, {
@@ -79,7 +79,7 @@
     startMulti = multi.enter;
 
     view.append(el('button', {
-      class: 'primary-btn create-btn', text: '＋ 新建闻道录',
+      class: 'primary-btn create-btn', text: '＋ 新建感悟集',
       onclick: function () {
         const d = model.createFeeling(db);
         app.save();
@@ -105,14 +105,14 @@
         class: 'icon-btn back-btn', html: ui.ICONS.back, title: '返回',
         onclick: function () { app.back(); }
       }),
-      el('div', { class: 'view-title', text: '闻道录' }),
+      el('div', { class: 'view-title', text: '感悟集' }),
       el('div', { class: 'header-actions' },
         comp.pinToggle(app, 'feelings', 'feeling', doc.id),
         el('button', {
           class: 'icon-btn', html: ui.ICONS.more, title: '更多操作',
           onclick: function () {
             ui.moreMenu([{
-              label: '删除闻道录', danger: true,
+              label: '删除感悟集', danger: true,
               onClick: async function () {
                 const ok = await ui.confirmDialog('删除「' + doc.name + '」？删除后无法恢复。', { danger: true, okText: '删除' });
                 if (!ok) return;
@@ -133,7 +133,7 @@
         oninput: function (e) { doc.name = e.target.value; model.touch(doc); app.save(); },
         onblur: function (e) {
           if (!doc.name.trim()) {
-            doc.name = RS.util.snippet(RS.richtext.plain(doc.topic), 12) || '未命名闻道录';
+            doc.name = RS.util.snippet(RS.richtext.plain(doc.topic), 12) || '未命名感悟集';
             e.target.value = doc.name;
             app.save();
           }

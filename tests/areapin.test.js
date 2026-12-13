@@ -43,7 +43,7 @@ test('区内置顶：normalizeDb 保留合法标记并忽略非法值', function
       }
     },
     study: { lessons: [{ id: 'l1', name: '吃一堑', topic: '', areaPinned: true }], qas: [] },
-    feelings: [{ id: 'g1', name: '闻道录', topic: '', areaPinned: true }]
+    feelings: [{ id: 'g1', name: '感悟集', topic: '', areaPinned: true }]
   };
   const db = S20.normalizeDb(raw);
   assert.ok(db.plans.tables[0].areaPinned);

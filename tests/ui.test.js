@@ -149,14 +149,15 @@ test('省记本：标题、模块名与图标使用新命名', function () {
   view.querySelectorAll('.segmented button')[0].click();
 });
 
-test('闻道录：标题、图标与新建按钮使用新命名', function () {
+test('感悟集：标题、图标与新建按钮使用新命名', function () {
   const db = RS.storage.makeDefaultDb();
   RS.model.createFeeling(db);
   const app = fakeApp15(db);
   const view = RS.views.feelings(app);
-  assert.equal(view.querySelector('.view-title').textContent, '闻道录');
-  assert.equal(view.querySelector('.doc-row .type-icon').textContent, '闻', '闻道录使用「闻」图标');
-  assert.ok(view.querySelector('.create-btn').textContent.indexOf('闻道录') >= 0);
+  assert.equal(view.querySelector('.view-title').textContent, '感悟集');
+  assert.equal(view.querySelector('.doc-row .type-icon').textContent, '悟', '感悟集使用「悟」图标');
+  assert.ok(view.querySelector('.create-btn').textContent.indexOf('感悟集') >= 0);
+  assert.notOk(view.textContent.indexOf('闻道录') >= 0, '界面不再出现旧名称「闻道录」');
 });
 
 test('收藏夹：区域本身（根）不显示置顶按钮，子收藏夹与收藏条目可置顶', function () {
@@ -198,8 +199,8 @@ test('列表图标：五类既有文件图标带各自的类型色类', function
   qaView.querySelectorAll('.segmented button')[0].click();
 
   const feelIcon = RS.views.feelings(app).querySelector('.type-icon');
-  assert.equal(feelIcon.textContent, '闻');
-  assert.ok(feelIcon.classList.contains('type-feeling'), '闻道录图标使用 feeling 类型色');
+  assert.equal(feelIcon.textContent, '悟');
+  assert.ok(feelIcon.classList.contains('type-feeling'), '感悟集图标使用 feeling 类型色');
 });
 
 test('收藏夹：更多操作提供「移动到…」，收藏与收藏夹可移入其他收藏夹', function () {
@@ -252,7 +253,7 @@ test('收藏夹：更多操作提供「移动到…」，收藏与收藏夹可�
   view.remove();
 });
 
-test('编辑器：省记本/收藏/闻道录的主题字段统一改称「书与笔」', function () {
+test('编辑器：省记本/收藏/感悟集的主题字段统一改称「书与笔」', function () {
   const db = RS.storage.makeDefaultDb();
   const lesson = RS.model.createLesson(db);
   const item = RS.model.createItem(db, 'root');
