@@ -39,7 +39,7 @@
 | `js/images.js` | 图片压缩（canvas → JPEG，长边 1600，GIF 透传） |
 | `js/ui.js` | 底部弹窗、confirm/prompt/textarea 对话框、toast、页头、更多菜单 |
 | `js/update.js` | `RS.update`：启动 1.5s 后拉取 `version.json`（no-store），数字段比较版本；新版本弹框「立即更新 / 稍后」，稍后可选「一天内不提醒」（`rsdg_update` 存 24h）或「下次启动再提醒」；Windows 壳带 `?shell=`，外壳版本落后时提示下载新安装包 |
-| `js/download.js` | `RS.download`：在 `#phone` 右下角挂载 30px 圆钮 `#download-fab`，新窗口打开站点 `/download/`；重复挂载只保留一个 |
+| `js/download.js` | `RS.download`：在 `#phone` 右下角挂载 30px 圆钮 `#download-fab`，新窗口打开站点 `/download/index.html`；重复挂载只保留一个 |
 | `js/printers.js` | 导出 PDF：表格/流程图绘制成图片并封装为单页 PDF（先预览、可取消或下载；文件名只用文档名，不含时间/地址等额外信息） |
 | `js/components.js` | 置顶星标 `pinToggle`、区内置顶 `areaPinToggle`、缩放控件 `zoomControls`、附件编辑器、`normUrl` |
 | `js/sync.js` | `RS.sync`：可选云存档（仅 https 生效，file:// 不可用；托管壳同源可用）；邮箱注册/登录、PBKDF2(310k)+AES-GCM 客户端加密整库快照、上传/恢复、时间戳冲突三选（取消/拉取云端/覆盖云端）、自动上传 3s 防抖可开关；状态存 `rsdg_sync`，密码仅内存不落盘 |
@@ -102,6 +102,7 @@
   - 安卓 Capacitor 6 模板缺 `values/colors.xml`（styles.xml 引用 @color），组装脚本必须补；Gradle 依赖 `node_modules/@capacitor/android`，构建机必须先 `npm install`
   - 安卓工程放在含中文的路径时 AGP 会以非 ASCII 路径直接失败，需在 `android/gradle.properties` 加 `android.overridePathCheck=true`（aapt2 实测可正常打包）
   - `/download/` 必须跳过 sw：它是独立静态页，若走缓存优先且导航离线回落 `index.html`，会把下载站变成应用首页；sw.test.js 有回归守卫
+  - 托管网关**不会**把 `/download/` 裸目录映射到 `download/index.html`，会回落成应用首页；所有下载中心入口（应用小圆钮、`.url`、文档、二维码）必须写全 `/download/index.html`
   - 下载页只是前端登录门禁（静态文件本身公开），页面需如实披露；登录复用云存档账号，服务端仍只存密文快照
 
 ## 打包与托管（2026-12-13 新增）
@@ -111,8 +112,8 @@
 - iOS 工程：`python packaging/ios/build.py` → 桌面 `我要记点事\iOS\`（Capacitor 6 Xcode 工程）；签名 IPA 只能 macOS+Xcode 产出，免费 Apple ID 签名 7 天有效
 - Android 工程：`python packaging/android/build.py` → 桌面 `我要记点事\Android\`（Capacitor 6 工程，`server.url` 加载托管站点，云存档同源、打开即最新、SW 离线）；已交付 `我要记点事-1.2.0.apk`（7.5 MB，debug 签名，可直装），同文件上架 `dist/download/wyjdsh-1.2.0.apk`；本次用便携 Corretto 17 + cmdline-tools/SDK 34/build-tools 34.0.0 + Gradle 8.2.1 构建，无需系统安装；版本号取自 `version.json`
 - PWA 托管：Qoder Sites 公开站点 `https://wo-yao-ji-dian-shi-puzjit4zg4a.qoder.zone`（输出目录 `dist/`）；iPhone Safari「添加到主屏幕」使用
-- **改应用资源后必须同步 `dist/` 并重新发布同一站点**（sites-hosting 流程），否则手机端停留旧版；sw 缓存版本同时递增（当前 v26）
-- 下载中心：站点路径 `/download/`，用云存档账号登录后展示 `releases.json` 中的各端版本（苹果版 PWA / Windows 安装包 / Android APK）与二维码；每个端侧应用右下角小圆钮直达；各交付文件夹内也放了 `.url` 快捷方式
+- **改应用资源后必须同步 `dist/` 并重新发布同一站点**（sites-hosting 流程），否则手机端停留旧版；sw 缓存版本同时递增（当前 v27）
+- 下载中心：站点路径 `/download/index.html`，用云存档账号登录后展示 `releases.json` 中的各端版本（苹果版 PWA / Windows 安装包 / Android APK）与二维码；每个端侧应用右下角小圆钮直达；各交付文件夹内也放了 `.url` 快捷方式
 - 发版流程：改功能 → 升 `version.json` 的 `appVersion`（若壳有变，同时升 `installerVersion` 并重建安装包）→ 同步 `js/update.js`/`host.cs`/`build.py` 常量 → 跑 `server-check` 校验 → 发布站点；用户下次打开即弹更新提示
 - 云存档后端：同站点 Function（`server/`，Deno），浏览器同源调 `/functions/v1/app/api/*`；数据库 4 表 users/sessions/snapshots/rate_limits，只存密文与哈希；站点 projectId `01a26e9e-3169-786a-9ee6-1c089ae2ab38`；改后端需 prepare_site 带 `functionDirectory: "server"` 与最新 schemaRef 重新发布
 - **平台网关只放行同源页面调用 Functions**：原生壳（WebView2 虚拟主机、Capacitor）跨域请求在网关层即返回 `sites_gateway_origin_forbidden`，到不了 Function。因此原生端必须加载托管站点（同源），不能直连 API；后端虽已支持 Bearer 令牌 + CORS 白名单（`APP_ORIGINS`），但该通道目前不可用，属预留能力
@@ -122,6 +123,6 @@
 - 9 个开发阶段 + 五轮用户评测修复 + 打包托管 + 云存档（第1步数据契约、第2步后端与前端）全部完成；214 项测试在 file:// 与 http:// 双环境全部通过；稳定基线标签 `v1.0.0`
 - 已交付：四功能区（固定高度内部滚动、区内置顶、拖拽排序含弹性换位动画与青色选中描边、多选删除、富文本含加粗实时状态）+ 七类文件类型色（图标与置顶词条一致）+ 便签（富文本 + 应用内玻璃悬浮小窗：透明度/固定/拖动/拉伸 + Document PiP 桌面小窗）+ 置顶区（紧凑列表内部滚动/右键与长按取消/长按拖动排序）+ 计划表缩放与列号 + 单元格与流程图单框低调底色 + 表/图图标 + 多行箭头 + 收藏夹移动整理 + 备份导出/导入 + 图片型 PDF 导出（预览后可选下载）+ PWA 外壳 + Windows 安装包 + iOS/Android 可构建工程 + Qoder Sites 公开托管
 - 本轮改动：数据契约 version=1 + 导入拒绝未来版本；云存档后端（邮箱密码认证、加密快照、乐观并发、限流）与前端（备份面板入口、可选登录、上传/恢复/冲突三选/自动上传）；sw 不再缓存 `/functions/` API 响应；Windows 宿主 1.1.0 改为加载托管站点（离线+云存档全端一致）
-- 2026-12-13 批次：Windows 宿主 1.2.0（边缘停靠/单实例/位置记忆/0.75 缩放对标 QQ 面板）；手机窄屏触屏整页固定并避开灵动岛安全区；新版本提醒（立即/稍后→一天内或下次启动，`rsdg_update`）；壳版本提示下载新安装包；版本号一致性检查；Android 工程组装与 1.2.0 APK；全端右下角下载入口；下载中心（登录/版本/二维码）；sw v26
+- 2026-12-13 批次：Windows 宿主 1.2.0（边缘停靠/单实例/位置记忆/0.75 缩放对标 QQ 面板）；手机窄屏触屏整页固定并避开灵动岛安全区；新版本提醒（立即/稍后→一天内或下次启动，`rsdg_update`）；壳版本提示下载新安装包；版本号一致性检查；Android 工程组装与 1.2.0 APK；全端右下角下载入口；下载中心（登录/版本/二维码）；sw v27；下载中心入口统一 `/download/index.html`（裸目录被网关回落应用首页）
 - 待办候选：用户内容修改批次；托管站点发布 1.2.0 与下载中心；Android APK 真机安装验收；悬浮窗真实浏览器手测；iOS 原生版待 Mac 签名；Windows 1.2.0 安装包真机验收（停靠/单实例/更新提示/联网首开→断网可用→云存档）
 - 桌面快捷方式：用户可按需自建 `msedge --app=file:///...index.html` 快捷方式（图标用 `icons/` 内 PNG）；开发提示词存档在桌面 `我要记点事-开发提示词.md`

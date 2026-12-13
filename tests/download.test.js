@@ -8,8 +8,8 @@
     try { return fn(phone); } finally { phone.remove(); }
   }
 
-  test('下载入口：地址指向站点 /download/ 页面', function () {
-    assert.equal(RS.download.url, 'https://wo-yao-ji-dian-shi-puzjit4zg4a.qoder.zone/download/');
+  test('下载入口：地址指向站点 /download/index.html（裸目录会被网关回落应用首页）', function () {
+    assert.equal(RS.download.url, 'https://wo-yao-ji-dian-shi-puzjit4zg4a.qoder.zone/download/index.html');
   });
 
   test('下载入口：挂载到 #phone 右下角，重复调用不产生多个按钮', function () {

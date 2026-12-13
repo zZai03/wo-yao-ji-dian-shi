@@ -1,7 +1,7 @@
 (function () {
   const RS = (window.RS = window.RS || {});
 
-  const DOWNLOAD_URL = 'https://wo-yao-ji-dian-shi-puzjit4zg4a.qoder.zone/download/';
+  const DOWNLOAD_URL = 'https://wo-yao-ji-dian-shi-puzjit4zg4a.qoder.zone/download/index.html';
 
   function mount() {
     const phone = document.getElementById('phone');
