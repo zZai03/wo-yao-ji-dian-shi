@@ -81,6 +81,11 @@ namespace RsdgHost
         // 鼠标触到边缘细条再滑出，鼠标离开窗口且应用不在前台一段时间后重新收起。
         const int HotPx = 6;
         const int DockPx = 24;
+
+        // 桌面端不需要手机那么大的界面：整页等比例缩到 75%，窗口约 330×717，接近 QQ 面板体量。
+        const double UiScale = 0.75;
+        const int UiWidth = 440;
+        const int UiHeight = 956;
         static readonly string AppDir = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "我要记点事");
         static readonly string BoundsPath = Path.Combine(AppDir, "window.txt");
@@ -102,10 +107,14 @@ namespace RsdgHost
             float scale = Program.GetDpiForWindow(Handle) / 96f;
             if (scale <= 0) scale = 1;
             var wa = Screen.FromHandle(Handle).WorkingArea;
-            int wCss = Math.Min(480, (int)(wa.Width / scale) - 16);
-            int hCss = Math.Min(1000, (int)(wa.Height / scale) - 16);
-            ClientSize = new Size((int)Math.Round(wCss * scale), (int)Math.Round(hCss * scale));
-            MinimumSize = new Size((int)Math.Round(380 * scale), (int)Math.Round(620 * scale));
+            int wCss = Math.Min(UiWidth, (int)(wa.Width / scale) - 16);
+            int hCss = Math.Min(UiHeight, (int)(wa.Height / scale) - 16);
+            ClientSize = new Size(
+                (int)Math.Round(wCss * UiScale * scale),
+                (int)Math.Round(hCss * UiScale * scale));
+            MinimumSize = new Size(
+                (int)Math.Round(300 * UiScale * scale),
+                (int)Math.Round(500 * UiScale * scale));
             StartPosition = FormStartPosition.CenterScreen;
             RestoreWindowBounds(MinimumSize);
             BackColor = Color.FromArgb(233, 239, 237);
@@ -289,7 +298,8 @@ namespace RsdgHost
                     : (WindowState == FormWindowState.Normal ? Bounds : RestoreBounds);
                 if (r.Width <= 0 || r.Height <= 0) return;
                 Directory.CreateDirectory(AppDir);
-                File.WriteAllText(BoundsPath, r.X + "," + r.Y + "," + r.Width + "," + r.Height);
+                // 第一段是格式版本：2 起带缩放后的新尺寸；旧版 4 段数据在恢复时只沿用位置。
+                File.WriteAllText(BoundsPath, "2," + r.X + "," + r.Y + "," + r.Width + "," + r.Height);
             }
             catch { }
         }
@@ -300,10 +310,17 @@ namespace RsdgHost
             {
                 if (!File.Exists(BoundsPath)) return;
                 string[] parts = File.ReadAllText(BoundsPath).Split(',');
-                if (parts.Length != 4) return;
-                var r = new Rectangle(
-                    int.Parse(parts[0]), int.Parse(parts[1]),
-                    Math.Max(min.Width, int.Parse(parts[2])), Math.Max(min.Height, int.Parse(parts[3])));
+                bool v2 = parts.Length == 5 && parts[0].Trim() == "2";
+                int off = v2 ? 1 : 0;
+                if (!v2 && parts.Length != 4) return;
+                int x = int.Parse(parts[off]);
+                int y = int.Parse(parts[off + 1]);
+                // 旧版存的是放大后的窗口尺寸；升级后沿用位置、改用新的缩小默认尺寸。
+                var r = v2
+                    ? new Rectangle(x, y,
+                        Math.Max(min.Width, int.Parse(parts[3])),
+                        Math.Max(min.Height, int.Parse(parts[4])))
+                    : new Rectangle(x, y, Size.Width, Size.Height);
                 foreach (Screen s in Screen.AllScreens)
                 {
                     Rectangle v = Rectangle.Intersect(r, s.WorkingArea);
@@ -340,6 +357,7 @@ namespace RsdgHost
                 var env = await CoreWebView2Environment.CreateAsync(null, dataDir);
                 await web.EnsureCoreWebView2Async(env);
                 var c = web.CoreWebView2;
+                web.ZoomFactor = UiScale;
                 c.Settings.AreDefaultContextMenusEnabled = false;
                 c.Settings.AreDevToolsEnabled = false;
                 c.Settings.IsStatusBarEnabled = false;
