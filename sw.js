@@ -61,6 +61,8 @@ self.addEventListener('fetch', function (e) {
   if (url.pathname.startsWith('/functions/')) return;
   // 版本检查文件必须每次都走网络，缓存（含 ignoreSearch）会把旧版本号固化，永远不提示更新。
   if (url.pathname.endsWith('/version.json')) return;
+  // 下载中心是独立静态页：不缓存、不回落应用首页，避免离线时误进应用。
+  if (url.pathname.startsWith('/download/')) return;
   e.respondWith(
     caches.match(req, { ignoreSearch: true }).then(function (hit) {
       if (hit) return hit;

@@ -31,6 +31,15 @@
     assert.notOk(e.handled, '版本文件必须原样走网络');
   });
 
+  test('sw: 下载中心页面与二维码不经过缓存，也不回落应用首页', function () {
+    const page = makeEvent(location.origin + '/download/index.html');
+    listeners().fetch(page);
+    assert.notOk(page.handled, '下载页原样走网络');
+    const qr = makeEvent(location.origin + '/download/qr-iphone.png');
+    listeners().fetch(qr);
+    assert.notOk(qr.handled, '下载站资源不被应用缓存接管');
+  });
+
   test('sw: 非 GET 请求不被拦截', function () {
     const e = makeEvent(new URL('index.html', location.href), 'POST');
     listeners().fetch(e);

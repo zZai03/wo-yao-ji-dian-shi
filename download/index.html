@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>下载中心 · 我要记点事</title>
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<main class="wrap">
+  <header class="brand">
+    <a class="logo" href="../" title="回到应用">记</a>
+    <div>
+      <h1>我要记点事</h1>
+      <p>下载中心 · 各端最新版本</p>
+    </div>
+  </header>
+
+  <section id="login-view" class="card login-card">
+    <h2>登录后下载</h2>
+    <p class="sub">与云存档共用同一账号，登录仅用于确认下载资格。</p>
+    <label class="field">
+      <span>邮箱</span>
+      <input id="email" type="email" inputmode="email" autocomplete="username" placeholder="you@example.com">
+    </label>
+    <label class="field">
+      <span>密码</span>
+      <input id="password" type="password" autocomplete="current-password" placeholder="至少 8 位">
+    </label>
+    <div class="row">
+      <button id="btn-login" class="btn primary" type="button">登录</button>
+      <button id="btn-register" class="btn" type="button">注册并登录</button>
+    </div>
+    <p id="login-msg" class="msg" role="status"></p>
+    <p class="fine">还没有账号？可直接注册；密码同时用于加密云存档，请牢记。</p>
+  </section>
+
+  <section id="member-view" hidden>
+    <div class="who">
+      <span>已登录 <b id="who-email"></b></span>
+      <button id="btn-logout" class="link" type="button">退出登录</button>
+    </div>
+
+    <div class="latest">
+      <div>
+        <span class="latest-label">最新版本</span>
+        <strong id="latest-version">—</strong>
+      </div>
+      <span id="latest-date" class="latest-date"></span>
+    </div>
+
+    <div id="platforms" class="grid">
+      <p class="loading">正在读取版本信息…</p>
+    </div>
+
+    <section class="card qr-card">
+      <h2>扫码使用</h2>
+      <p class="sub">苹果版无需安装包：用 Safari 打开后「添加到主屏幕」。</p>
+      <div class="qr-row">
+        <figure>
+          <img src="qr-iphone.png" alt="iPhone 添加到主屏幕二维码" width="333" height="333">
+          <figcaption>iPhone 主屏入口</figcaption>
+        </figure>
+        <figure>
+          <img src="qr-site.png" alt="下载中心二维码" width="333" height="333">
+          <figcaption>本下载页 · 其他设备扫码</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <p class="fine foot">下载页为前端登录门禁，静态文件链接本身未做服务端加密；请勿公开分享安装包直链。</p>
+  </section>
+</main>
+
+<script src="page.js"></script>
+</body>
+</html>
