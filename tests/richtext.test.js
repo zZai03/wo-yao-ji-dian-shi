@@ -581,11 +581,11 @@ test('表格：单元格富文本存储、渲染与 PDF 导出保留样式', fun
   assert.ok(saved.indexOf('<b>重点</b>') >= 0, '加粗入库');
   assert.ok(/color:/.test(saved), '颜色入库');
 
-  const sheet = RS.printers.buildPrintTable(t);
-  const ptd = sheet.querySelector('.print-table td');
-  assert.ok(ptd.querySelector('b'), '导出保留加粗');
-  assert.ok(ptd.querySelector('span'), '导出保留颜色');
-  assert.equal(sheet.querySelectorAll('.print-table td')[3].innerHTML, '甲<br>乙');
+  const runs = RS.printers.richRuns(t.cells[0][0]);
+  assert.ok(runs.some(function (r) { return r.bold && r.text.indexOf('重点') >= 0; }), '导出保留加粗');
+  assert.ok(runs.some(function (r) { return /rgba?\(214, 106, 95/.test(r.color) && r.text.indexOf('红字') >= 0; }), '导出保留颜色');
+  const legacyRuns = RS.printers.richRuns(t.cells[1][1]);
+  assert.equal(legacyRuns.map(function (r) { return r.text; }).join(''), '甲\n乙', '旧纯文本换行保留');
   view.remove();
 });
 

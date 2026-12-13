@@ -38,8 +38,7 @@
     return `${d.getFullYear()}/${pad2(d.getMonth() + 1)}/${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
   }
 
-  function downloadText(filename, text, mime) {
-    const blob = new Blob([text], { type: mime || 'application/json' });
+  function downloadBlob(filename, blob) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -48,6 +47,10 @@
     a.click();
     a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
+  }
+
+  function downloadText(filename, text, mime) {
+    downloadBlob(filename, new Blob([text], { type: mime || 'application/json' }));
   }
 
   function snippet(text, n) {
@@ -65,5 +68,5 @@
     return s;
   }
 
-  RS.util = { el, uid, fmtTime, downloadText, snippet, pad2, colLabel };
+  RS.util = { el, uid, fmtTime, downloadBlob, downloadText, snippet, pad2, colLabel };
 })();

@@ -155,37 +155,60 @@ test('流程图：箭头文字含换行时在编辑器中按多行渲染', funct
   view.remove();
 });
 
-test('导出：箭头多行文字逐行输出', function () {
+test('导出：流程图布局输出标题、节点与多行箭头文字', function () {
   const db = freshDb4();
   const f = M4.createFlowchart(db);
+  M4.renameDoc(f, '发布计划');
   const a = M4.addNode(f, 0, 0, '开始');
   const b = M4.addNode(f, 300, 0, '结束');
   M4.addEdge(f, a.id, b.id, '第一步\n第二步');
-  const sheet = RS.printers.buildPrintFlowchart(f);
-  const label = Array.from(sheet.querySelectorAll('svg text')).find(function (t) { return t.querySelector('tspan'); });
-  assert.ok(label, '导出应包含箭头文字');
-  const spans = label.querySelectorAll('tspan');
-  assert.equal(spans.length, 2);
-  assert.deep(Array.from(spans).map(function (s) { return s.textContent; }), ['第一步', '第二步']);
-  assert.ok(spans[0].getAttribute('y') != null, '首行使用绝对 y 定位');
-  assert.equal(spans[1].getAttribute('dy'), '14', '后续行按 dy 下移');
+  const lay = RS.printers.flowLayout(f);
+  assert.equal(lay.title, '发布计划');
+  assert.equal(lay.nodes.length, 2);
+  assert.equal(lay.edges.length, 1);
+  assert.deep(lay.edges[0].labelLines, ['第一步', '第二步'], '箭头文字逐行拆分');
+  const texts = lay.nodes.map(function (n) { return n.lines.join(''); });
+  assert.ok(texts.indexOf('开始') >= 0 && texts.indexOf('结束') >= 0);
+  assert.ok(lay.width > 0 && lay.height > 0);
 });
 
-test('导出：流程图 PDF 内容包含标题、节点与箭头文字', function () {
+test('导出：流程图绘制为图片并可生成单页 PDF', function () {
   const db = freshDb4();
   const f = M4.createFlowchart(db);
   M4.renameDoc(f, '发布计划');
   const a = M4.addNode(f, 0, 0, '开始');
   const b = M4.addNode(f, 300, 0, '结束');
   M4.addEdge(f, a.id, b.id, '完成');
-  const sheet = RS.printers.buildPrintFlowchart(f);
-  assert.equal(sheet.querySelector('.print-title').textContent, '发布计划');
-  const svg = sheet.querySelector('svg');
-  assert.ok(svg, '应生成 SVG');
-  assert.equal(svg.querySelectorAll('rect').length, 2, '两个节点矩形');
-  const texts = [...svg.querySelectorAll('text')].map(function (t) { return t.textContent; });
-  assert.ok(texts.indexOf('开始') >= 0);
-  assert.ok(texts.indexOf('结束') >= 0);
-  assert.ok(texts.indexOf('完成') >= 0, '箭头文字应出现在导出内容中');
-  assert.equal(svg.querySelectorAll('line').length, 1, '一条连线');
+  const out = RS.printers.renderFlowExport(f);
+  assert.equal(out.canvas.tagName, 'CANVAS', '导出内容为位图');
+  const data = out.canvas.getContext('2d').getImageData(0, 0, out.canvas.width, out.canvas.height).data;
+  let stroke = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i] === 159 && data[i + 1] === 199 && data[i + 2] === 195) stroke++;
+  }
+  assert.ok(stroke > 100, '节点边框与箭头绘入图片');
+  const bytes = RS.printers.pdfFromCanvas(out.canvas, out.width, out.height);
+  let head = '';
+  for (let i = 0; i < 8; i++) head += String.fromCharCode(bytes[i]);
+  assert.equal(head, '%PDF-1.4');
+  assert.equal(RS.printers.pdfFilename(f.name), '发布计划.pdf', '文件名只使用流程图名称');
+});
+
+test('导出：流程图工具栏先预览图片，取消不下载', function () {
+  const db = freshDb4();
+  const f = M4.createFlowchart(db);
+  M4.addNode(f, 0, 0, '开始');
+  const app = { db: db, save: function () {}, rerender: function () {}, go: function () {}, back: function () {}, home: function () {} };
+  const view = RS.views.plansFlow(app, { id: f.id });
+  document.body.append(view);
+  const btn = Array.from(view.querySelectorAll('.tool-btn')).find(function (b) { return b.textContent === '导出 PDF'; });
+  assert.ok(btn, '流程图工具栏提供导出按钮');
+  btn.click();
+  const modal = document.querySelector('#modal-layer .modal-sheet');
+  assert.ok(modal, '导出前弹出预览');
+  assert.ok(modal.querySelector('.export-preview').src.indexOf('data:image/png') === 0);
+  assert.equal(modal.querySelector('.modal-btn.primary').textContent, '下载');
+  modal.querySelector('.modal-btn.ghost').click();
+  assert.equal(document.querySelector('#modal-layer .modal-sheet'), null, '取消后关闭预览');
+  view.remove();
 });

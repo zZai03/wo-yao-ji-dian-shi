@@ -103,18 +103,101 @@ test('表格：列号按 A/B/C… 递增，超过 Z 后进位 AA/AB', function (
   assert.equal(RS.util.colLabel(52), 'BA');
 });
 
-test('导出：表格 PDF 内容构建包含全部文字', function () {
+test('导出：表格绘制为图片，包含标题、全部文字与单元格底色', function () {
   const db = freshDb3();
   const t = M3.createTable(db, 2, 2);
   M3.renameDoc(t, '季度安排');
   M3.setCell(t, 0, 0, '目标');
   M3.setCell(t, 1, 1, '复盘');
-  const sheet = RS.printers.buildPrintTable(t);
-  assert.equal(sheet.querySelector('.print-title').textContent, '季度安排');
-  const tds = sheet.querySelectorAll('.print-table td');
-  assert.equal(tds.length, 4);
-  assert.equal(tds[0].textContent, '目标');
-  assert.equal(tds[3].textContent, '复盘');
+  M3.setCellBg(t, 0, 1, '#eaf1f7');
+
+  const lay = RS.printers.tableLayout(t);
+  assert.equal(lay.title, '季度安排');
+  assert.ok(lay.width > 0 && lay.height > 0);
+  function textOf(cell) {
+    return cell.lines.map(function (line) { return line.map(function (p) { return p.text; }).join(''); }).join('\n');
+  }
+  assert.equal(lay.cells.length, 2);
+  assert.equal(textOf(lay.cells[0][0]), '目标');
+  assert.equal(textOf(lay.cells[1][1]), '复盘');
+
+  const out = RS.printers.renderTableExport(t);
+  assert.equal(out.canvas.tagName, 'CANVAS', '导出内容为位图');
+  assert.ok(out.width > 0 && out.height > 0);
+  const data = out.canvas.getContext('2d').getImageData(0, 0, out.canvas.width, out.canvas.height).data;
+  let bgPixels = 0;
+  let whitePixels = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i] === 234 && data[i + 1] === 241 && data[i + 2] === 247) bgPixels++;
+    if (data[i] === 255 && data[i + 1] === 255 && data[i + 2] === 255) whitePixels++;
+  }
+  assert.ok(bgPixels > 40, '单元格底色绘制到导出图片');
+  assert.ok(whitePixels > bgPixels, '未设底色的区域保持白底');
+});
+
+test('导出：PDF 为单页图片，文件名仅保留名称', function () {
+  const db = freshDb3();
+  const t = M3.createTable(db, 1, 1);
+  M3.renameDoc(t, '月度/计划:2026');
+  const out = RS.printers.renderTableExport(t);
+  const bytes = RS.printers.pdfFromCanvas(out.canvas, out.width, out.height);
+  function asText(u8) {
+    let s = '';
+    for (let i = 0; i < u8.length; i += 4096) {
+      s += String.fromCharCode.apply(null, u8.subarray(i, Math.min(u8.length, i + 4096)));
+    }
+    return s;
+  }
+  const text = asText(bytes);
+  assert.equal(text.slice(0, 8), '%PDF-1.4');
+  assert.ok(text.indexOf('%%EOF') >= 0);
+  assert.ok(text.indexOf('/Subtype /Image') >= 0, '内容为一张图片');
+  assert.ok(text.indexOf('/DCTDecode') >= 0, '使用 JPEG 压缩');
+  assert.ok(text.indexOf('/MediaBox') >= 0);
+  assert.equal(text.indexOf('/Title'), -1, '不写入多余元数据');
+  assert.equal(RS.printers.pdfFilename('月度/计划:2026'), '月度计划2026.pdf');
+  assert.equal(RS.printers.pdfFilename('   '), '未命名.pdf');
+});
+
+test('导出：先预览图片，取消不下载，确认后下载 PDF', function () {
+  const db = freshDb3();
+  const t = M3.createTable(db, 1, 1);
+  M3.setCell(t, 0, 0, '内容');
+  const app = { db: db, save: function () {}, rerender: function () {}, go: function () {}, back: function () {}, home: function () {} };
+  const view = RS.views.plansTable(app, { id: t.id });
+  document.body.append(view);
+
+  const got = [];
+  const real = RS.util.downloadBlob;
+  RS.util.downloadBlob = function (name, blob) { got.push({ name: name, blob: blob }); };
+  try {
+    const btn = Array.from(view.querySelectorAll('.tool-btn')).find(function (b) { return b.textContent === '导出 PDF'; });
+    assert.ok(btn, '工具栏提供导出按钮');
+    btn.click();
+    let modal = document.querySelector('#modal-layer .modal-sheet');
+    assert.ok(modal, '导出前弹出预览');
+    assert.equal(modal.querySelector('.modal-title').textContent, '导出 PDF');
+    const img = modal.querySelector('.export-preview');
+    assert.ok(img && img.src.indexOf('data:image/png') === 0, '预览为生成的图片');
+    assert.equal(got.length, 0, '未确认前不下载');
+    const actions = Array.from(modal.querySelectorAll('.modal-btn'));
+    assert.deep(actions.map(function (b) { return b.textContent; }), ['取消', '下载']);
+
+    actions[0].click();
+    assert.equal(got.length, 0, '取消后不下载');
+    assert.equal(document.querySelector('#modal-layer .modal-sheet'), null, '取消后关闭预览');
+
+    btn.click();
+    modal = document.querySelector('#modal-layer .modal-sheet');
+    modal.querySelector('.modal-btn.primary').click();
+    assert.equal(got.length, 1, '点击下载后生成文件');
+    assert.equal(got[0].name, '表格 1.pdf', '文件名只使用表格名称');
+    assert.equal(got[0].blob.type, 'application/pdf');
+    assert.ok(got[0].blob.size > 500, 'PDF 内容非空');
+  } finally {
+    RS.util.downloadBlob = real;
+  }
+  view.remove();
 });
 
 test('表格：单元格底色默认为空，可按格设置/清除且非法值被拒绝', function () {
@@ -223,13 +306,27 @@ test('表格：选中单元格后可从底色盘点选或恢复默认，各格�
   view.remove();
 });
 
-test('导出：单元格底色写入打印表格并强制打印背景色', function () {
+test('导出：单元格底色按格铺到图片，未设色的格子保持白底', function () {
   const db = freshDb3();
   const t = M3.createTable(db, 1, 2);
   M3.setCellBg(t, 0, 1, '#eaf1f7');
-  const sheet = RS.printers.buildPrintTable(t);
-  const tds = sheet.querySelectorAll('.print-table td');
-  assert.equal(tds[0].style.background, '', '未设底色的单元格不铺背景');
-  assert.equal(tds[1].style.background, 'rgb(234, 241, 247)', '对应单元格写入底色');
-  assert.equal(String(tds[1].style.printColorAdjust || tds[1].style.webkitPrintColorAdjust), 'exact', '打印时保留背景色');
+  const lay = RS.printers.tableLayout(t);
+  assert.ok(lay.bg['0:1'] === '#eaf1f7');
+  assert.equal(lay.bg['0:0'], undefined);
+  const out = RS.printers.renderTableExport(t);
+  const data = out.canvas.getContext('2d').getImageData(0, 0, out.canvas.width, out.canvas.height).data;
+  let coloredLeft = 0;
+  let coloredRight = 0;
+  const mid = (26 + lay.colW[0]) * (out.canvas.width / out.width);
+  for (let y = 0; y < out.canvas.height; y++) {
+    for (let x = 0; x < out.canvas.width; x++) {
+      const i = (y * out.canvas.width + x) * 4;
+      if (data[i] === 234 && data[i + 1] === 241 && data[i + 2] === 247) {
+        if (x < mid) coloredLeft++;
+        else coloredRight++;
+      }
+    }
+  }
+  assert.equal(coloredLeft, 0, '左格未设色不铺底色');
+  assert.ok(coloredRight > 40, '右格底色绘入图片');
 });

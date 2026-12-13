@@ -305,7 +305,7 @@
       el('button', { class: 'tool-btn', text: '＋ 列', title: '在右侧添加一列', onclick: function () { dimChange(function () { model.addCol(t); }); } }),
       el('button', { class: 'tool-btn', text: '－ 列', title: '删除最后一列', onclick: function () { dimChange(function () { model.removeCol(t); }); } }),
       cellWrap,
-      el('button', { class: 'tool-btn', text: '导出 PDF', onclick: function () { RS.printers.printTable(t); } }),
+      el('button', { class: 'tool-btn', text: '导出 PDF', title: '生成 PDF 图片，可选择下载', onclick: function () { RS.printers.exportTable(t); } }),
       comp.zoomControls({
         onChange: function (z) {
           zoomValue = z;
@@ -407,7 +407,7 @@
 
     const toolbar = el('div', { class: 'toolbar' },
       el('button', { class: 'tool-btn', text: '＋ 框', onclick: function () { addNewNode(); } }),
-      el('button', { class: 'tool-btn', text: '导出 PDF', onclick: function () { RS.printers.printFlowchart(fc); } }),
+      el('button', { class: 'tool-btn', text: '导出 PDF', title: '生成 PDF 图片，可选择下载', onclick: function () { RS.printers.exportFlowchart(fc); } }),
       comp.zoomControls({
         onChange: function (z) {
           if (canvas) canvas.style.zoom = z;
