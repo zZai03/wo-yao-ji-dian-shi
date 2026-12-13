@@ -30,8 +30,15 @@ export function clearSessionCookie() {
   return `${SESSION_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
 }
 
-// 只读取本应用自己的 Cookie；重复或超长一律视为无效，不猜测、不回退。
+// 会话令牌两种携带方式：原生壳用 Authorization: Bearer（跨域无 Cookie），
+// 网页版用本应用自己的 __Host- Cookie。重复或超长一律视为无效，不猜测、不回退。
 function sessionTokenFrom(request) {
+  const auth = request.headers.get('authorization');
+  if (auth != null && auth !== '') {
+    const m = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(auth);
+    if (!m) throw new AppError('invalid_credentials', 400);
+    return m[1];
+  }
   const header = request.headers.get('cookie') ?? '';
   if (!header) return null;
   if (header.length > MAX_COOKIE_HEADER) throw new AppError('invalid_credentials', 400);

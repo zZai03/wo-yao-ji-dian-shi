@@ -2,7 +2,7 @@
 // 应用身份一律来自本应用自己的会话校验（数据库中的会话摘要），
 // 绝不使用 ctx.user、平台身份、Host 头或浏览器提交的归属字段。
 // 快照密文由客户端加密，服务端只存储不透明串，不理解也不校验其内容。
-import { AppError, applicationPath, errorJson, json, readJson, requireTrustedOrigin, rows, SNAPSHOT_MAX_CHARS } from './http.mjs';
+import { AppError, applicationPath, corsHeaders, corsOriginFor, errorJson, json, readJson, requireTrustedOrigin, rows, withCors, SNAPSHOT_MAX_CHARS } from './http.mjs';
 import { canonicalEmail, validatePassword, validateSnapshotBody } from './validate.mjs';
 import { hashPassword, verifyPassword, verifyPasswordAgainstDummy } from './passwords.mjs';
 import { SESSION_TTL_MS, clearSessionCookie, createSession, revokeSession, sessionCookie, validateSession } from './sessions.mjs';
@@ -80,7 +80,7 @@ async function register(db, request) {
   }
 
   const { token } = await createSession(db, id);
-  return json({ user: { id, email } }, 201, { 'set-cookie': sessionCookie(token, SESSION_TTL_SECONDS) });
+  return json({ user: { id, email }, sessionToken: token }, 201, { 'set-cookie': sessionCookie(token, SESSION_TTL_SECONDS) });
 }
 
 async function login(db, request) {
@@ -112,7 +112,7 @@ async function login(db, request) {
   try {
     await db.from('sessions').delete().lt('expires_at', new Date().toISOString());
   } catch { /* 保留策略失败不阻断登录 */ }
-  return json({ user: { id: user.id, email: user.email } }, 200, { 'set-cookie': sessionCookie(token, SESSION_TTL_SECONDS) });
+  return json({ user: { id: user.id, email: user.email }, sessionToken: token }, 200, { 'set-cookie': sessionCookie(token, SESSION_TTL_SECONDS) });
 }
 
 async function logout(db, request) {
@@ -192,6 +192,11 @@ async function putSnapshot(db, request) {
 }
 
 async function route(db, request, origin) {
+  const corsOrigin = corsOriginFor(request);
+  if (request.method === 'OPTIONS') {
+    if (!corsOrigin) throw new AppError('origin_forbidden', 403);
+    return new Response(null, { status: 204, headers: corsHeaders(corsOrigin) });
+  }
   requireTrustedOrigin(request, origin);
   const path = applicationPath(request);
 
@@ -217,12 +222,13 @@ async function route(db, request, origin) {
 // 依赖注入只用于本地测试；ctx 只用于取 request，不使用其中的平台身份。
 export function createApplication({ db, origin }) {
   return async function handle(ctx) {
+    const corsOrigin = corsOriginFor(ctx.request);
     try {
-      return await route(db, ctx.request, typeof origin === 'function' ? origin() : origin);
+      return withCors(await route(db, ctx.request, typeof origin === 'function' ? origin() : origin), corsOrigin);
     } catch (error) {
-      if (error instanceof SessionRequired) return unauthorized(error.state);
-      if (error instanceof AppError) return errorJson(error.code, error.status);
-      return errorJson('service_unavailable', 503);
+      if (error instanceof SessionRequired) return withCors(unauthorized(error.state), corsOrigin);
+      if (error instanceof AppError) return withCors(errorJson(error.code, error.status), corsOrigin);
+      return withCors(errorJson('service_unavailable', 503), corsOrigin);
     }
   };
 }

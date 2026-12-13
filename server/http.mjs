@@ -4,6 +4,39 @@
 // 站点固定公开来源（非密钥的站点常量）。校验时不读取请求的 Host / Forwarded 头。
 export const PUBLIC_ORIGIN = 'https://wo-yao-ji-dian-shi-puzjit4zg4a.qoder.zone';
 
+// 原生壳来源白名单：Windows WebView2 虚拟主机、Capacitor（iOS/安卓）。
+// 这些来源跨域调用时浏览器不会附带 Cookie（无 Access-Control-Allow-Credentials），
+// 只能走 Authorization 令牌认证，因此放开写请求不构成 CSRF 通道。
+export const APP_ORIGINS = [
+  'https://app.wyjdsh',
+  'capacitor://localhost',
+  'ionic://localhost',
+  'http://localhost',
+  'https://localhost',
+];
+
+export function corsOriginFor(request) {
+  const origin = request.headers.get('origin');
+  return origin && APP_ORIGINS.includes(origin) ? origin : null;
+}
+
+export function corsHeaders(origin) {
+  return {
+    'access-control-allow-origin': origin,
+    'access-control-allow-methods': 'GET, POST, PUT, OPTIONS',
+    'access-control-allow-headers': 'content-type, authorization',
+    'access-control-max-age': '86400',
+    vary: 'Origin',
+  };
+}
+
+export function withCors(response, origin) {
+  if (!origin) return response;
+  const headers = new Headers(response.headers);
+  for (const [k, v] of Object.entries(corsHeaders(origin))) headers.set(k, v);
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
 export const BODY_LIMIT_BYTES = 8192;
 // 整库加密快照（含图片附件）可能达到数 MB；上限按字符数计（base64url 全 ASCII）。
 export const SNAPSHOT_MAX_CHARS = 8 * 1024 * 1024;
@@ -34,13 +67,14 @@ export function applicationPath(request) {
   return match[1] || '/';
 }
 
-// 不安全方法必须来自固定来源（SameSite=Lax Cookie 之外的第二道 CSRF 防线）。
+// 不安全方法必须来自固定来源或原生壳白名单（SameSite=Lax Cookie 之外的第二道 CSRF 防线）。
 export function requireTrustedOrigin(request, origin = PUBLIC_ORIGIN) {
   let configured;
   try { configured = new URL(origin || PUBLIC_ORIGIN); } catch { throw new AppError('application_auth_not_configured', 503); }
   if (configured.protocol !== 'https:' || configured.origin !== (origin || PUBLIC_ORIGIN)) throw new AppError('application_auth_not_configured', 503);
   if (['GET', 'HEAD', 'OPTIONS'].includes(request.method)) return;
-  if (request.headers.get('origin') !== (origin || PUBLIC_ORIGIN)) throw new AppError('origin_forbidden', 403);
+  const from = request.headers.get('origin');
+  if (from !== (origin || PUBLIC_ORIGIN) && !APP_ORIGINS.includes(from)) throw new AppError('origin_forbidden', 403);
 }
 
 // 按实际流读取的字节数设上限，不信任 Content-Length。

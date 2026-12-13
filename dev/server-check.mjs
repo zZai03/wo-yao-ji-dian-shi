@@ -9,11 +9,12 @@ const ORIGIN = 'https://wo-yao-ji-dian-shi-puzjit4zg4a.qoder.zone';
 const db = createFakeDb();
 const handle = createApplication({ db, origin: () => ORIGIN });
 
-function req(path, { method = 'GET', body, cookie, origin = ORIGIN } = {}) {
+function req(path, { method = 'GET', body, cookie, auth, origin = ORIGIN } = {}) {
   const headers = {};
   if (body !== undefined) headers['content-type'] = 'application/json';
   if (origin) headers.origin = origin;
   if (cookie) headers.cookie = cookie;
+  if (auth) headers.authorization = auth;
   return new Request(ORIGIN + '/functions/v1/app' + path, {
     method, headers, body: body === undefined ? undefined : JSON.stringify(body),
   });
@@ -155,6 +156,46 @@ let cookieA;
   ok('第 10 次失败仍 401（配额内）', last.status === 401);
   const r = await call('/api/login', { method: 'POST', body: { email: 'limit@example.com', password: 'wrong-password-xx' } });
   ok('超出窗口配额 429', r.status === 429 && (await bodyOf(r)).error === 'rate_limited');
+}
+
+// 原生壳：令牌认证与 CORS 白名单
+{
+  const reg = await call('/api/register', { method: 'POST', body: { email: 'token@example.com', password: PASS } });
+  const regBody = await bodyOf(reg);
+  const token = regBody.sessionToken;
+  ok('注册返回 43 位会话令牌', reg.status === 201 && /^[A-Za-z0-9_-]{43}$/.test(token || ''));
+  const bearer = 'Bearer ' + token;
+
+  const r1 = await call('/api/me', { auth: bearer, origin: 'https://app.wyjdsh' });
+  ok('Windows 虚拟主机来源 Bearer me 200', r1.status === 200 && (await bodyOf(r1)).user.email === 'token@example.com');
+  ok('跨域响应带 CORS 头', r1.headers.get('access-control-allow-origin') === 'https://app.wyjdsh');
+
+  const r2 = await call('/api/snapshot', { method: 'PUT', auth: bearer, origin: 'capacitor://localhost', body: { ciphertext: 'VE9LRU4', schemaVersion: 1, updatedAt: 9000, baseUpdatedAt: null } });
+  ok('Capacitor 来源 Bearer 首传 201', r2.status === 201);
+  const r3 = await call('/api/snapshot', { auth: bearer, origin: 'ionic://localhost' });
+  ok('iOS 来源 Bearer 读回快照', r3.status === 200 && (await bodyOf(r3)).snapshot.ciphertext === 'VE9LRU4');
+
+  const r4 = await call('/api/snapshot', { method: 'OPTIONS', origin: 'capacitor://localhost' });
+  ok('预检 204 且允许 authorization 头', r4.status === 204 && (r4.headers.get('access-control-allow-headers') || '').includes('authorization'));
+  const r5 = await call('/api/snapshot', { method: 'OPTIONS', origin: 'https://evil.example' });
+  ok('非白名单预检 403', r5.status === 403);
+
+  const r6 = await call('/api/snapshot', { method: 'PUT', origin: 'https://app.wyjdsh', body: { ciphertext: 'QUJD', schemaVersion: 1, updatedAt: 9100, baseUpdatedAt: 9000 } });
+  ok('白名单来源无令牌写 401', r6.status === 401);
+  const r7 = await call('/api/me', { auth: 'Bearer ' + 'x'.repeat(43), origin: 'https://app.wyjdsh' });
+  ok('伪造令牌 401', r7.status === 401);
+  const r8 = await call('/api/me', { auth: 'Basic abc', origin: 'https://app.wyjdsh' });
+  ok('非 Bearer 认证头 400', r8.status === 400);
+  const r9 = await call('/api/me', { auth: bearer, cookie: SESSION_COOKIE + '=' + 'x'.repeat(43), origin: 'https://app.wyjdsh' });
+  ok('Bearer 优先于 Cookie', r9.status === 200);
+
+  const r10 = await call('/api/logout', { method: 'POST', auth: bearer, origin: 'https://app.wyjdsh' });
+  ok('Bearer 退出 200', r10.status === 200);
+  const r11 = await call('/api/me', { auth: bearer, origin: 'https://app.wyjdsh' });
+  ok('退出后令牌失效', r11.status === 401);
+
+  const login = await call('/api/login', { method: 'POST', body: { email: 'token@example.com', password: PASS } });
+  ok('登录也返回会话令牌', login.status === 200 && /^[A-Za-z0-9_-]{43}$/.test((await bodyOf(login)).sessionToken || ''));
 }
 
 console.log(`\n全部通过：${passed} 项`);
