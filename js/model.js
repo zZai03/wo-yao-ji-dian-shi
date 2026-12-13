@@ -574,8 +574,6 @@
   }
 
   RS.model = {
-    AREA_LABELS: AREA_LABELS,
-    TYPE_LABELS: TYPE_LABELS,
     touch: touch,
     setNote: setNote,
     setMotto: setMotto,

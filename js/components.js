@@ -185,7 +185,6 @@
 
   function attachmentsEditor(app, doc, label) {
     const box = el('div', { class: 'panel' });
-    let linkBtn = null;
 
     function build() {
       box.innerHTML = '';
@@ -281,14 +280,13 @@
     }
 
     function addLink() {
-      let m = null;
       const urlInput = el('input', { class: 'text-input', type: 'text', placeholder: '粘贴网址或整段分享文字' });
       const labelInput = el('input', { class: 'text-input', type: 'text', placeholder: '给链接起个名字（可留空）' });
       const body = el('div', null,
         el('div', { class: 'field-label', text: '链接地址' }), urlInput,
         el('div', { class: 'field-label', text: '链接名称' }), labelInput
       );
-      m = ui.openModal({
+      ui.openModal({
         title: '添加链接',
         body: body,
         actions: [
@@ -307,11 +305,24 @@
         ]
       });
       setTimeout(function () { urlInput.focus(); }, 60);
-      void m; void linkBtn;
     }
 
     build();
     return box;
+  }
+
+  async function createNamed(app, opts) {
+    const name = await ui.promptDialog(opts.title, {
+      label: '文件名称',
+      value: model.suggestName(opts.list, opts.base),
+      okText: '完成'
+    });
+    if (name == null) return null;
+    const doc = opts.create(name);
+    if (opts.rename !== false && name.trim()) model.renameDoc(doc, name);
+    app.save();
+    app.rerender();
+    return { doc: doc, name: name };
   }
 
   RS.components = {
@@ -320,6 +331,7 @@
     zoomControls: zoomControls,
     multiSelect: multiSelect,
     attachmentsEditor: attachmentsEditor,
+    createNamed: createNamed,
     normUrl: normUrl
   };
 })();

@@ -61,7 +61,7 @@
     return new Promise(function (resolve) {
       let settled = false;
       function done(v) { if (!settled) { settled = true; resolve(v); } }
-      const m = openModal({
+      openModal({
         title: opts.title || '请确认',
         body: el('p', { class: 'modal-msg', text: message }),
         actions: [
@@ -74,7 +74,6 @@
         ],
         onClose: function () { done(false); }
       });
-      void m;
     });
   }
 

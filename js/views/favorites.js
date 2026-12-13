@@ -167,31 +167,28 @@
     const addRow = el('div', { class: 'toolbar', style: { marginTop: '14px' } });
     addRow.append(el('button', {
       class: 'primary-btn', style: { flex: '1', width: 'auto' }, text: '＋ 收藏夹',
-      onclick: async function () {
-        const name = await ui.promptDialog('新建收藏夹', {
-          label: '文件名称',
-          value: model.suggestName(model.favChildren(db, node.id), '收藏夹'),
-          okText: '完成'
+      onclick: function () {
+        comp.createNamed(app, {
+          title: '新建收藏夹',
+          base: '收藏夹',
+          list: model.favChildren(db, node.id),
+          rename: false,
+          create: function (name) { return model.createCollection(db, node.id, name); }
+        }).then(function (r) {
+          if (r && !r.name.trim()) ui.toast('已创建收藏夹，可在「⋯」中重命名');
         });
-        if (name == null) return;
-        const n = model.createCollection(db, node.id, name);
-        app.save();
-        app.rerender();
-        if (n && !name.trim()) ui.toast('已创建收藏夹，可在「⋯」中重命名');
       }
     }));
     addRow.append(el('button', {
       class: 'primary-btn', style: { flex: '1', width: 'auto' }, text: '＋ 收藏',
-      onclick: async function () {
-        const name = await ui.promptDialog('新建收藏', {
-          label: '文件名称',
-          value: model.suggestName(model.favChildren(db, node.id), '新收藏'),
-          okText: '完成'
+      onclick: function () {
+        comp.createNamed(app, {
+          title: '新建收藏',
+          base: '新收藏',
+          list: model.favChildren(db, node.id),
+          rename: false,
+          create: function (name) { return model.createItem(db, node.id, name); }
         });
-        if (name == null) return;
-        model.createItem(db, node.id, name);
-        app.save();
-        app.rerender();
       }
     }));
     view.append(addRow);

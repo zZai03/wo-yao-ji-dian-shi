@@ -72,5 +72,5 @@
     return lines;
   }
 
-  RS.flowgeom = { rectCenter: rectCenter, clipSegment: clipSegment, midPoint: midPoint, wrapText: wrapText, charWidth: charWidth };
+  RS.flowgeom = { clipSegment: clipSegment, midPoint: midPoint, wrapText: wrapText };
 })();

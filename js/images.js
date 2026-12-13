@@ -41,5 +41,5 @@
     return canvas.toDataURL('image/jpeg', quality);
   }
 
-  RS.images = { compressImage: compressImage, readAsDataUrl: readAsDataUrl };
+  RS.images = { compressImage: compressImage };
 })();

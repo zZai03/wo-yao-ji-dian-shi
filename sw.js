@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rsdg-shell-v20';
+const CACHE_NAME = 'rsdg-shell-v21';
 const SHELL = [
   './',
   './index.html',

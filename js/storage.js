@@ -401,11 +401,9 @@
     normalizeDb: normalizeDb,
     createMemoryBackend: createMemoryBackend,
     createLocalStorageBackend: createLocalStorageBackend,
-    createIndexedDbBackend: createIndexedDbBackend,
     pickBrowserBackend: pickBrowserBackend,
     loadDb: loadDb,
     createAutoSaver: createAutoSaver,
-    readMirror: readMirror,
-    MIRROR_KEY: MIRROR_KEY
+    readMirror: readMirror
   };
 })();
