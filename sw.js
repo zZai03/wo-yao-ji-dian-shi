@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rsdg-shell-v22';
+const CACHE_NAME = 'rsdg-shell-v23';
 const SHELL = [
   './',
   './index.html',
@@ -14,6 +14,7 @@ const SHELL = [
   './js/ui.js',
   './js/printers.js',
   './js/components.js',
+  './js/sync.js',
   './js/notepip.js',
   './js/sortable.js',
   './js/views/home.js',

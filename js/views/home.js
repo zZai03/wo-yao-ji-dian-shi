@@ -124,6 +124,10 @@
       class: 'menu-item', text: '导入备份文件（会覆盖当前数据）',
       onclick: function () { m.close(); importBackupPick(app); }
     }));
+    body.append(el('button', {
+      class: 'menu-item', text: '云存档（网页版登录同步）',
+      onclick: function () { m.close(); RS.sync.openPanel(app); }
+    }));
     body.append(el('div', {
       class: 'hint',
       text: '数据保存在本机浏览器中。建议定期导出备份，防止清除浏览器数据或更换设备时丢失。'

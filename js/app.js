@@ -99,6 +99,7 @@
 
     app.renderView(false);
     RS.notePip.restore(app);
+    RS.sync.attach(app);
     if (loaded.corrupted) RS.ui.toast('检测到本地数据异常，已恢复为安全格式');
     if (recoveredFromMirror) RS.ui.toast('已从本地镜像恢复数据');
     registerServiceWorker();
