@@ -14,7 +14,7 @@ OUT = Path.home() / 'Desktop' / '我要记点事' / 'Windows'
 CSC = Path('C:/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe')
 NUPKG_URL = 'https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/1.0.2903.40'
 SDK_DLLS = ['Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.WinForms.dll', 'WebView2Loader.dll']
-VERSION = '1.2.0'
+VERSION = '1.3.0'
 
 
 def run(cmd):

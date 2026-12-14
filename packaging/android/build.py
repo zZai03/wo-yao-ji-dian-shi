@@ -22,7 +22,7 @@ TEMPLATE = WORK / 'android_template'
 OUT = Path.home() / 'Desktop' / '我要记点事' / 'Android'
 CLI_TGZ = WORK / 'capcli.tgz'
 CLI_URL = 'https://registry.npmjs.org/@capacitor/cli/-/cli-6.2.1.tgz'
-APP_ITEMS = ['index.html', 'manifest.webmanifest', 'sw.js', 'version.json', 'css', 'js', 'fonts', 'icons']
+APP_ITEMS = ['index.html', 'manifest.webmanifest', 'sw.js', 'version.json', 'css', 'js', 'fonts', 'icons', 'img']
 APP_ID = 'com.rsdg.wyjdsh'
 APP_NAME = '我要记点事'
 SITE_URL = 'https://wo-yao-ji-dian-shi-puzjit4zg4a.qoder.zone'
@@ -111,6 +111,14 @@ def patch_gradle():
         '  postBuildExtras()\n'
         '}\n',
         encoding='utf-8')
+
+
+def patch_gradle_props():
+    p = OUT / 'android' / 'gradle.properties'
+    s = p.read_text(encoding='utf-8')
+    if 'android.overridePathCheck' not in s:
+        s = s.rstrip() + '\n\n# 工程路径含中文时 AGP 会拒绝非 ASCII 路径，显式放行\nandroid.overridePathCheck=true\n'
+        p.write_text(s, encoding='utf-8')
 
 
 def patch_manifest():
@@ -285,6 +293,7 @@ def main():
     copy_tree()
     patch_strings()
     patch_gradle()
+    patch_gradle_props()
     patch_manifest()
     patch_theme()
     make_icons()

@@ -1,14 +1,14 @@
 {
-  "latest": "1.2.0",
-  "updatedAt": "2026-12-13",
+  "latest": "1.3.0",
+  "updatedAt": "2026-12-14",
   "items": [
     {
       "id": "iphone",
       "kind": "apple",
       "name": "苹果版",
       "platform": "iPhone / iPad · PWA",
-      "version": "1.2.0",
-      "date": "2026-12-13",
+      "version": "1.3.0",
+      "date": "2026-12-14",
       "url": "../",
       "action": "打开使用",
       "note": "用 Safari 打开后点「分享 → 添加到主屏幕」，之后像 App 一样使用；数据留在本机。"
@@ -18,9 +18,9 @@
       "kind": "windows",
       "name": "Windows 版",
       "platform": "Windows 10 / 11",
-      "version": "1.2.0",
-      "date": "2026-12-13",
-      "url": "wyjdsh-setup-1.2.0.exe",
+      "version": "1.3.0",
+      "date": "2026-12-14",
+      "url": "wyjdsh-setup-1.3.0.exe",
       "action": "下载安装包",
       "note": "支持屏幕边缘停靠、单实例、窗口位置记忆与云存档；首次使用需联网打开一次。"
     },
@@ -29,9 +29,9 @@
       "kind": "android",
       "name": "安卓版",
       "platform": "Android",
-      "version": "1.2.0",
-      "date": "2026-12-13",
-      "url": "wyjdsh-1.2.0.apk",
+      "version": "1.3.0",
+      "date": "2026-12-14",
+      "url": "wyjdsh-1.3.0.apk",
       "action": "下载 APK",
       "note": "Android 6.0 及以上，允许浏览器安装未知来源应用即可直接安装；界面与苹果版一致，加载线上最新版。"
     }

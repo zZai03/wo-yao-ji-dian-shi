@@ -5,7 +5,7 @@
   const RS = (window.RS = window.RS || {});
   const KEY = 'rsdg_update';
   const DAY = 24 * 60 * 60 * 1000;
-  const currentVersion = '1.2.0';
+  const currentVersion = '1.3.0';
 
   function available() {
     return location.protocol === 'https:';

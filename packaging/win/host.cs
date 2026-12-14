@@ -75,7 +75,7 @@ namespace RsdgHost
     class MainForm : Form
     {
         // 宿主版本随安装包发布递增；页面据此提示安装包更新（与 js/update.js、version.json 同版本号）。
-        const string HostVersion = "1.2.0";
+        const string HostVersion = "1.3.0";
 
         // 贴边停靠（QQ 消息栏式）：拖到屏幕任意边缘自动吸附并收起，只留细条；
         // 鼠标触到边缘细条再滑出，鼠标离开窗口且应用不在前台一段时间后重新收起。
