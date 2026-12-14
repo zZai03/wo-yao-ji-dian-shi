@@ -154,11 +154,11 @@ test('背景画：白天个性挂载 SVG，夜间与经典不挂载', function (
     art = phone.querySelector('.skin-art');
     assert.ok(art.classList.contains('skin-art-composed'), '场景皮肤标记 composed 层');
     assert.ok(art.querySelector('svg.skin-scene'), '场景皮肤内嵌重绘场景 SVG');
-    assert.ok(art.querySelector('svg .skin-kit-heart'), '爱心小猫按新参考重绘在场');
-    assert.ok(art.querySelector('svg .skin-kit-blow'), '吹气小猫按新参考重绘在场');
-    assert.ok(art.querySelector('svg .skin-kit-nose'), '捂鼻子小猫按新参考重绘在场');
-    assert.ok(art.querySelector('svg .skin-kit-loaf'), '趴地小猫按同风格重绘在场');
-    assert.equal(art.querySelectorAll('img.skin-actor').length, 0, '月薪喵无抠图/截图素材，小猫全部融入场景');
+    assert.ok(art.querySelector('.skin-kit-heart img.skin-actor'), '爱心小猫为用户原图抠图');
+    assert.ok(art.querySelector('.skin-kit-blow img.skin-actor'), '吹气小猫为用户原图抠图');
+    assert.ok(art.querySelector('.skin-kit-nose img.skin-actor'), '捂鼻子小猫为用户原图抠图');
+    assert.ok(art.querySelector('.skin-kit-loaf img.skin-actor'), '趴地小猫为原图抠图');
+    assert.equal(art.querySelectorAll('img.skin-actor').length, 5, '四只猫+吹气团共 5 张原图抠图');
     assert.equal(phone.querySelectorAll('.skin-art').length, 1, '场景切换不重复挂载');
     SK.mountArt({ skin: 'sky', mode: 'night' });
     assert.equal(phone.querySelector('.skin-art'), null, '纯夜间移除背景画');
@@ -193,7 +193,10 @@ test('场景皮肤：抠图素材在底部空白带，功能区按键与卡片�
     else assert.ok(layer.querySelector('svg.skin-scene'), id + ' 重绘场景为 SVG');
     const actors = Array.prototype.slice.call(layer.querySelectorAll('img.skin-actor'));
     if (id === 'salary-cat') {
-      assert.equal(actors.length, 0, '月薪喵四只小猫全部为场景 SVG 手绘，无抠图素材');
+      assert.equal(actors.length, 5, '月薪喵四只猫+吹气团共 5 张原图抠图');
+      actors.forEach(function (im) {
+        assert.ok(/kit-(heart|nose|blow|blow-puff|loaf)\.png$/.test(im.getAttribute('src')), '抠图来源为原图素材 kit-*.png');
+      });
       const heart = layer.querySelector('.skin-kit-heart').getBoundingClientRect();
       assert.ok(heart.top > 0 && heart.bottom <= topRect.top + 8, '爱心小猫立在标题右侧、便签卡片上沿');
       Array.prototype.forEach.call(view.querySelectorAll('.head-actions button'), function (b) {
@@ -204,6 +207,8 @@ test('场景皮肤：抠图素材在底部空白带，功能区按键与卡片�
       });
       const blow = layer.querySelector('.skin-kit-blow').getBoundingClientRect();
       assert.ok(blow.top < topRect.bottom && blow.bottom > topRect.top, '吹气小猫卡在置顶卡片边缘（部分被卡片挡住）');
+      const puff = layer.querySelector('.skin-kit-puff').getBoundingClientRect();
+      assert.ok(puff.bottom <= blow.top + 2, '吹气团悬在小猫头顶上方');
       Array.prototype.forEach.call(view.querySelectorAll('.area-grid .area-btn'), function (b) {
         const br = b.getBoundingClientRect();
         const bx = Math.min(blow.right, br.right) - Math.max(blow.left, br.left);
@@ -244,7 +249,7 @@ test('场景皮肤：抠图素材在底部空白带，功能区按键与卡片�
       assert.equal(actors.length, 1, id + ' 单抠图素材');
     }
     const pr = phone.getBoundingClientRect();
-    actors.forEach(function (actor) {
+    if (id !== 'salary-cat') actors.forEach(function (actor) {
       const ar = actor.getBoundingClientRect();
       if (id !== 'salary-cat') assert.ok(ar.width >= 150, id + ' 素材足够大：' + ar.width);
       assert.ok(ar.top >= gridRect.bottom - 0.5, id + ' 素材顶边在功能区之下：' + ar.top + ' vs ' + gridRect.bottom);

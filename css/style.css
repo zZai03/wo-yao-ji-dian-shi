@@ -651,7 +651,17 @@ a.attach-link { color: var(--accent-ink); text-decoration: none; display: block;
   animation: skinBob 4.6s ease-in-out infinite alternate;
 }
 @keyframes skinBob { from { transform: translateY(0); } to { transform: translateY(-4px); } }
-/* 月薪喵：四只小猫全部为场景 SVG 手绘（含底部带捂鼻小猫与趴地小猫），无抠图素材 */
+/* 月薪喵：四只小猫为用户原图像素抠图（kit-*.png），固定盒尺寸只调位置与比例 */
+.skin-kit { position: absolute; z-index: 1; }
+.skin-kit .skin-actor {
+  position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+  filter: none; animation: none;
+}
+[data-skin="salary-cat"] .skin-kit-heart { left: 236px; top: 26px; width: 64.3px; height: 68px; }
+[data-skin="salary-cat"] .skin-kit-blow { left: 415.8px; top: 463px; width: 52.7px; height: 60px; }
+[data-skin="salary-cat"] .skin-kit-nose { left: 55px; top: 750px; width: 186.7px; height: 200px; }
+[data-skin="salary-cat"] .skin-kit-loaf { left: 252px; top: 900px; width: 86px; height: 40.9px; }
+[data-skin="salary-cat"] .skin-kit-puff { left: 6px; top: -19px; width: 13.3px; height: 15.6px; }
 /* 日出·印象：整幅参考画放大上移——太阳到主界面上方、小船落到功能区按键之下，右下角水印被取景裁掉 */
 .skin-monet-bg { position: absolute; width: 672px; height: 1463px; left: -88px; top: -309px; max-width: none; display: block; }
 [data-skin="nianhu"] .skin-actor { width: 264px; height: 140px; left: 50%; margin-left: -132px; bottom: 22px; }

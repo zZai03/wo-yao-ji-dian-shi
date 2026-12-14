@@ -650,77 +650,20 @@
     return '<img class="skin-actor' + (cls ? ' ' + cls : '') + '" src="' + IMG_BASE + file + '" alt="">';
   }
 
-  // 月薪喵：按参考图红框三只忠实重绘——连贯白色身体+棕毛帽、蓝色竖线眼、粗棕描边、蓬松尾巴
-  const KIT = { out: '#5c322c', fur: '#d8b28c', white: '#fdfcf8', blue: '#2f6fc2', red: '#ef5350', blush: '#e2606e' };
-  function kitBody() {
-    const O = KIT.out;
-    const silhouette = 'M-30 -14 L-30 -62 Q-30 -90 0 -90 Q30 -90 30 -62 L30 -14 Q30 -3 23 -3 Q21 1 15 1 Q10 1 9 -4 L-7 -4 Q-8 1 -14 1 Q-20 1 -22 -3 Q-30 -3 -30 -14 Z';
-    return '<path d="M-24 -80 L-30 -101 L-8 -88 Z" fill="' + KIT.fur + '" stroke="' + O + '" stroke-width="3" stroke-linejoin="round"/>' +
-      '<path d="M22 -80 L28 -101 L6 -88 Z" fill="' + KIT.fur + '" stroke="' + O + '" stroke-width="3" stroke-linejoin="round"/>' +
-      '<path d="' + silhouette + '" fill="' + KIT.white + '" stroke="' + O + '" stroke-width="3" stroke-linejoin="round"/>' +
-      '<path d="M-28 -44 L-28 -62 Q-28 -88 0 -88 Q28 -88 28 -62 L28 -50 L24 -52 L26 -46 L20 -49 L21 -43 L16 -47 Q18 -58 15 -66 Q12 -76 0 -77 Q-12 -76 -15 -66 Q-18 -58 -16 -47 L-20 -46 L-19 -52 L-24 -48 L-23 -54 L-28 -50 Z" fill="' + KIT.fur + '"/>' +
-      '<path d="' + silhouette + '" fill="none" stroke="' + O + '" stroke-width="3" stroke-linejoin="round"/>';
-  }
-  function kitEyes() {
-    return '<path d="M-10 -67 L-10 -56 M10 -67 L10 -56" stroke="' + KIT.blue + '" stroke-width="4.2" stroke-linecap="round"/>';
-  }
-  function kitBlush() {
-    return '<path d="M-25 -60 L-24 -54 M-21 -58 L-20 -52 M-17 -56 L-16 -50 M25 -60 L24 -54 M21 -58 L20 -52 M17 -56 L16 -50" stroke="' + KIT.blush + '" stroke-width="2.4" stroke-linecap="round"/>';
-  }
-  function kitTailUp() {
-    return '<path d="M28 -12 Q40 -14 42 -28 Q43 -40 35 -44 L37 -35 L30 -39 L32 -30 L26 -33 Q28 -22 24 -16 Z" fill="' + KIT.fur + '" stroke="' + KIT.out + '" stroke-width="2.6" stroke-linejoin="round"/>';
-  }
-  function kitTailLow() {
-    return '<path d="M28 -8 Q38 -6 40 -14 L36 -12 L38 -18 L32 -15 L33 -20 Q28 -16 26 -12 Z" fill="' + KIT.fur + '" stroke="' + KIT.out + '" stroke-width="2.4" stroke-linejoin="round"/>';
-  }
-  function kitShadow(rx) {
-    return '<ellipse cx="0" cy="2" rx="' + rx + '" ry="4" fill="#a9854e" opacity="0.2"/>';
-  }
-  // 四只小猫：爱心猫（标题右侧）/ 吹气猫（置顶卡右下角，缩小探出）/ 捂鼻猫（底部加大）/ 趴地猫（捂鼻猫旁）
+  // 月薪喵：四只小猫全部使用用户原图像素的 alpha 抠图（img/skins/kit-*.png），只调位置与比例
   function salaryKittens() {
-    const O = KIT.out;
-    const heart = '<g class="skin-kit skin-kit-heart" transform="translate(258 92) scale(0.66)">' +
-      kitShadow(26) + kitTailUp() + kitBody() + kitEyes() + kitBlush() +
-      '<path d="M-5 -53 Q-2.5 -50 0 -53 Q2.5 -50 5 -53" fill="none" stroke="' + O + '" stroke-width="2.4" stroke-linecap="round"/>' +
-      '<path d="M-4.5 -52 L-4.5 -42 Q-4.5 -36 0 -36 Q4.5 -36 4.5 -42 L4.5 -52 Q0 -49 -4.5 -52 Z" fill="#f05a50"/>' +
-      '<path d="M0 -16 C-11 -25 -19 -33 -10 -39 C-4 -42 0 -36 0 -33 C0 -36 4 -42 10 -39 C19 -33 11 -25 0 -16 Z" fill="' + KIT.red + '" stroke="' + O + '" stroke-width="2.8" stroke-linejoin="round"/>' +
-      '<path d="M-26 -40 Q-20 -30 -12 -28" fill="none" stroke="' + O + '" stroke-width="10" stroke-linecap="round"/>' +
-      '<path d="M26 -40 Q20 -30 12 -28" fill="none" stroke="' + O + '" stroke-width="10" stroke-linecap="round"/>' +
-      '<path d="M-26 -40 Q-20 -30 -12 -28" fill="none" stroke="' + KIT.white + '" stroke-width="6" stroke-linecap="round"/>' +
-      '<path d="M26 -40 Q20 -30 12 -28" fill="none" stroke="' + KIT.white + '" stroke-width="6" stroke-linecap="round"/>' +
-      '</g>';
-    const blow = '<g class="skin-kit skin-kit-blow" transform="translate(431 520) scale(0.5)">' +
-      kitShadow(24) + '<g transform="scale(-1 1)">' + kitTailLow() + '</g>' + kitBody() + kitEyes() +
-      '<path d="M-2 -54 Q3 -55 2 -51 Q1 -48 -3 -49" fill="none" stroke="' + O + '" stroke-width="2.4" stroke-linecap="round"/>' +
-      '<path d="M-2 -60 L-3 -66 M4 -60 L5 -66" stroke="' + O + '" stroke-width="2.2" stroke-linecap="round"/>' +
-      '<g transform="translate(38 -58)"><path d="M-40 -50 Q-46 -50 -46 -55 Q-46 -59 -42 -59 Q-41 -63 -36 -62 Q-32 -64 -30 -60 Q-26 -59 -27 -55 Q-28 -51 -32 -51 Q-36 -48 -40 -50 Z" fill="' + KIT.white + '" stroke="' + O + '" stroke-width="2.2" stroke-linejoin="round"/></g>' +
-      '</g>';
-    const nose = '<g class="skin-kit skin-kit-nose" transform="translate(112 944) scale(1.9)">' +
-      kitShadow(26) + kitTailLow() + kitBody() + kitEyes() +
-      '<path d="M-24 -18 Q-28 -40 -14 -52 Q-4 -60 4 -56 Q9 -53 5 -49 Q-4 -46 -10 -36 Q-13 -28 -13 -18 Q-18 -14 -24 -18 Z" fill="' + KIT.white + '" stroke="' + O + '" stroke-width="2.8" stroke-linejoin="round"/>' +
-      '<path d="M5 -53 Q11 -55 11 -50 Q11 -45 5 -46" fill="none" stroke="' + O + '" stroke-width="2.4" stroke-linecap="round"/>' +
-      '<path d="M9 -34 Q16 -38 18 -33 Q19 -28 13 -28 Q9 -28 10 -32" fill="none" stroke="' + O + '" stroke-width="2.4" stroke-linecap="round"/>' +
-      '</g>';
-    const loaf = '<g class="skin-kit skin-kit-loaf" transform="translate(240 946)">' +
-      '<ellipse cx="0" cy="1" rx="41" ry="4.8" fill="#a9854e" opacity="0.22"/>' +
-      '<path d="M33 -3 Q46 -3 46 -13 Q46 -22 37 -21" fill="none" stroke="' + O + '" stroke-width="9" stroke-linecap="round"/>' +
-      '<path d="M33 -3 Q46 -3 46 -13 Q46 -22 37 -21" fill="none" stroke="' + KIT.fur + '" stroke-width="5.4" stroke-linecap="round"/>' +
-      '<path d="M-41 -4 Q-44 -22 -30 -30 Q-16 -38 0 -37 Q18 -38 30 -30 Q43 -23 41 -6 Q39 1 28 2 L-28 2 Q-39 1 -41 -4 Z" fill="' + KIT.white + '" stroke="' + O + '" stroke-width="2.6" stroke-linejoin="round"/>' +
-      '<path d="M-7 -36 L0 -19 L8 -36 Q0 -39 -7 -36 Z" fill="' + KIT.fur + '"/>' +
-      '<path d="M-27 -32 L-32 -46 L-14 -37 Z" fill="' + KIT.white + '" stroke="' + O + '" stroke-width="2.4" stroke-linejoin="round"/>' +
-      '<path d="M27 -32 L32 -46 L14 -37 Z" fill="' + KIT.white + '" stroke="' + O + '" stroke-width="2.4" stroke-linejoin="round"/>' +
-      '<path d="M-25 -40 L-28 -48 L-18 -41 Z" fill="#e8b0a2"/><path d="M25 -40 L28 -48 L18 -41 Z" fill="#e8b0a2"/>' +
-      '<path d="M-17 -16 q4.5 3 9 0 M8 -16 q4.5 3 9 0" stroke="' + O + '" stroke-width="2.4" fill="none" stroke-linecap="round"/>' +
-      '<path d="M-2.5 -9 q2.5 2.6 2.5 0 q0 2.6 2.5 0" stroke="' + O + '" stroke-width="2" fill="none" stroke-linecap="round"/>' +
-      '<ellipse cx="-24" cy="-9" rx="4" ry="2.6" fill="#f0b8a4" opacity="0.75"/>' +
-      '<ellipse cx="24" cy="-9" rx="4" ry="2.6" fill="#f0b8a4" opacity="0.75"/>' +
-      '<ellipse cx="-11" cy="-1" rx="7" ry="4.4" fill="' + KIT.white + '" stroke="' + O + '" stroke-width="2"/>' +
-      '<ellipse cx="11" cy="-1" rx="7" ry="4.4" fill="' + KIT.white + '" stroke="' + O + '" stroke-width="2"/>' +
-      '</g>';
-    return heart + blow + nose + loaf;
+    function kit(cls, file, extra) {
+      return '<div class="skin-kit ' + cls + '">' +
+        '<img class="skin-actor" src="' + IMG_BASE + file + '" alt="">' + (extra || '') + '</div>';
+    }
+    const puff = '<img class="skin-actor skin-kit-puff" src="' + IMG_BASE + 'kit-blow-puff.png" alt="">';
+    return kit('skin-kit-heart', 'kit-heart.png') +
+      kit('skin-kit-blow', 'kit-blow.png', puff) +
+      kit('skin-kit-nose', 'kit-nose.png') +
+      kit('skin-kit-loaf', 'kit-loaf.png');
   }
 
-  // 月薪喵：奶油条纹墙 + 木地板房间（背景不变）；四只小猫均为场景内手绘（与背景融为一体，无抠图/截图感）
+  // 月薪喵：奶油条纹墙 + 木地板房间（背景不变）；四只小猫为原图抠图，按参考位置摆进场景
   function salaryScene() {
     let stripes = '';
     for (let x = 6; x < 440; x += 56) {
@@ -758,8 +701,7 @@
       '<rect x="0" y="664" width="440" height="292" fill="url(#salf)"/>' + planks +
       '<g><path d="M42 664 v-68 M42 630 q-22 -10 -28 -34 M42 612 q20 -12 26 -34 M42 648 q-16 -4 -22 -18" stroke="#6f9450" stroke-width="5" fill="none" stroke-linecap="round"/>' +
       '<path d="M26 664 h32 l-4 34 h-24 Z" fill="#c96f4a"/></g>' +
-      salaryKittens() +
-      '</svg>';
+      '</svg>' + salaryKittens();
   }
 
   // 日出·印象：直接使用用户提供的莫奈风参考画（去水印通过取景裁掉右下角）。
