@@ -191,6 +191,7 @@
         '--a1': 'linear-gradient(135deg,#2a3a7a,#3a4a8c)', '--a2': 'linear-gradient(135deg,#1f4a5a,#2a5a6b)',
         '--a3': 'linear-gradient(135deg,#3a3a6b,#4a4a7a)', '--a4': 'linear-gradient(135deg,#2a4a3a,#355a48)'
       },
+      scene: true,
       art: starryArt
     },
     {
@@ -412,7 +413,12 @@
       case 'sky': return '<circle cx="92" cy="16" r="11" fill="#ffe9a8"/><ellipse cx="34" cy="30" rx="22" ry="11" fill="#fff" opacity=".9"/><ellipse cx="52" cy="26" rx="16" ry="9" fill="#fff" opacity=".9"/>';
       case 'mountains': return '<path d="M0 62 L34 24 L58 50 L82 18 L120 62 Z" fill="#2f6b45"/><path d="M0 62 L34 24 L48 40 L20 62 Z" fill="#3f9159" opacity=".7"/><circle cx="96" cy="14" r="8" fill="#ffe9a8"/>';
       case 'galaxy': return '<circle cx="60" cy="31" r="20" fill="#6f5fc4" opacity=".5"/><circle cx="60" cy="31" r="11" fill="#a99cff"/><circle cx="24" cy="16" r="2" fill="#fff"/><circle cx="98" cy="20" r="2.5" fill="#fff"/><circle cx="40" cy="50" r="1.8" fill="#fff"/><circle cx="86" cy="48" r="2" fill="#fff"/>';
-      case 'pets': return '<circle cx="60" cy="34" r="18" fill="#e08a5a"/><path d="M44 22 L48 8 L56 20 Z" fill="#e08a5a"/><path d="M76 22 L72 8 L64 20 Z" fill="#e08a5a"/><circle cx="53" cy="32" r="2.6" fill="#3a2a1e"/><circle cx="67" cy="32" r="2.6" fill="#3a2a1e"/><path d="M56 40 Q60 44 64 40" stroke="#3a2a1e" stroke-width="2" fill="none"/>';
+      case 'pets': return '<ellipse cx="60" cy="60" rx="54" ry="16" fill="#fdf4e8" opacity=".9"/>' +
+        '<g transform="translate(30,36)"><ellipse cx="-11" cy="-2" rx="5" ry="9" fill="#c98a5a"/><ellipse cx="11" cy="-2" rx="5" ry="9" fill="#c98a5a"/><circle cx="0" cy="0" r="11" fill="#e8b06a"/><circle cx="-4" cy="-2" r="1.8" fill="#3a2a1e"/><circle cx="4" cy="-2" r="1.8" fill="#3a2a1e"/><ellipse cx="0" cy="3" rx="2.4" ry="1.8" fill="#7a4a26"/><path d="M0 5 q-2.5 2.5 -5 1 M0 5 q2.5 2.5 5 1" stroke="#7a4a26" stroke-width="1.4" fill="none" stroke-linecap="round"/></g>' +
+        '<g transform="translate(60,30)"><path d="M-9 -6 L-11 -16 L-3 -9 Z" fill="#e08a5a"/><path d="M9 -6 L11 -16 L3 -9 Z" fill="#e08a5a"/><circle cx="0" cy="0" r="10" fill="#f0a06a"/><circle cx="-4" cy="-1" r="1.8" fill="#3a2a1e"/><circle cx="4" cy="-1" r="1.8" fill="#3a2a1e"/><path d="M-2 4 q2 2 4 0" stroke="#3a2a1e" stroke-width="1.4" fill="none" stroke-linecap="round"/><path d="M-14 1 h5 M9 1 h5" stroke="#c96f4a" stroke-width="1.2" stroke-linecap="round"/></g>' +
+        '<g class="skin-thumb-hamster" transform="translate(88,38)"><circle cx="-8" cy="-8" r="4.5" fill="#e8b06a"/><circle cx="8" cy="-8" r="4.5" fill="#e8b06a"/><circle cx="-8" cy="-8" r="2" fill="#f4b896"/><circle cx="8" cy="-8" r="2" fill="#f4b896"/><circle cx="0" cy="0" r="10" fill="#f0d4a8"/><ellipse cx="0" cy="4" rx="6" ry="4" fill="#fdf4e8"/><circle cx="-4" cy="-2" r="1.7" fill="#3a2a1e"/><circle cx="4" cy="-2" r="1.7" fill="#3a2a1e"/><ellipse cx="0" cy="1.5" rx="1.6" ry="1.2" fill="#c96f4a"/><circle cx="-7" cy="2" r="2" fill="#e8a88a" opacity=".6"/><circle cx="7" cy="2" r="2" fill="#e8a88a" opacity=".6"/></g>' +
+        '<g transform="translate(108,52)"><circle r="7" fill="#e8b04a"/><path d="M-7 0 Q0 -3.5 7 0 Q0 3.5 -7 0" stroke="#c98a2a" stroke-width="1.2" fill="none"/><path d="M0 -7 Q-3.5 0 0 7" stroke="#c98a2a" stroke-width="1.2" fill="none"/></g>' +
+        '<g transform="translate(14,50) scale(0.5)" fill="#c98a5a" opacity=".5"><ellipse cx="0" cy="6" rx="11" ry="9"/><circle cx="-9" cy="-7" r="4.5"/><circle cx="-3" cy="-11" r="4.5"/><circle cx="4" cy="-11" r="4.5"/><circle cx="10" cy="-6" r="4.5"/></g>';
       case 'vangogh-night': return '<path d="M20 40 Q40 10 60 34 Q80 58 100 28" stroke="#f5c542" stroke-width="5" fill="none" opacity=".85"/><circle cx="92" cy="16" r="9" fill="#ffd75e"/><circle cx="30" cy="18" r="3" fill="#fff"/><circle cx="50" cy="50" r="2.5" fill="#fff"/>';
       default: return '';
     }
@@ -552,12 +558,16 @@
       '</svg>';
   }
   function petArt() {
+    const PAW = '<ellipse cx="0" cy="6" rx="11" ry="9"/><circle cx="-9" cy="-7" r="4.5"/><circle cx="-3" cy="-11" r="4.5"/><circle cx="4" cy="-11" r="4.5"/><circle cx="10" cy="-6" r="4.5"/>';
     let paws = '';
     const spots = [[40, 160], [380, 240], [70, 420], [360, 520], [50, 640], [396, 760], [248, 862]];
     spots.forEach(function (p, i) {
       const rot = (i * 37) % 60 - 30;
-      paws += '<g class="skin-paw" transform="translate(' + p[0] + ',' + p[1] + ') rotate(' + rot + ')" opacity="0.14" fill="#c98a5a">' +
-        '<ellipse cx="0" cy="6" rx="11" ry="9"/><circle cx="-9" cy="-7" r="4.5"/><circle cx="-3" cy="-11" r="4.5"/><circle cx="4" cy="-11" r="4.5"/><circle cx="10" cy="-6" r="4.5"/></g>';
+      paws += '<g class="skin-paw" transform="translate(' + p[0] + ',' + p[1] + ') rotate(' + rot + ')" opacity="0.14" fill="#c98a5a">' + PAW + '</g>';
+    });
+    // 标题右侧空白处的一串浅浅小爪印
+    [[238, 42, -14], [272, 66, 12], [222, 80, -6]].forEach(function (p) {
+      paws += '<g class="skin-paw skin-paw-head" transform="translate(' + p[0] + ',' + p[1] + ') rotate(' + p[2] + ') scale(0.62)" opacity="0.1" fill="#c98a5a">' + PAW + '</g>';
     });
     // 小狗：奶油色垂耳坐姿（左下）
     const puppy = '<g class="skin-pet" transform="translate(86,852)">' +
@@ -602,15 +612,23 @@
       '<path d="M12 -2 q8 -4 12 2 q-6 3 -12 0 Z" fill="#6aa6cc"/></g>' +
       '<path d="M164 778 q0 -12 10 -12 q-2 10 4 12 q-12 4 -14 0 Z" fill="#e8a05a" opacity="0.8"/>' +
       '<circle cx="180" cy="766" r="2" fill="#e8a05a" opacity="0.7"/>';
-    // 睡成面包的小奶猫（底部中间）+ 毛线球
-    const loaf = '<g class="skin-pet" transform="translate(208,898)">' +
-      '<ellipse cx="0" cy="12" rx="32" ry="5" fill="#d9a06a" opacity="0.3"/>' +
-      '<path d="M-26 10 q0 -16 13 -16 q4 -9 13 -9 q9 0 13 9 q13 0 13 16 q0 6 -6 6 h-40 q-6 0 -6 -6 Z" fill="#e8b06a" stroke="#a8653a" stroke-width="2.4" stroke-linejoin="round"/>' +
-      '<path d="M-14 -6 L-17 -14 L-8 -9 Z" fill="#e8b06a" stroke="#a8653a" stroke-width="2" stroke-linejoin="round"/>' +
-      '<path d="M8 -8 L11 -15 L16 -8 Z" fill="#e8b06a" stroke="#a8653a" stroke-width="2" stroke-linejoin="round"/>' +
-      '<path d="M-12 0 q3.5 3 7 0 M5 0 q3.5 3 7 0" stroke="#7a4a26" stroke-width="1.8" fill="none" stroke-linecap="round"/>' +
-      '<path d="M-2 4 l-1.6 1.6 h3.2 Z" fill="#c96f4a"/>' +
-      '<path d="M20 -18 q6 -2 6 -8 M28 -8 q5 -1 5 -6" stroke="#b08a5a" stroke-width="2" fill="none" stroke-linecap="round"/></g>' +
+    // 小仓鼠：圆耳鼓腮抱着瓜子（底部中间，替代原面包猫）+ 毛线球
+    const hamster = '<g class="skin-pet skin-hamster" transform="translate(208,902)">' +
+      '<ellipse cx="0" cy="26" rx="26" ry="5" fill="#d9a06a" opacity="0.3"/>' +
+      '<circle cx="-14" cy="-16" r="7" fill="#e8b06a"/><circle cx="14" cy="-16" r="7" fill="#e8b06a"/>' +
+      '<circle cx="-14" cy="-16" r="3.4" fill="#f4b896"/><circle cx="14" cy="-16" r="3.4" fill="#f4b896"/>' +
+      '<ellipse cx="0" cy="6" rx="24" ry="21" fill="#f0d4a8"/>' +
+      '<path d="M-23 -2 q7 -15 23 -15 q16 0 23 15 q-9 -5 -23 -5 q-14 0 -23 5 Z" fill="#e8b06a"/>' +
+      '<ellipse cx="0" cy="15" rx="14" ry="9" fill="#fdf4e8"/>' +
+      '<circle cx="-8" cy="-2" r="2.6" fill="#3a2a1e"/><circle cx="8" cy="-2" r="2.6" fill="#3a2a1e"/>' +
+      '<circle cx="-7" cy="-3" r="0.9" fill="#fff"/><circle cx="9" cy="-3" r="0.9" fill="#fff"/>' +
+      '<ellipse cx="0" cy="3" rx="2.4" ry="1.8" fill="#c96f4a"/>' +
+      '<path d="M0 5 q-3 3 -6 1 M0 5 q3 3 6 1" stroke="#3a2a1e" stroke-width="1.6" fill="none" stroke-linecap="round"/>' +
+      '<circle cx="-15" cy="4" r="3.4" fill="#e8a88a" opacity="0.55"/><circle cx="15" cy="4" r="3.4" fill="#e8a88a" opacity="0.55"/>' +
+      '<ellipse cx="0" cy="14" rx="3.4" ry="4.6" fill="#8a5f38" transform="rotate(18 0 14)"/>' +
+      '<path d="M-1 10.5 l2 7" stroke="#f0d4a8" stroke-width="1.2"/>' +
+      '<ellipse cx="-6" cy="17" rx="4.5" ry="3.2" fill="#f4b896"/><ellipse cx="6" cy="17" rx="4.5" ry="3.2" fill="#f4b896"/>' +
+      '<circle cx="23" cy="18" r="3.5" fill="#f4b896"/></g>' +
       '<g class="skin-ball" transform="translate(140,904)"><circle cx="0" cy="0" r="17" fill="#e8b04a"/>' +
       '<path d="M-17 0 Q0 -9 17 0 Q0 9 -17 0" stroke="#c98a2a" stroke-width="2" fill="none"/><path d="M0 -17 Q-8 0 0 17" stroke="#c98a2a" stroke-width="2" fill="none"/></g>';
     // 小蝴蝶（底栏右侧）
@@ -622,27 +640,13 @@
     return '<svg viewBox="0 0 440 956" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
       '<defs><linearGradient id="ptg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe8d6"/><stop offset="1" stop-color="#fdf4e8"/></linearGradient></defs>' +
       '<rect width="440" height="956" fill="url(#ptg)"/>' + paws +
-      puppy + kitten + bird + loaf + butterfly +
+      puppy + kitten + bird + hamster + butterfly +
       '</svg>';
   }
+  // 星月夜：直接使用用户提供的整幅参考画（去水印通过取景裁掉右下角）。
+  // 放大上移把月亮送到页头空白、村庄房子落到功能区按键之下的空白带，见 css .skin-vg-bg。
   function starryArt() {
-    return '<svg viewBox="0 0 440 956" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
-      '<defs><linearGradient id="stg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1838"/><stop offset="0.55" stop-color="#16244a"/><stop offset="1" stop-color="#1d2f5e"/></linearGradient>' +
-      '<radialGradient id="stmoon" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff3c4"/><stop offset="0.55" stop-color="#f5c542" stop-opacity="0.8"/><stop offset="1" stop-color="#f5c542" stop-opacity="0"/></radialGradient></defs>' +
-      '<rect width="440" height="956" fill="url(#stg)"/>' +
-      '<g class="skin-swirl" fill="none" stroke-linecap="round">' +
-      '<path d="M60 220 Q140 120 220 210 Q300 300 380 200" stroke="#3a5a9a" stroke-width="22" opacity="0.5"/>' +
-      '<path d="M70 230 Q150 140 225 220 Q300 300 375 210" stroke="#5a7ac0" stroke-width="10" opacity="0.5"/>' +
-      '<path d="M40 360 Q160 300 260 370 Q360 440 430 360" stroke="#2f4a86" stroke-width="20" opacity="0.45"/>' +
-      '<path d="M50 368 Q165 312 262 378 Q360 444 425 368" stroke="#6a8ad0" stroke-width="7" opacity="0.4"/></g>' +
-      '<circle cx="350" cy="150" r="80" fill="url(#stmoon)"/><circle cx="350" cy="150" r="30" fill="#ffe9a8"/>' +
-      '<g class="skin-star tw" fill="#ffe9a8"><circle cx="90" cy="120" r="9"/><circle cx="90" cy="120" r="16" opacity="0.3"/></g>' +
-      '<g class="skin-star tw2" fill="#fff3c4"><circle cx="180" cy="90" r="7"/><circle cx="180" cy="90" r="13" opacity="0.3"/></g>' +
-      '<g fill="#c9d4ee" opacity="0.7"><circle cx="250" cy="140" r="3"/><circle cx="60" cy="300" r="2.5"/><circle cx="400" cy="320" r="3"/><circle cx="140" cy="430" r="2.5"/><circle cx="320" cy="470" r="2.5"/></g>' +
-      '<path d="M70 956 Q60 760 80 640 Q95 560 78 500 Q100 560 96 660 Q110 780 100 956 Z" fill="#1a2a1e" opacity="0.9"/>' +
-      '<path d="M78 640 Q70 600 84 560 Q92 600 88 640 Z" fill="#243a28" opacity="0.8"/>' +
-      '<g opacity="0.85"><rect x="180" y="820" width="120" height="136" fill="#16244a"/><path d="M170 820 L240 770 L310 820 Z" fill="#1d2f5e"/><rect x="210" y="860" width="22" height="30" fill="#f5c542" opacity="0.8"/><rect x="252" y="860" width="22" height="30" fill="#f5c542" opacity="0.6"/><path d="M236 770 L236 730 L250 740 L236 750" fill="#2a3a6a"/></g>' +
-      '</svg>';
+    return '<img class="skin-vg-bg" src="' + IMG_BASE + 'vangogh-full.jpg" alt="">';
   }
   // ---------- 场景皮肤：照片元素二创重绘（花纹/家具/景物）+ 真实抠图素材 ----------
   // 抠图素材固定在底部空白带（功能区按键下方），保证按键不遮挡

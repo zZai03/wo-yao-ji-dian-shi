@@ -150,6 +150,11 @@ test('背景画：白天个性挂载 SVG，夜间与经典不挂载', function (
     assert.ok(art.classList.contains('skin-art-composed'), '日出·印象为场景皮肤');
     assert.ok(art.querySelector('img.skin-monet-bg'), '日出·印象使用整幅参考画（取景裁掉水印）');
     assert.equal(phone.querySelectorAll('.skin-art').length, 1, '素材切换不重复挂载');
+    SK.mountArt({ skin: 'vangogh-night', mode: 'day' });
+    art = phone.querySelector('.skin-art');
+    assert.ok(art.classList.contains('skin-art-composed'), '星月夜为场景皮肤');
+    assert.ok(art.querySelector('img.skin-vg-bg'), '星月夜使用整幅参考画（取景裁掉豆包水印）');
+    assert.equal(phone.querySelectorAll('.skin-art').length, 1, '整画切换不重复挂载');
     SK.mountArt({ skin: 'salary-cat', mode: 'day' });
     art = phone.querySelector('.skin-art');
     assert.ok(art.classList.contains('skin-art-composed'), '场景皮肤标记 composed 层');
@@ -179,7 +184,7 @@ test('场景皮肤：抠图素材在底部空白带，功能区按键与卡片�
   const view = sandbox.view;
   const gridRect = view.querySelector('.area-grid').getBoundingClientRect();
   const topRect = view.querySelector('.top-zone').getBoundingClientRect();
-  ['salary-cat', 'nianhu', 'shinchan', 'monet'].forEach(function (id) {
+  ['salary-cat', 'nianhu', 'shinchan', 'monet', 'vangogh-night'].forEach(function (id) {
     const skin = SK.get(id);
     assert.ok(skin.scene, id + ' 标记为场景皮肤');
     const old = phone.querySelector('.skin-art');
@@ -190,6 +195,7 @@ test('场景皮肤：抠图素材在底部空白带，功能区按键与卡片�
     phone.prepend(layer);
     SK.applyTo(phone, { skin: id, mode: 'day' });
     if (id === 'monet') assert.ok(layer.querySelector('img.skin-monet-bg'), id + ' 为整幅参考画');
+    else if (id === 'vangogh-night') assert.ok(layer.querySelector('img.skin-vg-bg'), id + ' 为整幅参考画');
     else assert.ok(layer.querySelector('svg.skin-scene'), id + ' 重绘场景为 SVG');
     const actors = Array.prototype.slice.call(layer.querySelectorAll('img.skin-actor'));
     if (id === 'salary-cat') {
@@ -245,6 +251,23 @@ test('场景皮肤：抠图素材在底部空白带，功能区按键与卡片�
       const wmY = br.top + br.height * 0.965;
       assert.ok(wmX > pr0.right || wmY > pr0.bottom, '水印被取景裁出画面');
       assert.ok(br.left <= pr0.left && br.right >= pr0.right, '画面铺满屏宽');
+    } else if (id === 'vangogh-night') {
+      assert.equal(actors.length, 0, '星月夜无抠图素材');
+      const bg = layer.querySelector('img.skin-vg-bg');
+      const br = bg.getBoundingClientRect();
+      const pr0 = phone.getBoundingClientRect();
+      const moonX = br.left + br.width * 0.4936;
+      const moonY = br.top + br.height * 0.1444;
+      assert.ok(moonY > pr0.top && moonY < topRect.top, '月亮在页头空白（便签卡片之上）');
+      assert.ok(moonX > pr0.left && moonX < pr0.right, '月亮在屏宽内');
+      const roofY = br.top + br.height * 0.847;
+      const houseBottom = br.top + br.height * 0.947;
+      assert.ok(roofY >= gridRect.bottom - 2, '村庄房子落在功能区按键之下');
+      assert.ok(houseBottom <= pr0.bottom + 2, '房子完整在屏内');
+      const wmX = br.left + br.width * 0.868;
+      const wmY = br.top + br.height * 0.978;
+      assert.ok(wmX > pr0.right || wmY > pr0.bottom, '豆包水印被取景裁出画面');
+      assert.ok(br.left <= pr0.left && br.right >= pr0.right, '画面铺满屏宽');
     } else {
       assert.equal(actors.length, 1, id + ' 单抠图素材');
     }
@@ -266,6 +289,56 @@ test('场景皮肤：抠图素材在底部空白带，功能区按键与卡片�
     });
   });
   sandbox.host.remove();
+});
+
+test('萌宠：仓鼠替代面包猫、标题右侧浅爪印、面板缩略图含仓鼠', async function () {
+  const db = RS.storage.makeDefaultDb();
+  const sandbox = await styledSandbox(db, function (app) { return RS.views.home(app); });
+  const phone = sandbox.host.shadowRoot.querySelector('#phone');
+  const view = sandbox.view;
+  const layer = document.createElement('div');
+  layer.className = 'skin-art';
+  layer.innerHTML = SK.get('pets').art();
+  phone.prepend(layer);
+  SK.applyTo(phone, { skin: 'pets', mode: 'day' });
+  const hamster = layer.querySelector('.skin-hamster');
+  assert.ok(hamster, '毛线球右边是小仓鼠');
+  assert.ok(layer.querySelector('.skin-ball'), '毛线球保留');
+  const gridRect = view.querySelector('.area-grid').getBoundingClientRect();
+  const hr = hamster.getBoundingClientRect();
+  assert.ok(hr.top >= gridRect.bottom - 0.5, '仓鼠在功能区下方空白带');
+  assert.ok(hr.bottom <= phone.getBoundingClientRect().bottom, '仓鼠完整在屏内');
+  const h1 = view.querySelector('.home-head h1');
+  const range = document.createRange();
+  range.selectNodeContents(h1);
+  const titleRect = range.getBoundingClientRect();
+  const headRect = view.querySelector('.home-head').getBoundingClientRect();
+  const skinBtn = view.querySelector('.skin-btn').getBoundingClientRect();
+  const headPaws = Array.from(layer.querySelectorAll('.skin-paw-head'));
+  assert.equal(headPaws.length, 3, '标题右侧一串三枚小爪印');
+  headPaws.forEach(function (p) {
+    const pr = p.getBoundingClientRect();
+    assert.ok(pr.left >= titleRect.right - 2, '爪印在标题文字右侧');
+    assert.ok(pr.right <= skinBtn.left + 2, '爪印不侵入皮肤按钮');
+    assert.ok(pr.top >= headRect.top && pr.bottom <= headRect.bottom, '爪印落在页头空白带');
+    assert.ok(parseFloat(getComputedStyle(p).opacity) <= 0.2, '爪印足够浅');
+  });
+  sandbox.host.remove();
+
+  const stubApp = { db: RS.storage.makeDefaultDb(), save: function () {}, rerender: function () {} };
+  let handle = null;
+  try {
+    SK.apply({ skin: 'pets', mode: 'day', nightSkin: '' });
+    handle = SK.openPanel(stubApp);
+    const panel = document.querySelector('.skin-panel');
+    panel.querySelectorAll('.skin-tabs .seg-btn')[1].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    const card = panel.querySelector('.skin-card[data-skin-id="pets"]');
+    assert.ok(card.querySelector('svg'), '萌宠缩略图为手绘 SVG');
+    assert.ok(card.querySelector('.skin-thumb-hamster'), '萌宠缩略图含小仓鼠');
+  } finally {
+    if (handle) handle.close();
+    skinCleanup();
+  }
 });
 
 test('主页：皮肤键在备份键左侧，点击打开皮肤面板', async function () {
@@ -375,7 +448,7 @@ test('夜间星空皮肤：夜间仅开放两款，applyTo/mountArt 支持且白
     assert.equal(root.style.getPropertyValue('--bg'), SK.get('galaxy').vars['--bg']);
     SK.mountArt({ skin: 'qingci', mode: 'night', nightSkin: 'vangogh-night' });
     const art = phone.querySelector('.skin-art');
-    assert.ok(art && art.querySelector('svg'), '星月夜挂载夜空背景');
+    assert.ok(art && art.querySelector('img.skin-vg-bg'), '星月夜挂载整幅夜空参考画');
 
     const s = SK.setNightSkin('vangogh-night');
     assert.deep(s, { skin: 'qingci', mode: 'night', nightSkin: 'vangogh-night' });

@@ -659,11 +659,13 @@ a.attach-link { color: var(--accent-ink); text-decoration: none; display: block;
 }
 [data-skin="salary-cat"] .skin-kit-heart { left: 236px; top: 26px; width: 64.3px; height: 68px; }
 [data-skin="salary-cat"] .skin-kit-blow { left: 415.8px; top: 463px; width: 52.7px; height: 60px; }
-[data-skin="salary-cat"] .skin-kit-nose { left: 55px; top: 750px; width: 186.7px; height: 200px; }
+[data-skin="salary-cat"] .skin-kit-nose { left: 55px; top: 750px; width: 195.3px; height: 200px; }
 [data-skin="salary-cat"] .skin-kit-loaf { left: 252px; top: 900px; width: 86px; height: 40.9px; }
 [data-skin="salary-cat"] .skin-kit-puff { left: 6px; top: -19px; width: 13.3px; height: 15.6px; }
 /* 日出·印象：整幅参考画放大上移——太阳到主界面上方、小船落到功能区按键之下，右下角水印被取景裁掉 */
 .skin-monet-bg { position: absolute; width: 672px; height: 1463px; left: -88px; top: -309px; max-width: none; display: block; }
+/* 星月夜：整幅参考画放大上移——月亮到页头空白、村庄房子落到功能区按键之下，右下角豆包水印被取景裁掉 */
+.skin-vg-bg { position: absolute; width: 501px; height: 1090px; left: -1px; top: -102px; max-width: none; display: block; }
 [data-skin="nianhu"] .skin-actor { width: 264px; height: 140px; left: 50%; margin-left: -132px; bottom: 22px; }
 [data-skin="shinchan"] .skin-actor { width: 232px; height: 190px; left: 46%; margin-left: -116px; bottom: 12px; }
 
