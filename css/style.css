@@ -148,6 +148,9 @@ input, textarea { color: var(--ink); }
 .home-head .motto { cursor: pointer; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); }
 .home-head .motto-empty { color: var(--faint); }
 .home-head .motto:hover { color: var(--accent-ink); }
+/* 日出·印象：页头压在橙红画面上，座右铭用深色保证可读 */
+[data-skin="monet"] .home-head .motto,
+[data-skin="monet"] .home-head .motto-empty { color: var(--ink); }
 .ghost-btn {
   background: var(--card); border: 1px solid var(--line); color: var(--ink-2);
   border-radius: 11px; padding: 8px 13px; font-size: 13px; cursor: pointer;
@@ -649,6 +652,8 @@ a.attach-link { color: var(--accent-ink); text-decoration: none; display: block;
 }
 @keyframes skinBob { from { transform: translateY(0); } to { transform: translateY(-4px); } }
 /* 月薪喵：四只小猫全部为场景 SVG 手绘（含底部带捂鼻小猫与趴地小猫），无抠图素材 */
+/* 日出·印象：整幅参考画放大上移——太阳到主界面上方、小船落到功能区按键之下，右下角水印被取景裁掉 */
+.skin-monet-bg { position: absolute; width: 672px; height: 1463px; left: -88px; top: -309px; max-width: none; display: block; }
 [data-skin="nianhu"] .skin-actor { width: 264px; height: 140px; left: 50%; margin-left: -132px; bottom: 22px; }
 [data-skin="shinchan"] .skin-actor { width: 232px; height: 190px; left: 46%; margin-left: -116px; bottom: 12px; }
 
@@ -744,7 +749,6 @@ a.attach-link { color: var(--accent-ink); text-decoration: none; display: block;
 .skin-card.active .skin-check { display: inline-flex; }
 .skin-night-hint { display: none; font-size: 12px; color: var(--muted); line-height: 1.7; margin: 0 2px 10px; }
 .skin-panel.night-on .skin-night-hint { display: block; }
-.skin-panel.night-on .skin-tabs { display: none; }
 
 /* ---------- 皮肤背景动画 ---------- */
 .skin-art .skin-cloud, .skin-art .skin-star, .skin-art .skin-planet,
