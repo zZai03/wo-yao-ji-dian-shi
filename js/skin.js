@@ -264,6 +264,8 @@
 
   // 允许在夜间选择的星空皮肤（白天选项保持不变）
   const NIGHT_SKINS = ['galaxy', 'vangogh-night'];
+  // 当前只开放这两款皮肤可选，其余皮肤在面板中显示为封锁状态（默认青瓷仅作回退）
+  const OPEN_IDS = ['monet', 'salary-cat'];
 
   const CATALOG = CLASSIC.concat(PERSONAL);
   const MANAGED = (function () {
@@ -446,15 +448,23 @@
         '<circle cx="24" cy="18" r="1.8" fill="#fff" opacity=".7"/><circle cx="40" cy="44" r="1.4" fill="#fff" opacity=".5"/>' +
         '<circle cx="100" cy="50" r="1.6" fill="#fff" opacity=".6"/></svg></div>';
     }
-    function makeCard(id, name, thumbHtml, active, onClick) {
-      const card = el('button', { type: 'button', class: 'skin-card' + (active ? ' active' : '') });
+    function makeCard(id, name, thumbHtml, active, onClick, locked) {
+      const card = el('button', { type: 'button', class: 'skin-card' + (active ? ' active' : '') + (locked ? ' locked' : '') });
       card.setAttribute('data-skin-id', id);
       const thumb = el('div', { class: 'skin-thumb' });
       thumb.innerHTML = thumbHtml;
       const nameEl = el('div', { class: 'skin-name', text: name });
       const check = el('span', { class: 'skin-check', text: '✓' });
       card.append(thumb, nameEl, check);
-      card.addEventListener('click', onClick);
+      if (locked) {
+        card.disabled = true;
+        card.setAttribute('aria-disabled', 'true');
+        const lock = el('span', { class: 'skin-lock', title: '暂未开放' });
+        lock.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11 V7 a5 5 0 0 1 10 0 v4" fill="none" stroke="currentColor" stroke-width="2.6"/><rect x="5" y="11" width="14" height="9" rx="2.4" fill="currentColor"/></svg>';
+        card.append(lock);
+      } else {
+        card.addEventListener('click', onClick);
+      }
       return card;
     }
     function renderGrid() {
@@ -476,10 +486,11 @@
       label.textContent = tab === 'personal' ? '个性 · 背景与按键同变' : '经典 · 纯色界面';
       list.forEach(function (skin) {
         const active = state.skin === skin.id;
+        const locked = OPEN_IDS.indexOf(skin.id) < 0 && !active;
         grid.append(makeCard(skin.id, skin.name,
           skin.group === 'personal' ? personalThumb(skin) : classicThumb(skin), active, function () {
             setSkin(skin.id); render();
-          }));
+          }, locked));
       });
     }
     function render() {
@@ -656,7 +667,82 @@
     return '<img class="skin-actor' + (cls ? ' ' + cls : '') + '" src="' + IMG_BASE + file + '" alt="">';
   }
 
-  // 月薪喵：奶油条纹墙 + 木地板房间；底部摆「点赞特效」照片，周围散落抠图零食与趴地小猫
+  // 月薪喵简笔画小猫（按新参考红框三只重绘）：棕毛白身、蓝色泪眼、红舌头
+  function kittyHead(mouth) {
+    return '<path d="M-27 -38 L-30 -48 L-21 -46 L-20 -55 L-11 -50 L-9 -58 L-1 -52 L3 -59 L9 -51 L17 -56 L19 -47 L27 -49 L23 -40 Q31 -34 29 -24 Q27 -14 16 -12 L-14 -12 Q-26 -14 -29 -24 Q-31 -34 -27 -38 Z" fill="#c9a06d" stroke="#6b4a33" stroke-width="2.6" stroke-linejoin="round"/>' +
+      '<path d="M-21 -46 L-26 -62 L-11 -53 Z" fill="#c9a06d" stroke="#6b4a33" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<path d="M19 -46 L25 -62 L10 -53 Z" fill="#c9a06d" stroke="#6b4a33" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<path d="M-19 -50 L-21 -57 L-14 -52 Z" fill="#e8b0a2"/><path d="M19 -50 L21 -57 L14 -52 Z" fill="#e8b0a2"/>' +
+      '<ellipse cx="0" cy="-27" rx="17" ry="14" fill="#f7ead2"/>' +
+      '<path d="M-8 -30 v7 M8 -30 v7" stroke="#5a8fd6" stroke-width="3.4" stroke-linecap="round"/>' +
+      '<ellipse cx="-13" cy="-20" rx="3.6" ry="2.4" fill="#f0b8a4" opacity="0.8"/>' +
+      '<ellipse cx="13" cy="-20" rx="3.6" ry="2.4" fill="#f0b8a4" opacity="0.8"/>' + mouth;
+  }
+  const KIT_MOUTH = {
+    open: '<path d="M-4.5 -20 Q0 -23 4.5 -20 Q4.3 -13.5 0 -13.5 Q-4.3 -13.5 -4.5 -20 Z" fill="#b5372e" stroke="#6b4a33" stroke-width="1.8"/><path d="M-2.5 -15 Q0 -12.6 2.5 -15 Q0 -16.6 -2.5 -15 Z" fill="#f08a7a"/>',
+    blow: '<ellipse cx="2.5" cy="-18" rx="2.6" ry="3.2" fill="#6b4a33"/>',
+    tongue: '<path d="M-3.5 -20 Q0 -16.8 3.5 -20" stroke="#6b4a33" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M0 -17.2 Q-2.4 -12 0.4 -12 Q2.8 -12 1 -17.2 Z" fill="#e87a6a"/>'
+  };
+  // 四只小猫：爱心猫（标题右侧）/ 吹气猫（置顶卡右下角，缩小探出）/ 捂鼻猫（底部加大）/ 趴地猫（捂鼻猫旁）
+  function salaryKittens() {
+    const OUT = '#6b4a33';
+    const heart = '<g class="skin-kit skin-kit-heart" transform="translate(258 92)">' +
+      '<ellipse cx="0" cy="1.5" rx="21" ry="4" fill="#a9854e" opacity="0.22"/>' +
+      '<path d="M14 -8 Q30 -10 33 -24 Q35 -33 27 -33 Q24 -26 20 -21" fill="none" stroke="' + OUT + '" stroke-width="10" stroke-linecap="round"/>' +
+      '<path d="M14 -8 Q30 -10 33 -24 Q35 -33 27 -33 Q24 -26 20 -21" fill="none" stroke="#c9a06d" stroke-width="6" stroke-linecap="round"/>' +
+      '<path d="M-16 0 Q-19 -16 -11 -27 Q-4 -36 6 -33 Q16 -29 16 -16 Q16 -5 13 0 Z" fill="#fdf9f0" stroke="' + OUT + '" stroke-width="2.6" stroke-linejoin="round"/>' +
+      '<ellipse cx="-8" cy="-1" rx="6" ry="4" fill="#fdf9f0" stroke="' + OUT + '" stroke-width="2"/>' +
+      '<ellipse cx="7" cy="-1" rx="6" ry="4" fill="#fdf9f0" stroke="' + OUT + '" stroke-width="2"/>' +
+      kittyHead(KIT_MOUTH.open) +
+      '<path d="M-14 -14 Q-8 -11 -3 -9" fill="none" stroke="' + OUT + '" stroke-width="7" stroke-linecap="round"/>' +
+      '<path d="M14 -14 Q8 -11 3 -9" fill="none" stroke="' + OUT + '" stroke-width="7" stroke-linecap="round"/>' +
+      '<path d="M-14 -14 Q-8 -11 -3 -9" fill="none" stroke="#fdf9f0" stroke-width="4" stroke-linecap="round"/>' +
+      '<path d="M14 -14 Q8 -11 3 -9" fill="none" stroke="#fdf9f0" stroke-width="4" stroke-linecap="round"/>' +
+      '<path transform="translate(0 -6) scale(0.62)" d="M0 8 C-10 -2 -17 -10 -8 -15 C-3 -18 0 -12 0 -9 C0 -12 3 -18 8 -15 C17 -10 10 -2 0 8 Z" fill="#e8483a" stroke="' + OUT + '" stroke-width="3.4" stroke-linejoin="round"/>' +
+      '<circle cx="-2.5" cy="-10" r="1.5" fill="#ffd9d2" opacity="0.9"/>' +
+      '</g>';
+    const blow = '<g class="skin-kit skin-kit-blow" transform="translate(419 523) scale(0.6)">' +
+      '<ellipse cx="4" cy="1.5" rx="18" ry="3.6" fill="#a9854e" opacity="0.2"/>' +
+      '<path d="M-10 -6 Q-24 -12 -26 -22 Q-27 -29 -20 -28 Q-17 -22 -13 -18" fill="none" stroke="' + OUT + '" stroke-width="9" stroke-linecap="round"/>' +
+      '<path d="M-10 -6 Q-24 -12 -26 -22 Q-27 -29 -20 -28 Q-17 -22 -13 -18" fill="none" stroke="#c9a06d" stroke-width="5.4" stroke-linecap="round"/>' +
+      '<path d="M-13 0 Q-18 -14 -9 -24 Q0 -31 9 -27 Q17 -22 15 -12 Q14 -3 10 0 Z" fill="#fdf9f0" stroke="' + OUT + '" stroke-width="2.6" stroke-linejoin="round"/>' +
+      '<ellipse cx="-5" cy="-1" rx="5.4" ry="3.6" fill="#fdf9f0" stroke="' + OUT + '" stroke-width="2"/>' +
+      '<ellipse cx="8" cy="-1" rx="5.4" ry="3.6" fill="#fdf9f0" stroke="' + OUT + '" stroke-width="2"/>' +
+      kittyHead(KIT_MOUTH.blow) +
+      '<path d="M8 -24 Q10 -31 16 -28 Q22 -32 25 -26 Q31 -26 30 -20 Q28 -15 22 -17 Q18 -12 12 -15 Q6 -14 7 -19 Q4 -21 8 -24 Z" fill="#fdf9f0" stroke="' + OUT + '" stroke-width="2" stroke-linejoin="round"/>' +
+      '</g>';
+    const nose = '<g class="skin-kit skin-kit-nose" transform="translate(112 944) scale(1.9)">' +
+      '<ellipse cx="0" cy="1.5" rx="22" ry="4.2" fill="#a9854e" opacity="0.22"/>' +
+      '<path d="M17 -2 Q30 0 32 -8 Q33 -14 26 -13" fill="none" stroke="' + OUT + '" stroke-width="9" stroke-linecap="round"/>' +
+      '<path d="M17 -2 Q30 0 32 -8 Q33 -14 26 -13" fill="none" stroke="#c9a06d" stroke-width="5.4" stroke-linecap="round"/>' +
+      '<path d="M-17 0 Q-21 -15 -13 -25 Q-5 -33 6 -31 Q17 -27 17 -14 Q17 -4 13 0 Z" fill="#fdf9f0" stroke="' + OUT + '" stroke-width="2.6" stroke-linejoin="round"/>' +
+      '<ellipse cx="-9" cy="-1" rx="6" ry="4" fill="#fdf9f0" stroke="' + OUT + '" stroke-width="2"/>' +
+      '<ellipse cx="8" cy="-1" rx="6" ry="4" fill="#fdf9f0" stroke="' + OUT + '" stroke-width="2"/>' +
+      kittyHead(KIT_MOUTH.tongue) +
+      '<path d="M-15 -13 Q-9 -17 -3 -17 Q1 -17 3 -14" fill="none" stroke="' + OUT + '" stroke-width="8" stroke-linecap="round"/>' +
+      '<path d="M-15 -13 Q-9 -17 -3 -17 Q1 -17 3 -14" fill="none" stroke="#fdf9f0" stroke-width="4.6" stroke-linecap="round"/>' +
+      '<ellipse cx="-1" cy="-15" rx="3.4" ry="2.8" fill="#fdf9f0" stroke="' + OUT + '" stroke-width="1.8"/>' +
+      '</g>';
+    const loaf = '<g class="skin-kit skin-kit-loaf" transform="translate(240 946)">' +
+      '<ellipse cx="0" cy="1" rx="41" ry="4.8" fill="#a9854e" opacity="0.22"/>' +
+      '<path d="M33 -3 Q46 -3 46 -13 Q46 -22 37 -21" fill="none" stroke="' + OUT + '" stroke-width="9" stroke-linecap="round"/>' +
+      '<path d="M33 -3 Q46 -3 46 -13 Q46 -22 37 -21" fill="none" stroke="#c9a06d" stroke-width="5.4" stroke-linecap="round"/>' +
+      '<path d="M-41 -4 Q-44 -22 -30 -30 Q-16 -38 0 -37 Q18 -38 30 -30 Q43 -23 41 -6 Q39 1 28 2 L-28 2 Q-39 1 -41 -4 Z" fill="#f7ead2" stroke="' + OUT + '" stroke-width="2.6" stroke-linejoin="round"/>' +
+      '<path d="M-7 -36 L0 -19 L8 -36 Q0 -39 -7 -36 Z" fill="#dfbe8a"/>' +
+      '<path d="M-27 -32 L-32 -46 L-14 -37 Z" fill="#f7ead2" stroke="' + OUT + '" stroke-width="2.4" stroke-linejoin="round"/>' +
+      '<path d="M27 -32 L32 -46 L14 -37 Z" fill="#f7ead2" stroke="' + OUT + '" stroke-width="2.4" stroke-linejoin="round"/>' +
+      '<path d="M-25 -40 L-28 -48 L-18 -41 Z" fill="#e8b0a2"/><path d="M25 -40 L28 -48 L18 -41 Z" fill="#e8b0a2"/>' +
+      '<path d="M-17 -16 q4.5 3 9 0 M8 -16 q4.5 3 9 0" stroke="' + OUT + '" stroke-width="2.4" fill="none" stroke-linecap="round"/>' +
+      '<path d="M-2.5 -9 q2.5 2.6 2.5 0 q0 2.6 2.5 0" stroke="' + OUT + '" stroke-width="2" fill="none" stroke-linecap="round"/>' +
+      '<ellipse cx="-24" cy="-9" rx="4" ry="2.6" fill="#f0b8a4" opacity="0.75"/>' +
+      '<ellipse cx="24" cy="-9" rx="4" ry="2.6" fill="#f0b8a4" opacity="0.75"/>' +
+      '<ellipse cx="-11" cy="-1" rx="7" ry="4.4" fill="#fdf9f0" stroke="' + OUT + '" stroke-width="2"/>' +
+      '<ellipse cx="11" cy="-1" rx="7" ry="4.4" fill="#fdf9f0" stroke="' + OUT + '" stroke-width="2"/>' +
+      '</g>';
+    return heart + blow + nose + loaf;
+  }
+
+  // 月薪喵：奶油条纹墙 + 木地板房间（背景不变）；四只小猫均为场景内手绘（与背景融为一体，无抠图/截图感）
   function salaryScene() {
     let stripes = '';
     for (let x = 6; x < 440; x += 56) {
@@ -694,75 +780,67 @@
       '<rect x="0" y="664" width="440" height="292" fill="url(#salf)"/>' + planks +
       '<g><path d="M42 664 v-68 M42 630 q-22 -10 -28 -34 M42 612 q20 -12 26 -34 M42 648 q-16 -4 -22 -18" stroke="#6f9450" stroke-width="5" fill="none" stroke-linecap="round"/>' +
       '<path d="M26 664 h32 l-4 34 h-24 Z" fill="#c96f4a"/></g>' +
-      // 毛绒云朵抱枕（按素材沙发靠垫重绘）：底部左侧
-      '<ellipse cx="64" cy="922" rx="48" ry="7" fill="#a9854e" opacity="0.22"/>' +
-      '<path d="M26 918 q-8 -2 -8 -12 q0 -12 14 -12 q0 -14 16 -14 q6 -10 18 -8 q14 -6 18 8 q16 -2 18 12 q10 2 8 14 q-2 12 -16 12 Z" fill="#fdf6e6" stroke="#d8b878" stroke-width="3" stroke-linejoin="round"/>' +
-      '<path d="M34 912 q12 -5 22 -2 M74 908 q10 -4 20 -1" stroke="#e6d2a8" stroke-width="2" fill="none" stroke-linecap="round"/>' +
-      '<path d="M52 898 q3 3 6 0 M70 898 q3 3 6 0" stroke="#a8653a" stroke-width="2" fill="none" stroke-linecap="round"/>' +
-      '<path d="M61 904 q3 2.6 6 0" stroke="#a8653a" stroke-width="1.7" fill="none" stroke-linecap="round"/>' +
-      '<circle cx="46" cy="904" r="3" fill="#f0c4a0" opacity="0.7"/><circle cx="82" cy="904" r="3" fill="#f0c4a0" opacity="0.7"/>' +
-      '</svg>' +
-      sceneActor('salary-like.jpg', 'skin-photo') +
-      sceneActor('salary-loaf.png', 'skin-loaf') +
-      sceneActor('salary-green.png', 'skin-green') +
-      sceneActor('salary-cola.png', 'skin-cola');
+      salaryKittens() +
+      '</svg>';
   }
 
-  // 日出·印象：按原作重制同题小品——太阳在顶部，水面短笔触铺满功能区，左右岸边芦苇，
-  // 底部两艘摇橹小船完整露出（不裁切素材原图，逐笔重绘适配 440×956）
+  // 日出·印象：按新参考图重绘同题小品——顶部暖阳与粉橘天空、雾蓝色工业天际线、
+  // 薰衣草色水面与橙色倒影柱，左下一艘双人小船完整露出（全手绘，无水印不裁切）
   function monetScene() {
-    const palette = ['#7d98a6', '#8fa8ae', '#6d8b97', '#a3b4b2', '#c2c6b2', '#95a8a4'];
+    const water = ['#b9a8c4', '#cbb6c4', '#9aa3c0', '#d8c2c4', '#8d95b4', '#c4b2c8'];
     let strokes = '';
-    for (let y = 306; y < 956; y += 26) {
-      const row = Math.round((y - 306) / 26);
-      for (let x = -14; x < 440; x += 52) {
-        const c = palette[(row * 2 + Math.round(x / 52)) % palette.length];
-        const w = 34 + ((row * 7 + x) % 3 + 3) % 3 * 8;
-        const dy = (row + x) % 2 * 3;
-        strokes += '<rect x="' + (x + row % 2 * 18) + '" y="' + (y + dy) + '" width="' + w + '" height="7" rx="3.5" fill="' + c + '" opacity="' + (0.5 + row % 4 * 0.1) + '"/>';
+    for (let y = 500; y < 956; y += 24) {
+      const row = Math.round((y - 500) / 24);
+      for (let x = -16; x < 440; x += 48) {
+        const c = water[(row * 2 + Math.round(x / 48)) % water.length];
+        const w = 30 + ((row * 5 + x) % 3 + 3) % 3 * 9;
+        const dy = (row + Math.round(x / 48)) % 2 * 3;
+        strokes += '<rect x="' + (x + row % 2 * 16) + '" y="' + (y + dy) + '" width="' + w + '" height="' + (6 + row % 2) + '" rx="3" fill="' + c + '" opacity="' + (0.45 + row % 4 * 0.09) + '"/>';
       }
     }
     let reflect = '';
-    for (let y = 312; y < 780; y += 22) {
-      const row = (y - 312) / 22;
-      const w = 20 + row % 4 * 10;
-      reflect += '<rect x="' + (296 - w / 2 + row % 3 * 5) + '" y="' + y + '" width="' + w + '" height="8" rx="4" fill="' + (row % 2 ? '#e8a45c' : '#d9825a') + '" opacity="' + (0.72 - row * 0.03) + '"/>';
+    for (let y = 508; y < 940; y += 16) {
+      const row = (y - 508) / 16;
+      const w = 16 + (row % 5) * 7 + (row > 18 ? 10 : 0);
+      const jx = ((row * 7) % 5 - 2) * 4;
+      reflect += '<rect x="' + (258 - w / 2 + jx) + '" y="' + y + '" width="' + w + '" height="' + (5 + row % 3) + '" rx="2.5" fill="' + (row % 2 ? '#f2a45f' : '#e9925a') + '" opacity="' + Math.max(0.25, 0.78 - row * 0.022).toFixed(2) + '"/>';
     }
     let sky = '';
-    [[70, 150, 76], [210, 128, 58], [340, 176, 66], [130, 224, 48], [300, 244, 54], [30, 262, 40]].forEach(function (p, i) {
-      sky += '<rect x="' + p[0] + '" y="' + p[1] + '" width="' + p[2] + '" height="6" rx="3" fill="' + (i % 2 ? '#cdd4d0' : '#d9cfba') + '" opacity="' + (0.5 + i % 3 * 0.12) + '"/>';
+    [[46, 128, 84, '#f6c9ac'], [180, 96, 70, '#f3b997'], [300, 150, 92, '#eeb9a5'], [96, 216, 60, '#e9b2ac'], [236, 250, 74, '#dcaeb4'], [356, 300, 66, '#d0a8bc'], [30, 330, 54, '#c9a6bd']].forEach(function (p, i) {
+      sky += '<rect x="' + p[0] + '" y="' + p[1] + '" width="' + p[2] + '" height="' + (5 + i % 2 * 2) + '" rx="3" fill="' + p[3] + '" opacity="' + (0.5 + i % 3 * 0.1) + '"/>';
     });
-    let reeds = '';
-    [[8, 330], [2, 372], [12, 410], [4, 452], [10, 496], [2, 540], [14, 584], [6, 628], [10, 672], [2, 716], [12, 760], [5, 804]].forEach(function (p, i) {
-      reeds += '<path d="M' + p[0] + ' ' + (p[1] + 34) + ' q-4 -20 3 -34 M' + (p[0] + 5) + ' ' + (p[1] + 34) + ' q2 -16 -1 -26 M' + (p[0] + 9) + ' ' + (p[1] + 34) + ' q6 -14 3 -22" stroke="#5d6b43" stroke-width="2.6" fill="none" stroke-linecap="round" opacity="' + (0.55 + i % 3 * 0.15) + '"/>';
+    let skyline = '';
+    [[28, 428, 10, 44], [52, 414, 7, 58], [74, 436, 22, 36], [108, 442, 14, 30], [150, 424, 9, 48], [176, 440, 26, 32], [214, 448, 12, 24], [246, 426, 8, 46], [268, 444, 30, 28], [318, 434, 10, 38], [346, 446, 24, 26], [386, 428, 8, 44], [404, 444, 22, 28]].forEach(function (b) {
+      skyline += '<rect x="' + b[0] + '" y="' + b[1] + '" width="' + b[2] + '" height="' + b[3] + '" fill="#8f8fb0" opacity="0.38"/>';
+      if (b[2] <= 12) skyline += '<rect x="' + (b[0] - 2) + '" y="' + (b[1] - 6) + '" width="' + (b[2] + 4) + '" height="6" fill="#8f8fb0" opacity="0.42"/>';
     });
-    function boat(cx, cy, k) {
-      return '<g class="skin-boat" transform="translate(' + cx + ' ' + cy + ') scale(' + k + ')">' +
-        '<ellipse cx="0" cy="12" rx="50" ry="7" fill="#40585f" opacity="0.28"/>' +
-        '<path d="M-46 2 Q0 20 46 2 L38 12 Q0 26 -38 12 Z" fill="#3d565e" stroke="#2f454c" stroke-width="2"/>' +
-        '<path d="M-40 5 Q0 16 40 5" stroke="#c98a5a" stroke-width="2" fill="none" opacity="0.55"/>' +
-        '<path d="M-22 -2 Q-12 -26 6 -30 Q2 -16 4 -2 Z" fill="#ece2c8"/>' +
-        '<path d="M4 -2 L4 -34" stroke="#3d4a4e" stroke-width="2.4" stroke-linecap="round"/>' +
-        '<circle cx="-27" cy="-12" r="5" fill="#2f3e44"/>' +
-        '<path d="M-27 -7 v15" stroke="#2f3e44" stroke-width="4.5" stroke-linecap="round"/>' +
-        '<path d="M-30 -4 L-54 7" stroke="#5a4a3a" stroke-width="2.4" stroke-linecap="round"/>' +
-        '</g>';
-    }
+    const boat = '<g class="skin-boat" transform="translate(122 902)">' +
+      '<g opacity="0.16" fill="#4a5270" transform="translate(0 28) scale(1 -1)"><path d="M-60 0 Q-52 12 -24 14 L36 14 Q58 10 66 0 Q30 8 -14 8 Q-46 8 -60 0 Z"/></g>' +
+      '<g opacity="0.12" stroke="#4a5270" stroke-width="2" stroke-linecap="round"><path d="M-52 24 h34"/><path d="M-38 30 h52"/><path d="M-22 36 h38"/></g>' +
+      '<path d="M-60 0 Q-54 12 -26 14 L36 14 Q58 10 66 0 Q34 7 -12 7 Q-44 7 -60 0 Z" fill="#4c5470"/>' +
+      '<path d="M-26 -1 Q-30 -18 -22 -30 Q-18 -36 -14 -32" stroke="#454d68" stroke-width="3.4" fill="none" stroke-linecap="round"/>' +
+      '<circle cx="-24" cy="-40" r="5" fill="#3f4760"/>' +
+      '<path d="M-24 -34 Q-18 -24 -12 -14 L-16 -12 Q-22 -22 -28 -30 Z" fill="#3f4760"/>' +
+      '<path d="M-30 -28 L18 4" stroke="#5a6078" stroke-width="2.2" stroke-linecap="round"/>' +
+      '<path d="M16 -2 Q14 -12 22 -16 Q28 -18 28 -12" stroke="#454d68" stroke-width="3.2" fill="none" stroke-linecap="round"/>' +
+      '<circle cx="26" cy="-20" r="4.6" fill="#3f4760"/>' +
+      '<path d="M22 -16 Q26 -8 30 0" stroke="#3f4760" stroke-width="4.4" fill="none" stroke-linecap="round"/>' +
+      '</g>';
     return '<svg class="skin-scene" viewBox="0 0 440 956" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
       '<defs>' +
-      '<linearGradient id="mgs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9bcca"/><stop offset="0.55" stop-color="#c9d2d2"/><stop offset="1" stop-color="#e6d9c4"/></linearGradient>' +
-      '<linearGradient id="mgw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ba2ab"/><stop offset="0.5" stop-color="#748f9a"/><stop offset="1" stop-color="#617d89"/></linearGradient>' +
-      '<radialGradient id="mgsun" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#f7d9a8"/><stop offset="0.55" stop-color="#f0b878" stop-opacity="0.65"/><stop offset="1" stop-color="#f0b878" stop-opacity="0"/></radialGradient>' +
+      '<linearGradient id="mgs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8d9c5"/><stop offset="0.34" stop-color="#f5c3a4"/><stop offset="0.52" stop-color="#eda88a"/><stop offset="0.68" stop-color="#d3a8b8"/><stop offset="0.8" stop-color="#b9a6c4"/></linearGradient>' +
+      '<linearGradient id="mgw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3b2c6"/><stop offset="0.5" stop-color="#a9a6c4"/><stop offset="1" stop-color="#bcb3d0"/></linearGradient>' +
+      '<radialGradient id="mgsun" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff1cf"/><stop offset="0.42" stop-color="#f9cf9a" stop-opacity="0.85"/><stop offset="1" stop-color="#f2a86e" stop-opacity="0"/></radialGradient>' +
       '</defs>' +
       '<rect width="440" height="956" fill="url(#mgw)"/>' +
-      '<rect width="440" height="300" fill="url(#mgs)"/>' + sky +
-      '<circle cx="308" cy="92" r="110" fill="url(#mgsun)"/><circle cx="308" cy="92" r="27" fill="#eda45f"/><circle cx="308" cy="92" r="18" fill="#f6c98c"/>' +
-      '<g stroke="#5a6b62" stroke-width="2.4" fill="none" stroke-linecap="round" opacity="0.7"><path d="M84 236 q7 -6 14 0 q7 -6 14 0"/><path d="M150 208 q6 -5 12 0 q6 -5 12 0"/><path d="M236 228 q6 -5 12 0 q6 -5 12 0"/></g>' +
-      '<path d="M440 284 L336 291 Q384 299 440 297 Z" fill="#4a5a3d" opacity="0.55"/>' +
-      '<g stroke="#54645c" stroke-width="2" opacity="0.5"><path d="M120 292 v-26 M132 292 v-18 M258 292 v-22 M270 292 v-14"/></g>' +
-      '<path d="M0 292 L16 296 Q8 430 14 556 Q8 728 18 956 L0 956 Z" fill="#5d6b43" opacity="0.8"/>' + reeds +
+      '<rect width="440" height="508" fill="url(#mgs)"/>' + sky +
+      '<circle cx="258" cy="62" r="96" fill="url(#mgsun)"/>' +
+      '<circle cx="258" cy="62" r="27" fill="#f6c483"/><circle cx="258" cy="62" r="18" fill="#fbe7bd"/><circle cx="258" cy="62" r="9" fill="#fff6dd"/>' +
+      skyline +
+      '<rect x="0" y="486" width="440" height="22" fill="#d8c0c6" opacity="0.5"/>' +
+      '<path d="M28 518 q8 4 20 2 q-7 4 -16 3 Z" fill="#5a5f7a" opacity="0.45"/>' +
       strokes + reflect +
-      boat(118, 866, 1) + boat(252, 900, 0.82) +
+      boat +
       '</svg>';
   }
 
@@ -858,6 +936,7 @@
     MANAGED: MANAGED,
     DEFAULT_ID: DEFAULT_ID,
     NIGHT_SKINS: NIGHT_SKINS,
+    OPEN_IDS: OPEN_IDS,
     get: get,
     readState: readState,
     writeState: writeState,

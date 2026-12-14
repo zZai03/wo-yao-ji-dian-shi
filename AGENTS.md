@@ -40,8 +40,8 @@
 | `js/ui.js` | 底部弹窗、confirm/prompt/textarea 对话框、toast、页头、更多菜单 |
 | `js/update.js` | `RS.update`：启动 1.5s 后拉取 `version.json`（no-store），数字段比较版本；新版本弹框「立即更新 / 稍后」，稍后可选「一天内不提醒」（`rsdg_update` 存 24h）或「下次启动再提醒」；Windows 壳带 `?shell=`，外壳版本落后时提示下载新安装包 |
 | `js/download.js` | `RS.download`：在 `#phone` 右下角挂载 30px 圆钮 `#download-fab`，新窗口打开站点 `/download/index.html`；重复挂载只保留一个 |
-| `js/skin.js` | `RS.skin`：皮肤系统。经典 6 款（青瓷默认/卡其/燕麦/陶土/石板/松墨）+ 个性 9 款（蓝天白云/绿色青山/星河宇宙/萌宠/日出印象/星月夜/黏糊小猫/月薪喵/蜡笔小新）；每款整套 CSS 变量覆盖 + 四功能区渐变按键；背景艺术层：日出印象为全 SVG 重绘小品（顶部太阳、水面短笔触铺满功能区、左右岸边芦苇、底部两艘摇橹小船完整露出）；萌宠为多只小巧宠物（小狗/小猫/蓝鸟/面包猫/蝴蝶）；黏糊小猫/月薪喵/蜡笔小新/日出印象为**场景皮肤**（`scene:true`）：照片上的花纹/家具/景物二创重绘为场景 SVG，真实抠图素材（`sceneActor`，角色像素不改）固定在底部空白带（功能区按键之下，不被遮挡）；月薪喵底部为「点赞特效」照片（`skin-photo`）+ 趴地小猫/零食/可乐抠图 + 重绘毛绒云枕；其余个性款为原创手绘 SVG；白天/夜间模式（纯夜间停用皮肤；夜间栏可选星河宇宙/星月夜星空皮肤，`nightSkin`）；状态存 `rsdg_skin`（UI 偏好，不入 db/备份）；`applyTo(el,state)` 供 PiP 窗口同步主题 |
-| `img/skins/` | 皮肤素材：4 张 jpg（monet/nianhu/salary-cat/shinchan，自用户截图裁切，用作缩略图）+ 点赞特效照片 salary-like.jpg + 抠图 PNG（nianhu-cut/shinchan-cut 人物，salary-loaf 趴地小猫、salary-green 零食、salary-cola 可乐，色键抠底透明）；`IMG_BASE` 按是否在 tests/ 目录加 `../` 前缀；sw 必须缓存 |
+| `js/skin.js` | `RS.skin`：皮肤系统。经典 6 款（青瓷默认/卡其/燕麦/陶土/石板/松墨）+ 个性 9 款（蓝天白云/绿色青山/星河宇宙/萌宠/日出印象/星月夜/黏糊小猫/月薪喵/蜡笔小新）；`OPEN_IDS` 只开放日出印象与月薪喵，白天两 tab 其余卡片为封锁状态（`.locked` + 挂锁徽标，disabled 不可点；当夜星空皮肤照常可选）；每款整套 CSS 变量覆盖 + 四功能区渐变按键；背景艺术层：日出印象按新参考图全 SVG 重绘（顶部暖阳与粉橘天空、雾蓝工业天际线、薰衣草色水面与橙色倒影柱、左下一艘双人小船完整露出，无水印不裁切）；萌宠为多只小巧宠物（小狗/小猫/蓝鸟/面包猫/蝴蝶）；黏糊小猫/月薪喵/蜡笔小新/日出印象为**场景皮肤**（`scene:true`）：照片上的花纹/家具/景物二创重绘为场景 SVG；月薪喵保留房间背景，四只简笔小猫（抱爱心/吹气/捂鼻子/趴地）按参考图全部场景内手绘（`.skin-kit-heart/-blow/-nose/-loaf`），无任何抠图素材；黏糊小猫/蜡笔小新人物为抠图素材（`sceneActor`，角色像素不改）固定在底部空白带（功能区按键之下，不被遮挡）；其余个性款为原创手绘 SVG；白天/夜间模式（纯夜间停用皮肤；夜间栏可选星河宇宙/星月夜星空皮肤，`nightSkin`）；状态存 `rsdg_skin`（UI 偏好，不入 db/备份）；`applyTo(el,state)` 供 PiP 窗口同步主题 |
+| `img/skins/` | 皮肤素材：4 张 jpg（monet/nianhu/salary-cat/shinchan，自用户截图裁切，用作缩略图）+ 抠图 PNG（nianhu-cut/shinchan-cut 人物，色键抠底透明）；`IMG_BASE` 按是否在 tests/ 目录加 `../` 前缀；sw 必须缓存 |
 | `js/printers.js` | 导出 PDF：表格/流程图绘制成图片并封装为单页 PDF（先预览、可取消或下载；文件名只用文档名，不含时间/地址等额外信息） |
 | `js/components.js` | 置顶星标 `pinToggle`、区内置顶 `areaPinToggle`、缩放控件 `zoomControls`、附件编辑器、`normUrl` |
 | `js/sync.js` | `RS.sync`：可选云存档（仅 https 生效，file:// 不可用；托管壳同源可用）；邮箱注册/登录、PBKDF2(310k)+AES-GCM 客户端加密整库快照、上传/恢复、时间戳冲突三选（取消/拉取云端/覆盖云端）、自动上传 3s 防抖可开关；状态存 `rsdg_sync`，密码仅内存不落盘 |
@@ -114,7 +114,8 @@
   - `--accent-ring` 默认值必须保持 `rgba(47,163,155,0.55)`（`layout.test.js` 断言拖拽描边含 `47, 163, 155`）；`richtext.themeInk()` 读 `--ink`，tests.html 无 style.css 时为空须回退 `#26332f`（保 rgb(38,51,47) 断言）
   - 纯夜间移除 `.skin-art` 艺术层并清 `data-skin`/`data-group`；夜间栏选星空皮肤（`nightSkin`∈`NIGHT_SKINS`）时照常设 `data-skin`/`data-group` 并挂载背景画（`effectiveSkin` 统一判定，`varsFor/applyTo/mountArt` 都走它）；个性皮肤卡片用半透明 `--card` + backdrop-filter 让艺术层透出，经典不透明无艺术层
   - 个性缩略图：带 `skin.img` 的皮肤用 `.skin-thumb-img` 背景图（monet/nianhu/salary-cat/shinchan 的 jpg 仅作缩略图，不再整图铺背景）；素材路径经 `IMG_BASE`（tests/ 下加 `../`）；新增素材必须加入 sw SHELL 并递增 CACHE_NAME
-  - 场景皮肤（`skin.scene`）：`mountArt` 挂 `skin-art-composed`；场景 SVG 用 `class="skin-scene"`，素材为 `img.skin-actor`（`sceneActor(file, cls)` 可加部位类）；盒尺寸写死在 `[data-skin="<id>"] .skin-actor` / 部位类（如 `.skin-photo/.skin-loaf/.skin-green/.skin-cola`，宽高定值，不依赖图片加载，测试可量几何）；顶边必须 ≥ 功能区网格底（≈748，`top-zone` 固定 420 保证不变），并避开右下 30px 下载圆钮（x≈400–430）；`tests/skin.test.js` 有几何守卫断言；抠图替换后必须同步改 CSS 宽高与 sw 缓存
+  - 场景皮肤（`skin.scene`）：`mountArt` 挂 `skin-art-composed`；场景 SVG 用 `class="skin-scene"`，素材为 `img.skin-actor`（`sceneActor(file, cls)` 可加部位类）；盒尺寸写死在 `[data-skin="<id>"] .skin-actor` / 部位类，宽高定值，不依赖图片加载，测试可量几何；月薪喵的四只小猫（抱爱心/吹气/捂鼻子/趴地）为场景 SVG 内手绘分组（`.skin-kit-*`），几何守卫与 `img.skin-actor` 并行断言，该皮肤无抠图素材；顶边必须 ≥ 功能区网格底（≈748，`top-zone` 固定 420 保证不变），并避开右下 30px 下载圆钮（x≈400–430）；`tests/skin.test.js` 有几何守卫断言；抠图替换后必须同步改 CSS 宽高与 sw 缓存
+  - 皮肤封锁（`OPEN_IDS`）：白天两 tab 仅日出印象/月薪喵（及当前已选皮肤）可点，其余卡片 `disabled` + `.skin-lock` 挂锁徽标不可选；夜间星空栏不封锁；若扩大开放范围只改 `OPEN_IDS` 并同步面板测试的封锁数断言
 
 ## 打包与托管（2026-12-13 新增）
 
@@ -123,7 +124,7 @@
 - iOS 工程：`python packaging/ios/build.py` → 桌面 `我要记点事\iOS\`（Capacitor 6 Xcode 工程）；签名 IPA 只能 macOS+Xcode 产出，免费 Apple ID 签名 7 天有效
 - Android 工程：`python packaging/android/build.py` → 桌面 `我要记点事\Android\`（Capacitor 6 工程，`server.url` 加载托管站点，云存档同源、打开即最新、SW 离线）；已交付 `我要记点事-1.2.0.apk`（7.5 MB，debug 签名，可直装），同文件上架 `dist/download/wyjdsh-1.2.0.apk`；本次用便携 Corretto 17 + cmdline-tools/SDK 34/build-tools 34.0.0 + Gradle 8.2.1 构建，无需系统安装；版本号取自 `version.json`
 - PWA 托管：Qoder Sites 公开站点 `https://wo-yao-ji-dian-shi-puzjit4zg4a.qoder.zone`（输出目录 `dist/`）；iPhone Safari「添加到主屏幕」使用
-- **改应用资源后必须同步 `dist/` 并重新发布同一站点**（sites-hosting 流程），否则手机端停留旧版；sw 缓存版本同时递增（本地 sw 已 v31，`dist/` 仍旧版，待发布时同步）
+- **改应用资源后必须同步 `dist/` 并重新发布同一站点**（sites-hosting 流程），否则手机端停留旧版；sw 缓存版本同时递增（本地 sw 已 v32，`dist/` 仍旧版，待发布时同步）
 - 下载中心：站点路径 `/download/index.html`，用云存档账号登录后展示 `releases.json` 中的各端版本（苹果版 PWA / Windows 安装包 / Android APK）与二维码；每个端侧应用右下角小圆钮直达；各交付文件夹内也放了 `.url` 快捷方式
 - 发版流程：改功能 → 升 `version.json` 的 `appVersion`（若壳有变，同时升 `installerVersion` 并重建安装包）→ 同步 `js/update.js`/`host.cs`/`build.py` 常量 → 跑 `server-check` 校验 → 发布站点；用户下次打开即弹更新提示
 - 云存档后端：同站点 Function（`server/`，Deno），浏览器同源调 `/functions/v1/app/api/*`；数据库 4 表 users/sessions/snapshots/rate_limits，只存密文与哈希；站点 projectId `01a26e9e-3169-786a-9ee6-1c089ae2ab38`；改后端需 prepare_site 带 `functionDirectory: "server"` 与最新 schemaRef 重新发布
@@ -139,5 +140,6 @@
 - 皮肤素材批次：按用户要求删除网易云红/向日葵，月薪喵/蜡笔小新改用用户提供的真实素材裁切图（角色不改），新增日出·印象（莫奈，公有领域）与黏糊小猫；四款图片皮肤按图取色生成协调变量与渐变；`img/skins/` 4 张 jpg 入 sw 缓存；sw v29；基线仍 226
 - 场景皮肤批次（2026-12-14，仅本地测试，**未发布站点 / 未重建各端包**）：用户反馈四个图片皮肤「按键挡住人物」，改为元素拆解重组——月薪喵/黏糊小猫/蜡笔小新从素材中色键抠出人物（transparent PNG，角色像素不改），照片上的花纹与陈设二创重绘为场景 SVG（月薪喵：条纹墙/木地板/窗/挂画/搁架绿植/沙发/毛线球/鱼骨；黏糊小猫：草绿涂鸦云/爱心星星/描边草坡；蜡笔小新：天蓝波点/蜡笔太阳彩虹爱心/白云），角色经 `[data-skin] .skin-actor` 固定在底部空白带（顶边 ≥748，功能区按键与顶部卡片均不遮挡，`skin.test.js` 几何守卫）；莫奈保持整图；新增 3 张 `-cut.png` 入 sw SHELL，sw v30；新增 1 项几何测试，基线 226→227；`AGENTS.md` 增补场景皮肤约定
 - 皮肤整备批次（2026-12-14，仅本地测试，**未发布站点 / 未重建各端包**）：按用户反馈①日出·印象弃用整图，改为全 SVG 重绘同题小品——太阳在顶部、水面短笔触铺满功能区/辅助区、左右岸边芦苇框景、底部两艘摇橹小船完整露出，不裁切不挡按键；②萌宠重绘为多只小巧宠物（垂耳小狗/圆脸小猫/枝头蓝鸟/面包睡猫/蝴蝶+毛线球），删除原大胖猫；③月薪喵底部改版：点赞特效照片（`salary-like.jpg`）居中加白框，周围摆趴地小猫（`salary-loaf.png`）、零食（`salary-green.png`）、可乐（`salary-cola.png`）抠图与重绘毛绒云枕，删除原人物站姿抠图与鱼骨/毛线球；④星河宇宙/星月夜加入夜间栏（`NIGHT_SKINS` + `nightSkin` 状态，夜间面板三卡：纯夜间/星河宇宙/星月夜，白天 tab 隐藏；夜景复用白天变量不调色），白天选择与原状一致；`rsdg_skin` 增 `nightSkin` 字段；sw v31（新增 4 素材、移除 salary-cat-cut）；`skin.test.js` 更新持久化/变量/应用/挂载/几何/面板断言并新增夜间星空测试（12→13 项），基线 227→228
+- 皮肤二作批次（2026-12-14，仅本地测试，**未发布站点 / 未重建各端包**）：①日出·印象按用户新参考图再次全 SVG 重绘——顶部暖阳、粉橘天空、雾蓝工业天际线、薰衣草水面与橙色倒影柱、左下双人小船完整露出（全手绘无水印不裁切）；②月薪喵按红框参考图重做：去掉点赞照片/零食/可乐/毛绒云枕，房间背景不变，四只简笔小猫（棕毛白身蓝泪眼红舌、粗棕描边）全部改为场景 SVG 手绘融入——抱爱心小猫在「我要记点事」右侧、吹气小猫缩小卡在置顶卡片右下与背景之间（压在磨砂卡片边缘）、捂鼻子小猫 1.9× 在底部，趴地小猫同风格重绘在旁（原 salary-loaf 截图裁切因带底色有截图感而删除）；③白天两 tab 仅日出印象/月薪喵可选（`OPEN_IDS`，其余卡片挂锁禁用），夜间星空栏照旧；sw v32（移除 salary-like/green/cola/loaf 四素材）；面板测试改封锁语义并新增封锁断言；基线仍 228
 - 待办候选：皮肤系统发布站点与重建各端安装包（用户确认后再做）；用户内容修改批次；托管站点发布 1.2.0 与下载中心；Android APK 真机安装验收；悬浮窗真实浏览器手测；iOS 原生版待 Mac 签名；Windows 1.2.0 安装包真机验收（停靠/单实例/更新提示/联网首开→断网可用→云存档）
 - 桌面快捷方式：用户可按需自建 `msedge --app=file:///...index.html` 快捷方式（图标用 `icons/` 内 PNG）；开发提示词存档在桌面 `我要记点事-开发提示词.md`

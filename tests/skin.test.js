@@ -154,13 +154,11 @@ test('背景画：白天个性挂载 SVG，夜间与经典不挂载', function (
     art = phone.querySelector('.skin-art');
     assert.ok(art.classList.contains('skin-art-composed'), '场景皮肤标记 composed 层');
     assert.ok(art.querySelector('svg.skin-scene'), '场景皮肤内嵌重绘场景 SVG');
-    const photo = art.querySelector('img.skin-actor.skin-photo');
-    assert.ok(photo, '月薪喵底部挂点赞特效照片');
-    assert.ok(photo.getAttribute('src').indexOf('salary-like.jpg') >= 0, '照片为点赞特效素材');
-    const loft = art.querySelector('img.skin-actor.skin-loaf');
-    assert.ok(loft && loft.getAttribute('src').indexOf('salary-loaf.png') >= 0, '趴地小猫为真实抠图');
-    assert.ok(art.querySelector('img.skin-actor.skin-green'), '零食抠图在场');
-    assert.ok(art.querySelector('img.skin-actor.skin-cola'), '可乐抠图在场');
+    assert.ok(art.querySelector('svg .skin-kit-heart'), '爱心小猫按新参考重绘在场');
+    assert.ok(art.querySelector('svg .skin-kit-blow'), '吹气小猫按新参考重绘在场');
+    assert.ok(art.querySelector('svg .skin-kit-nose'), '捂鼻子小猫按新参考重绘在场');
+    assert.ok(art.querySelector('svg .skin-kit-loaf'), '趴地小猫按同风格重绘在场');
+    assert.equal(art.querySelectorAll('img.skin-actor').length, 0, '月薪喵无抠图/截图素材，小猫全部融入场景');
     assert.equal(phone.querySelectorAll('.skin-art').length, 1, '场景切换不重复挂载');
     SK.mountArt({ skin: 'sky', mode: 'night' });
     assert.equal(phone.querySelector('.skin-art'), null, '纯夜间移除背景画');
@@ -194,11 +192,36 @@ test('场景皮肤：抠图素材在底部空白带，功能区按键与卡片�
     assert.ok(layer.querySelector('svg.skin-scene'), id + ' 重绘场景为 SVG');
     const actors = Array.prototype.slice.call(layer.querySelectorAll('img.skin-actor'));
     if (id === 'salary-cat') {
-      assert.equal(actors.length, 4, '月薪喵底部照片+三件道具');
-      const photo = layer.querySelector('img.skin-actor.skin-photo');
-      assert.ok(photo, '点赞特效照片在场');
-      const ph = photo.getBoundingClientRect();
-      assert.ok(ph.width >= 150 && ph.height >= 100, '照片足够大展示：' + ph.width + '×' + ph.height);
+      assert.equal(actors.length, 0, '月薪喵四只小猫全部为场景 SVG 手绘，无抠图素材');
+      const heart = layer.querySelector('.skin-kit-heart').getBoundingClientRect();
+      assert.ok(heart.top > 0 && heart.bottom <= topRect.top + 8, '爱心小猫立在标题右侧、便签卡片上沿');
+      Array.prototype.forEach.call(view.querySelectorAll('.head-actions button'), function (b) {
+        const br = b.getBoundingClientRect();
+        const hx = Math.min(heart.right, br.right) - Math.max(heart.left, br.left);
+        const hy = Math.min(heart.bottom, br.bottom) - Math.max(heart.top, br.top);
+        assert.ok(hx <= 0 || hy <= 0, '爱心小猫不与头部按钮冲突');
+      });
+      const blow = layer.querySelector('.skin-kit-blow').getBoundingClientRect();
+      assert.ok(blow.top < topRect.bottom && blow.bottom > topRect.top, '吹气小猫卡在置顶卡片边缘（部分被卡片挡住）');
+      Array.prototype.forEach.call(view.querySelectorAll('.area-grid .area-btn'), function (b) {
+        const br = b.getBoundingClientRect();
+        const bx = Math.min(blow.right, br.right) - Math.max(blow.left, br.left);
+        const by = Math.min(blow.bottom, br.bottom) - Math.max(blow.top, br.top);
+        assert.ok(bx <= 0 || by <= 0, '吹气小猫不与功能区按键冲突');
+      });
+      const nose = layer.querySelector('.skin-kit-nose').getBoundingClientRect();
+      assert.ok(nose.top >= gridRect.bottom - 0.5, '捂鼻子小猫在功能区下方空白带');
+      assert.ok(nose.height >= 110, '捂鼻子小猫为放大形态：' + nose.height);
+      const loaf = layer.querySelector('.skin-kit-loaf').getBoundingClientRect();
+      assert.ok(loaf.top >= gridRect.bottom - 0.5, '趴地小猫也在功能区下方空白带');
+      assert.ok(loaf.width >= 70, '趴地小猫保持原有体量：' + loaf.width);
+      assert.ok(loaf.left >= nose.right - 10 && loaf.left - nose.right <= 40, '趴地小猫紧邻捂鼻子小猫');
+      Array.prototype.forEach.call(view.querySelectorAll('.area-grid .area-btn'), function (b) {
+        const br = b.getBoundingClientRect();
+        const ox = Math.min(loaf.right, br.right) - Math.max(loaf.left, br.left);
+        const oy = Math.min(loaf.bottom, br.bottom) - Math.max(loaf.top, br.top);
+        assert.ok(ox <= 0 || oy <= 0, '趴地小猫不与功能区按键冲突');
+      });
     } else if (id === 'monet') {
       assert.equal(actors.length, 0, '日出·印象全 SVG 重绘（太阳/水面/小船）');
     } else {
@@ -237,7 +260,7 @@ test('主页：皮肤键在备份键左侧，点击打开皮肤面板', async fu
   sandbox.host.remove();
 });
 
-test('皮肤面板：白天/夜间 + 经典/个性两页，夜间栏可选星空皮肤', function () {
+test('皮肤面板：白天/夜间 + 经典/个性两页，仅开放两款皮肤，夜间栏可选星空皮肤', function () {
   const stubApp = { db: RS.storage.makeDefaultDb(), save: function () {}, rerender: function () {} };
   let handle = null;
   try {
@@ -250,19 +273,27 @@ test('皮肤面板：白天/夜间 + 经典/个性两页，夜间栏可选星空
     assert.equal(tabs.length, 2, '经典/个性两个分类键');
     assert.deep(Array.from(tabs).map(function (t) { return t.textContent; }), ['经典', '个性']);
     assert.equal(panel.querySelectorAll('.skin-card').length, SK.CLASSIC.length, '默认展示经典网格');
+    assert.equal(panel.querySelectorAll('.skin-card.locked').length, SK.CLASSIC.length - 1, '经典仅当前青瓷可选，其余封锁');
+    assert.ok(panel.querySelector('.skin-card[data-skin-id="qingci"]').classList.contains('active'), '青瓷默认选中');
+    panel.querySelector('.skin-card[data-skin-id="khaki"]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    assert.equal(SK.state.skin, 'qingci', '封锁卡片不可点选');
 
     tabs[1].dispatchEvent(new MouseEvent('click', { bubbles: true }));
     assert.equal(panel.querySelectorAll('.skin-card').length, SK.PERSONAL.length, '切到个性网格');
-    assert.ok(panel.querySelector('.skin-card[data-skin-id="galaxy"]'), '个性含星河宇宙');
-    assert.ok(panel.querySelector('.skin-card[data-skin-id="vangogh-night"]'), '个性含星月夜');
+    assert.deep(SK.OPEN_IDS, ['monet', 'salary-cat'], '开放名单为两款皮肤');
+    assert.equal(panel.querySelectorAll('.skin-card.locked').length, SK.PERSONAL.length - 2, '个性仅开放日出·印象与月薪喵');
+    ['monet', 'salary-cat'].forEach(function (id) {
+      assert.notOk(panel.querySelector('.skin-card[data-skin-id="' + id + '"]').classList.contains('locked'), id + ' 可点选');
+    });
+    assert.ok(panel.querySelector('.skin-card[data-skin-id="galaxy"]').classList.contains('locked'), '星河宇宙白天封锁');
+    panel.querySelector('.skin-card[data-skin-id="galaxy"]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    assert.equal(SK.state.skin, 'qingci', '白天点击封锁皮肤无效');
 
-    const galaxyCard = panel.querySelector('.skin-card[data-skin-id="galaxy"]');
-    galaxyCard.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    assert.equal(SK.state.skin, 'galaxy', '点选即应用');
+    panel.querySelector('.skin-card[data-skin-id="monet"]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    assert.equal(SK.state.skin, 'monet', '点选开放皮肤即应用');
     assert.equal(SK.state.mode, 'day');
-    const activeCard = panel.querySelector('.skin-card[data-skin-id="galaxy"]');
-    assert.ok(activeCard.classList.contains('active'), '选中卡片高亮');
-    assert.equal(document.documentElement.getAttribute('data-skin'), 'galaxy', '全局变量已应用');
+    assert.ok(panel.querySelector('.skin-card[data-skin-id="monet"]').classList.contains('active'), '选中卡片高亮');
+    assert.equal(document.documentElement.getAttribute('data-skin'), 'monet', '全局变量已应用');
 
     const nightBtn = panel.querySelectorAll('.skin-mode-btn')[1];
     nightBtn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -273,6 +304,7 @@ test('皮肤面板：白天/夜间 + 经典/个性两页，夜间栏可选星空
     assert.equal(nightCards.length, 3, '夜间栏：纯夜间 + 两款星空皮肤');
     assert.deep(Array.from(nightCards).map(function (c) { return c.getAttribute('data-skin-id'); }),
       ['night'].concat(SK.NIGHT_SKINS));
+    assert.equal(panel.querySelectorAll('.skin-card.locked').length, 0, '夜间星空皮肤不封锁');
     assert.ok(panel.querySelector('.skin-card[data-skin-id="night"]').classList.contains('active'), '默认选中纯夜间');
 
     panel.querySelector('.skin-card[data-skin-id="galaxy"]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -290,7 +322,7 @@ test('皮肤面板：白天/夜间 + 经典/个性两页，夜间栏可选星空
     dayBtn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     assert.equal(SK.state.mode, 'day', '切回白天');
     assert.notOk(panel.classList.contains('night-on'));
-    assert.equal(document.documentElement.getAttribute('data-skin'), 'galaxy', '白天选择保持不受影响');
+    assert.equal(document.documentElement.getAttribute('data-skin'), 'monet', '白天选择保持不受影响');
     assert.equal(panel.querySelectorAll('.skin-card').length, SK.PERSONAL.length, '白天恢复分类网格');
   } finally {
     if (handle) handle.close();
