@@ -138,11 +138,60 @@ test('背景画：白天个性挂载 SVG，夜间与经典不挂载', function (
     assert.ok(art.classList.contains('skin-art-image'), '图片素材皮肤标记 image 层');
     assert.ok(art.querySelector('img.skin-art-img'), '图片素材皮肤挂载 img');
     assert.equal(phone.querySelectorAll('.skin-art').length, 1, '素材切换不重复挂载');
+    SK.mountArt({ skin: 'salary-cat', mode: 'day' });
+    art = phone.querySelector('.skin-art');
+    assert.ok(art.classList.contains('skin-art-composed'), '场景皮肤标记 composed 层');
+    assert.notOk(art.classList.contains('skin-art-image'), '场景皮肤不用整图 scrim');
+    assert.ok(art.querySelector('svg.skin-scene'), '场景皮肤内嵌重绘场景 SVG');
+    const actor = art.querySelector('img.skin-actor');
+    assert.ok(actor, '场景皮肤挂载人物抠图');
+    assert.ok(actor.getAttribute('src').indexOf('salary-cat-cut.png') >= 0, '人物为真实抠图素材');
+    assert.equal(phone.querySelectorAll('.skin-art').length, 1, '场景切换不重复挂载');
     SK.mountArt({ skin: 'sky', mode: 'night' });
     assert.equal(phone.querySelector('.skin-art'), null, '夜间移除背景画');
     SK.mountArt({ skin: 'khaki', mode: 'day' });
     assert.equal(phone.querySelector('.skin-art'), null, '经典无背景画');
   } finally { phone.remove(); }
+});
+
+test('场景皮肤：人物抠图在底部空白带，功能区按键与卡片均不遮挡', async function () {
+  const db = RS.storage.makeDefaultDb();
+  const t = RS.model.createTable(db);
+  RS.model.pinDoc(db, 'plans', 'table', t.id);
+  const sandbox = await styledSandbox(db, function (app) { return RS.views.home(app); });
+  const phone = sandbox.host.shadowRoot.querySelector('#phone');
+  const view = sandbox.view;
+  const gridRect = view.querySelector('.area-grid').getBoundingClientRect();
+  const topRect = view.querySelector('.top-zone').getBoundingClientRect();
+  ['salary-cat', 'nianhu', 'shinchan'].forEach(function (id) {
+    const skin = SK.get(id);
+    assert.ok(skin.scene, id + ' 标记为场景皮肤');
+    const old = phone.querySelector('.skin-art');
+    if (old) old.remove();
+    const layer = document.createElement('div');
+    layer.className = 'skin-art skin-art-composed';
+    layer.innerHTML = skin.art();
+    phone.prepend(layer);
+    SK.applyTo(phone, { skin: id, mode: 'day' });
+    const actor = layer.querySelector('img.skin-actor');
+    assert.ok(actor, id + ' 挂载人物抠图');
+    assert.ok(layer.querySelector('svg.skin-scene'), id + ' 重绘场景为 SVG');
+    const ar = actor.getBoundingClientRect();
+    const pr = phone.getBoundingClientRect();
+    assert.ok(ar.width >= 150, id + ' 人物足够大：' + ar.width);
+    assert.ok(ar.top >= gridRect.bottom - 0.5, id + ' 人物顶边在功能区之下：' + ar.top + ' vs ' + gridRect.bottom);
+    assert.ok(ar.bottom <= pr.bottom - 4, id + ' 人物完整在屏内');
+    Array.prototype.forEach.call(view.querySelectorAll('.area-grid .area-btn'), function (b) {
+      const br = b.getBoundingClientRect();
+      const ox = Math.min(ar.right, br.right) - Math.max(ar.left, br.left);
+      const oy = Math.min(ar.bottom, br.bottom) - Math.max(ar.top, br.top);
+      assert.ok(ox <= 0 || oy <= 0, id + ' 人物不被功能区按键遮挡');
+    });
+    const ox = Math.min(ar.right, topRect.right) - Math.max(ar.left, topRect.left);
+    const oy = Math.min(ar.bottom, topRect.bottom) - Math.max(ar.top, topRect.top);
+    assert.ok(ox <= 0 || oy <= 0, id + ' 人物不被顶部卡片遮挡');
+  });
+  sandbox.host.remove();
 });
 
 test('主页：皮肤键在备份键左侧，点击打开皮肤面板', async function () {

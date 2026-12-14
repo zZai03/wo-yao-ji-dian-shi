@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rsdg-shell-v29';
+const CACHE_NAME = 'rsdg-shell-v30';
 const SHELL = [
   './',
   './index.html',
@@ -34,7 +34,10 @@ const SHELL = [
   './img/skins/monet.jpg',
   './img/skins/nianhu.jpg',
   './img/skins/salary-cat.jpg',
-  './img/skins/shinchan.jpg'
+  './img/skins/shinchan.jpg',
+  './img/skins/salary-cat-cut.png',
+  './img/skins/nianhu-cut.png',
+  './img/skins/shinchan-cut.png'
 ];
 
 self.addEventListener('install', function (e) {

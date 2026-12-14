@@ -641,6 +641,19 @@ a.attach-link { color: var(--accent-ink); text-decoration: none; display: block;
 .skin-art-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; }
 .skin-art-image::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, var(--bg) 0%, rgba(0,0,0,0) 14%, rgba(0,0,0,0) 86%, var(--bg) 100%); opacity: .55; }
 
+/* 场景皮肤：照片元素二创为重绘场景层，人物用真实抠图放在底部空白带（功能区按键之下，不被遮挡） */
+.skin-art-composed { background: var(--bg); }
+.skin-scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.skin-actor {
+  position: absolute; z-index: 1; display: block; pointer-events: none; user-select: none;
+  filter: drop-shadow(0 10px 14px rgba(60, 45, 20, 0.2));
+  animation: skinBob 4.6s ease-in-out infinite alternate;
+}
+@keyframes skinBob { from { transform: translateY(0); } to { transform: translateY(-4px); } }
+[data-skin="salary-cat"] .skin-actor { width: 160px; height: 188px; left: 48%; margin-left: -80px; bottom: 14px; }
+[data-skin="nianhu"] .skin-actor { width: 264px; height: 140px; left: 50%; margin-left: -132px; bottom: 22px; }
+[data-skin="shinchan"] .skin-actor { width: 232px; height: 190px; left: 46%; margin-left: -116px; bottom: 12px; }
+
 /* 个性皮肤：磨砂卡片透出背景画，功能区按键各自渐变 */
 [data-group="personal"] .top-zone,
 [data-group="personal"] .doc-row,

@@ -207,8 +207,8 @@
         '--a1': 'linear-gradient(135deg,#55702a,#5f7c32)', '--a2': 'linear-gradient(135deg,#6b4a2a,#775430)',
         '--a3': 'linear-gradient(135deg,#96524a,#9c584e)', '--a4': 'linear-gradient(135deg,#6b6b2f,#757536)'
       },
-      img: 'nianhu.jpg',
-      art: function () { return imageArt('nianhu.jpg'); }
+      img: 'nianhu.jpg', scene: true,
+      art: nianhuScene
     },
     {
       id: 'salary-cat', name: '月薪喵', group: 'personal',
@@ -224,8 +224,8 @@
         '--a1': 'linear-gradient(135deg,#8a5f15,#8f641a)', '--a2': 'linear-gradient(135deg,#2f6b80,#35768c)',
         '--a3': 'linear-gradient(135deg,#7a5a2a,#866432)', '--a4': 'linear-gradient(135deg,#3a6a9a,#4474a4)'
       },
-      img: 'salary-cat.jpg',
-      art: function () { return imageArt('salary-cat.jpg'); }
+      img: 'salary-cat.jpg', scene: true,
+      art: salaryScene
     },
     {
       id: 'shinchan', name: '蜡笔小新', group: 'personal',
@@ -241,8 +241,8 @@
         '--a1': 'linear-gradient(135deg,#c23328,#d04438)', '--a2': 'linear-gradient(135deg,#2b6cb0,#3576b8)',
         '--a3': 'linear-gradient(135deg,#27704c,#2f8055)', '--a4': 'linear-gradient(135deg,#8a5f0e,#946912)'
       },
-      img: 'shinchan.jpg',
-      art: function () { return imageArt('shinchan.jpg'); }
+      img: 'shinchan.jpg', scene: true,
+      art: shinchanScene
     }
   ];
 
@@ -324,7 +324,7 @@
     const skin = get(s.skin);
     if (!skin || !skin.art) return;
     const layer = document.createElement('div');
-    layer.className = 'skin-art' + (skin.img ? ' skin-art-image' : '');
+    layer.className = 'skin-art' + (skin.scene ? ' skin-art-composed' : (skin.img ? ' skin-art-image' : ''));
     layer.setAttribute('aria-hidden', 'true');
     layer.innerHTML = typeof skin.art === 'function' ? skin.art() : skin.art;
     phone.prepend(layer);
@@ -540,6 +540,139 @@
       '<g opacity="0.85"><rect x="180" y="820" width="120" height="136" fill="#16244a"/><path d="M170 820 L240 770 L310 820 Z" fill="#1d2f5e"/><rect x="210" y="860" width="22" height="30" fill="#f5c542" opacity="0.8"/><rect x="252" y="860" width="22" height="30" fill="#f5c542" opacity="0.6"/><path d="M236 770 L236 730 L250 740 L236 750" fill="#2a3a6a"/></g>' +
       '</svg>';
   }
+  // ---------- 场景皮肤：照片元素二创重绘（花纹/家具/景物）+ 人物真实抠图 ----------
+  // 人物抠图固定在底部空白带（功能区按键下方），保证按键不遮挡人物
+  function sceneActor(file) {
+    return '<img class="skin-actor" src="' + IMG_BASE + file + '" alt="">';
+  }
+
+  // 月薪喵：奶油条纹墙 + 木地板房间，窗景/挂画/搁架绿植/沙发按素材纹样重绘
+  function salaryScene() {
+    let stripes = '';
+    for (let x = 6; x < 440; x += 56) {
+      stripes += '<rect x="' + x + '" y="0" width="12" height="642" fill="#ead3a1" opacity="0.6"/>';
+    }
+    let planks = '';
+    for (let i = 0; i < 7; i++) {
+      const y = 680 + i * 40;
+      planks += '<line x1="0" y1="' + y + '" x2="440" y2="' + y + '" stroke="#bf9a62" stroke-width="2" opacity="0.4"/>';
+      const off = (i % 2) ? 110 : 0;
+      for (let x = 46 + off; x < 440; x += 220) {
+        planks += '<line x1="' + x + '" y1="' + y + '" x2="' + x + '" y2="' + (y + 40) + '" stroke="#bf9a62" stroke-width="2" opacity="0.3"/>';
+      }
+    }
+    return '<svg class="skin-scene" viewBox="0 0 440 956" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+      '<defs>' +
+      '<linearGradient id="salw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7ead0"/><stop offset="1" stop-color="#f0dcb2"/></linearGradient>' +
+      '<linearGradient id="salf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ddbf88"/><stop offset="1" stop-color="#cfad70"/></linearGradient>' +
+      '<linearGradient id="salsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe0ea"/><stop offset="1" stop-color="#eaf4ee"/></linearGradient>' +
+      '</defs>' +
+      '<rect width="440" height="956" fill="url(#salw)"/>' + stripes +
+      '<g><rect x="26" y="118" width="112" height="134" rx="10" fill="#b98a55"/><rect x="34" y="126" width="96" height="118" rx="6" fill="url(#salsky)"/>' +
+      '<line x1="82" y1="126" x2="82" y2="244" stroke="#b98a55" stroke-width="6"/><line x1="34" y1="186" x2="130" y2="186" stroke="#b98a55" stroke-width="6"/>' +
+      '<circle cx="110" cy="154" r="13" fill="#ffe9a8" opacity="0.95"/></g>' +
+      '<g><rect x="316" y="126" width="76" height="60" rx="6" fill="#fffdf6" stroke="#b98a55" stroke-width="5"/>' +
+      '<path d="M330 172 q14 -20 28 0 q-8 10 -14 10 q-6 0 -14 -10 Z" fill="#e8a05a"/><circle cx="374" cy="144" r="4" fill="#7fb4c9"/></g>' +
+      '<g><rect x="328" y="204" width="64" height="50" rx="6" fill="#fffdf6" stroke="#b98a55" stroke-width="5"/>' +
+      '<path d="M340 240 q9 -14 18 0 M352 230 q8 -10 16 0" stroke="#7a9a5a" stroke-width="3" fill="none" stroke-linecap="round"/></g>' +
+      '<g><rect x="20" y="330" width="120" height="10" rx="3" fill="#c1935c"/><rect x="28" y="340" width="8" height="24" fill="#b98a55"/><rect x="124" y="340" width="8" height="24" fill="#b98a55"/>' +
+      '<rect x="46" y="302" width="26" height="28" rx="5" fill="#d98a5a"/>' +
+      '<path d="M59 302 v-22 M59 292 q-16 -6 -20 -22 M59 284 q14 -8 18 -22" stroke="#7a9a5a" stroke-width="4" fill="none" stroke-linecap="round"/></g>' +
+      '<g><rect x="296" y="484" width="130" height="100" rx="16" fill="#e7c391"/><rect x="288" y="518" width="24" height="66" rx="10" fill="#dfb87f"/><rect x="410" y="518" width="24" height="66" rx="10" fill="#dfb87f"/>' +
+      '<rect x="304" y="496" width="54" height="42" rx="10" fill="#f0d4a8"/><rect x="364" y="496" width="54" height="42" rx="10" fill="#f0d4a8"/><rect x="312" y="584" width="98" height="10" rx="4" fill="#c9995f"/></g>' +
+      '<rect x="0" y="634" width="440" height="30" fill="#d4af74"/><rect x="0" y="660" width="440" height="6" fill="#b8905c" opacity="0.55"/>' +
+      '<rect x="0" y="664" width="440" height="292" fill="url(#salf)"/>' + planks +
+      '<g><path d="M42 664 v-68 M42 630 q-22 -10 -28 -34 M42 612 q20 -12 26 -34 M42 648 q-16 -4 -22 -18" stroke="#6f9450" stroke-width="5" fill="none" stroke-linecap="round"/>' +
+      '<path d="M26 664 h32 l-4 34 h-24 Z" fill="#c96f4a"/></g>' +
+      '<ellipse cx="210" cy="924" rx="86" ry="16" fill="#a9854e" opacity="0.25"/>' +
+      '<g><circle cx="96" cy="898" r="17" fill="#7fb4c9"/><path d="M82 892 q14 -8 28 0 M80 904 q16 8 32 0 M90 884 q-4 14 0 28" stroke="#5d98ad" stroke-width="2.5" fill="none"/></g>' +
+      '<g stroke="#c2a064" stroke-width="3" stroke-linecap="round"><path d="M336 894 h34 M370 888 q8 6 0 12 M344 888 v12 M352 888 v12 M360 888 v12"/></g>' +
+      '</svg>' + sceneActor('salary-cat-cut.png');
+  }
+
+  // 黏糊小猫：草绿底 + 白色涂鸦云/爱心/星星，底部带描边草坡承托两只小猫
+  function nianhuScene() {
+    let doodles = '';
+    const hearts = [[64, 208, 0.9], [354, 158, 0.8], [330, 332, 0.7], [62, 424, 0.85], [394, 496, 0.75], [92, 596, 0.7], [286, 132, 0.6]];
+    hearts.forEach(function (p) {
+      const s = p[2];
+      doodles += '<path transform="translate(' + p[0] + ' ' + p[1] + ') scale(' + s + ')" d="M0 8 C-10 -2 -17 -10 -8 -15 C-3 -18 0 -12 0 -9 C0 -12 3 -18 8 -15 C17 -10 10 -2 0 8 Z" fill="#f8f5e9" stroke="#3d4633" stroke-width="2.6" stroke-linejoin="round"/>';
+    });
+    const stars = [[126, 150, 6], [246, 214, 5], [396, 118, 5.5], [56, 320, 5], [366, 420, 4], [222, 560, 4.5], [131, 662, 4], [398, 588, 4]];
+    stars.forEach(function (p, i) {
+      const rot = (i * 29) % 50 - 25;
+      let d = '';
+      for (let k = 0; k < 8; k++) {
+        const ang = (Math.PI / 4) * k - Math.PI / 2;
+        const rr = (k % 2 === 0) ? p[2] * 2 : p[2] * 0.62;
+        d += (k === 0 ? 'M' : 'L') + (p[0] + Math.cos(ang) * rr).toFixed(1) + ' ' + (p[1] + Math.sin(ang) * rr).toFixed(1) + ' ';
+      }
+      doodles += '<path transform="rotate(' + rot + ' ' + p[0] + ' ' + p[1] + ')" d="' + d + 'Z" fill="#f8f5e9" stroke="#3d4633" stroke-width="2" stroke-linejoin="round"/>';
+    });
+    let tufts = '';
+    [[70, 900], [150, 880], [240, 866], [320, 876], [392, 898]].forEach(function (p) {
+      tufts += '<path d="M' + (p[0] - 7) + ' ' + (p[1] - 10) + ' q4 6 2 10 M' + p[0] + ' ' + (p[1] - 13) + ' q1 8 0 13 M' + (p[0] + 7) + ' ' + (p[1] - 9) + ' q-3 6 -2 9" stroke="#5d6b43" stroke-width="2.4" fill="none" stroke-linecap="round"/>';
+    });
+    return '<svg class="skin-scene" viewBox="0 0 440 956" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+      '<defs><linearGradient id="nhg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8e3b8"/><stop offset="0.55" stop-color="#c9d6a3"/><stop offset="1" stop-color="#bccb94"/></linearGradient>' +
+      '<radialGradient id="nhsun" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#f4f7e2" stop-opacity="0.9"/><stop offset="1" stop-color="#f4f7e2" stop-opacity="0"/></radialGradient></defs>' +
+      '<rect width="440" height="956" fill="url(#nhg)"/>' +
+      '<ellipse cx="352" cy="120" rx="120" ry="90" fill="url(#nhsun)"/>' +
+      '<g opacity="0.5" fill="none" stroke="#eef2dd" stroke-linecap="round">' +
+      '<path d="M28 250 q-30 -44 14 -58 q-2 -40 44 -34 q16 -30 50 -14 q30 -18 42 12" stroke-width="10"/>' +
+      '<path d="M300 300 q46 -18 84 4 q34 2 44 34" stroke-width="9" opacity="0.7"/>' +
+      '</g>' +
+      doodles + tufts +
+      '<path d="M-12 972 L-12 936 Q46 900 104 904 Q136 868 188 882 Q224 858 274 876 Q316 854 366 880 Q414 872 452 906 L452 972 Z" fill="#f8f5e9" stroke="#3d4633" stroke-width="5.5" stroke-linejoin="round"/>' +
+      '</svg>' + sceneActor('nianhu-cut.png');
+  }
+
+  // 蜡笔小新：天蓝波点 + 蜡笔涂鸦（太阳/彩虹/爱心/星星/波浪线），底部白云承托
+  function shinchanScene() {
+    let dots = '';
+    for (let i = 0; i < 30; i++) {
+      const x = (i * 67 + 19) % 428 + 6;
+      const y = (i * 113 + 47) % 908 + 10;
+      dots += '<circle cx="' + x + '" cy="' + y + '" r="' + (2 + (i % 3)) + '" fill="#ffffff" opacity="0.42"/>';
+    }
+    let rays = '';
+    for (let i = 0; i < 8; i++) {
+      const ang = Math.PI / 4 * i;
+      rays += '<line x1="' + (70 + Math.cos(ang) * 40).toFixed(1) + '" y1="' + (132 + Math.sin(ang) * 40).toFixed(1) +
+        '" x2="' + (70 + Math.cos(ang) * 52).toFixed(1) + '" y2="' + (132 + Math.sin(ang) * 52).toFixed(1) +
+        '" stroke="#f0b93c" stroke-width="5" stroke-linecap="round"/>';
+    }
+    let hearts = '';
+    [[404, 210, 0.8], [24, 372, 0.7], [30, 610, 0.85], [410, 652, 0.7], [396, 470, 0.6]].forEach(function (p) {
+      hearts += '<path transform="translate(' + p[0] + ' ' + p[1] + ') scale(' + p[2] + ')" d="M0 8 C-10 -2 -17 -10 -8 -15 C-3 -18 0 -12 0 -9 C0 -12 3 -18 8 -15 C17 -10 10 -2 0 8 Z" fill="#e8443a" opacity="0.85"/>';
+    });
+    let stars = '';
+    [[392, 330, 7], [52, 260, 5], [366, 560, 5], [80, 694, 4.5], [250, 140, 4]].forEach(function (p) {
+      let d = '';
+      for (let k = 0; k < 10; k++) {
+        const ang = Math.PI / 5 * k - Math.PI / 2;
+        const rr = (k % 2 === 0) ? p[2] : p[2] * 0.45;
+        d += (k === 0 ? 'M' : 'L') + (p[0] + Math.cos(ang) * rr).toFixed(1) + ' ' + (p[1] + Math.sin(ang) * rr).toFixed(1) + ' ';
+      }
+      stars += '<path d="' + d + 'Z" fill="#f7d54a" opacity="0.9"/>';
+    });
+    return '<svg class="skin-scene" viewBox="0 0 440 956" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+      '<defs><linearGradient id="scg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d6eff7"/><stop offset="0.6" stop-color="#c6e6f1"/><stop offset="1" stop-color="#bfe2ee"/></linearGradient></defs>' +
+      '<rect width="440" height="956" fill="url(#scg)"/>' + dots +
+      '<circle cx="70" cy="132" r="30" fill="#ffd95e"/>' + rays +
+      '<g fill="none" stroke-width="6" opacity="0.75">' +
+      '<path d="M330 268 a44 44 0 0 1 88 0" stroke="#e8443a"/><path d="M338 268 a36 36 0 0 1 72 0" stroke="#f0c33c"/>' +
+      '<path d="M346 268 a28 28 0 0 1 56 0" stroke="#4a90d9"/></g>' +
+      hearts + stars +
+      '<g fill="none" stroke-linecap="round" opacity="0.8">' +
+      '<path d="M18 500 q10 -12 20 0 q10 12 20 0" stroke="#4a90d9" stroke-width="4"/>' +
+      '<path d="M382 758 q10 -12 20 0 q10 12 20 0" stroke="#e8443a" stroke-width="4" opacity="0.7"/>' +
+      '<path d="M22 800 q10 -12 20 0 q10 12 20 0" stroke="#5aa65a" stroke-width="4" opacity="0.8"/></g>' +
+      '<g fill="#ffffff" opacity="0.92">' +
+      '<ellipse cx="92" cy="936" rx="86" ry="34"/><ellipse cx="222" cy="948" rx="96" ry="40"/><ellipse cx="352" cy="936" rx="82" ry="32"/></g>' +
+      '</svg>' + sceneActor('shinchan-cut.png');
+  }
+
   // 图片素材背景（用户提供素材二创裁切，角色保持原样）；上下加 scrim 保证页头/底部可读
   function imageArt(file) {
     return '<img class="skin-art-img" src="' + IMG_BASE + file + '" alt="">';
