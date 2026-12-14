@@ -47,7 +47,7 @@ test('皮肤目录：经典≥5 含现用青瓷，个性≥8 含指定主题，�
   assert.ok(SK.get('qingci'), '含现用青瓷默认皮肤');
   assert.equal(SK.DEFAULT_ID, 'qingci');
   const personalIds = SK.PERSONAL.map(function (s) { return s.id; });
-  ['sky', 'mountains', 'galaxy', 'pets', 'vinyl', 'vangogh-night', 'vangogh-sun', 'salary-cat', 'shinchan'].forEach(function (id) {
+  ['sky', 'mountains', 'galaxy', 'pets', 'vangogh-night', 'monet', 'nianhu', 'salary-cat', 'shinchan'].forEach(function (id) {
     assert.ok(personalIds.indexOf(id) >= 0, '个性含主题 ' + id);
   });
   assert.ok(SK.PERSONAL.length >= 8, '个性至少 8 款');
@@ -58,7 +58,7 @@ test('皮肤目录：经典≥5 含现用青瓷，个性≥8 含指定主题，�
       ['--a1', '--a2', '--a3', '--a4'].forEach(function (k) {
         assert.ok(s.vars[k] && s.vars[k].indexOf('gradient') >= 0, '个性皮肤有功能区渐变 ' + k + '：' + s.id);
       });
-      assert.ok(s.art, '个性皮肤有背景画：' + s.id);
+      assert.ok(s.art || s.img, '个性皮肤有背景画或素材图：' + s.id);
     }
   });
   assert.equal(SK.CATALOG.length, SK.CLASSIC.length + SK.PERSONAL.length);
@@ -133,6 +133,11 @@ test('背景画：白天个性挂载 SVG，夜间与经典不挂载', function (
     assert.equal(art.getAttribute('aria-hidden'), 'true');
     SK.mountArt({ skin: 'galaxy', mode: 'day' });
     assert.equal(phone.querySelectorAll('.skin-art').length, 1, '切换不重复挂载');
+    SK.mountArt({ skin: 'monet', mode: 'day' });
+    art = phone.querySelector('.skin-art');
+    assert.ok(art.classList.contains('skin-art-image'), '图片素材皮肤标记 image 层');
+    assert.ok(art.querySelector('img.skin-art-img'), '图片素材皮肤挂载 img');
+    assert.equal(phone.querySelectorAll('.skin-art').length, 1, '素材切换不重复挂载');
     SK.mountArt({ skin: 'sky', mode: 'night' });
     assert.equal(phone.querySelector('.skin-art'), null, '夜间移除背景画');
     SK.mountArt({ skin: 'khaki', mode: 'day' });

@@ -5,6 +5,8 @@
 
   const KEY = 'rsdg_skin';
   const DEFAULT_ID = 'qingci';
+  // 素材图相对路径：index.html 在根目录，tests.html 在 tests/ 子目录
+  const IMG_BASE = (location.pathname.indexOf('/tests/') >= 0 ? '../' : '') + 'img/skins/';
 
   // 设计变量基准（与 css :root 一致）；皮肤只覆盖需要的键
   const BASE = {
@@ -159,20 +161,21 @@
       art: petArt
     },
     {
-      id: 'vinyl', name: '网易云红', group: 'personal',
+      id: 'monet', name: '日出·印象', group: 'personal',
       vars: {
-        '--bg': '#a8281f', '--paper': '#c53a32', '--card': 'rgba(255,250,249,0.9)',
-        '--ink': '#3d2422', '--ink-2': '#6b4a45', '--muted': '#a07a74', '--line': 'rgba(180,90,80,0.3)',
-        '--accent': '#ec4141', '--accent-ink': '#b02a22', '--accent-soft': 'rgba(252,226,224,0.92)',
-        '--sunken': 'rgba(250,235,233,0.88)', '--sunken-2': 'rgba(253,244,243,0.85)', '--faint': '#cba39c',
-        '--line-strong': 'rgba(180,90,80,0.45)', '--dot': 'rgba(180,90,80,0.3)', '--edge': '#e06a60',
-        '--frame': 'rgba(120,30,25,0.4)', '--area-dot': '#f0a8a0',
-        '--accent-ring': 'rgba(236,65,65,0.55)', '--accent-shadow': 'rgba(160,30,25,0.35)',
-        '--shadow': '0 8px 26px rgba(120,20,15,0.25)',
-        '--a1': 'linear-gradient(135deg,#b02a22,#c23a30)', '--a2': 'linear-gradient(135deg,#8c2230,#a02a3a)',
-        '--a3': 'linear-gradient(135deg,#3a3a3a,#4a4a4a)', '--a4': 'linear-gradient(135deg,#a8421f,#b8522a)'
+        '--bg': '#cfe0e6', '--paper': '#dce9ec', '--card': 'rgba(244,250,251,0.86)',
+        '--ink': '#23404a', '--ink-2': '#3c5a64', '--muted': '#6d8891', '--line': 'rgba(60,100,115,0.3)',
+        '--accent': '#e8703a', '--accent-ink': '#b34a1a', '--accent-soft': 'rgba(232,112,58,0.16)',
+        '--sunken': 'rgba(214,230,234,0.85)', '--sunken-2': 'rgba(228,240,243,0.85)', '--faint': '#9db4bb',
+        '--line-strong': 'rgba(60,100,115,0.45)', '--dot': 'rgba(60,100,115,0.3)', '--edge': '#e8703a',
+        '--frame': 'rgba(60,100,115,0.4)', '--area-dot': '#e8703a',
+        '--accent-ring': 'rgba(232,112,58,0.55)', '--accent-shadow': 'rgba(200,90,40,0.3)',
+        '--shadow': '0 8px 24px rgba(40,80,95,0.16)',
+        '--a1': 'linear-gradient(135deg,#2f6b7a,#357686)', '--a2': 'linear-gradient(135deg,#a05a30,#ab6438)',
+        '--a3': 'linear-gradient(135deg,#3a5a70,#44647c)', '--a4': 'linear-gradient(135deg,#b0501e,#bb5a26)'
       },
-      art: vinylArt
+      img: 'monet.jpg',
+      art: function () { return imageArt('monet.jpg'); }
     },
     {
       id: 'vangogh-night', name: '星月夜', group: 'personal',
@@ -191,52 +194,55 @@
       art: starryArt
     },
     {
-      id: 'vangogh-sun', name: '向日葵', group: 'personal',
+      id: 'nianhu', name: '黏糊小猫', group: 'personal',
       vars: {
-        '--bg': '#efd68f', '--paper': '#f6e3a8', '--card': 'rgba(255,251,240,0.88)',
-        '--ink': '#4a3a1a', '--ink-2': '#6b5628', '--muted': '#a08a52', '--line': 'rgba(180,140,60,0.35)',
-        '--accent': '#d99a2b', '--accent-ink': '#8a5f15', '--accent-soft': 'rgba(248,232,190,0.92)',
-        '--sunken': 'rgba(246,234,200,0.88)', '--sunken-2': 'rgba(252,245,222,0.85)', '--faint': '#c4ad76',
-        '--line-strong': 'rgba(180,140,60,0.5)', '--dot': 'rgba(180,140,60,0.35)', '--edge': '#d9a441',
-        '--frame': 'rgba(180,140,60,0.45)', '--area-dot': '#e8c46a',
-        '--accent-ring': 'rgba(217,154,43,0.55)', '--accent-shadow': 'rgba(180,120,30,0.3)',
-        '--shadow': '0 8px 24px rgba(120,90,30,0.15)',
-        '--a1': 'linear-gradient(135deg,#8a5f15,#8f641a)', '--a2': 'linear-gradient(135deg,#855a15,#916619)',
-        '--a3': 'linear-gradient(135deg,#6b6b2f,#6f6f32)', '--a4': 'linear-gradient(135deg,#7a4a2a,#8a5a35)'
+        '--bg': '#cfdcae', '--paper': '#dde7c2', '--card': 'rgba(250,252,240,0.88)',
+        '--ink': '#3a4220', '--ink-2': '#55603a', '--muted': '#7d8760', '--line': 'rgba(90,110,50,0.3)',
+        '--accent': '#7a9a3a', '--accent-ink': '#4c6b1f', '--accent-soft': 'rgba(122,154,58,0.16)',
+        '--sunken': 'rgba(222,232,196,0.88)', '--sunken-2': 'rgba(234,242,214,0.85)', '--faint': '#a8b48a',
+        '--line-strong': 'rgba(90,110,50,0.45)', '--dot': 'rgba(90,110,50,0.3)', '--edge': '#7a9a3a',
+        '--frame': 'rgba(90,110,50,0.4)', '--area-dot': '#8aa84a',
+        '--accent-ring': 'rgba(122,154,58,0.55)', '--accent-shadow': 'rgba(90,120,40,0.3)',
+        '--shadow': '0 8px 24px rgba(70,90,40,0.15)',
+        '--a1': 'linear-gradient(135deg,#55702a,#5f7c32)', '--a2': 'linear-gradient(135deg,#6b4a2a,#775430)',
+        '--a3': 'linear-gradient(135deg,#96524a,#9c584e)', '--a4': 'linear-gradient(135deg,#6b6b2f,#757536)'
       },
-      art: sunflowerArt
+      img: 'nianhu.jpg',
+      art: function () { return imageArt('nianhu.jpg'); }
     },
     {
       id: 'salary-cat', name: '月薪喵', group: 'personal',
       vars: {
-        '--bg': '#fbe6bf', '--paper': '#fdf2d9', '--card': 'rgba(255,252,244,0.88)',
-        '--ink': '#4a3520', '--ink-2': '#6b5230', '--muted': '#a08850', '--line': 'rgba(190,150,70,0.35)',
-        '--accent': '#e8a92e', '--accent-ink': '#9a6a12', '--accent-soft': 'rgba(250,236,200,0.92)',
-        '--sunken': 'rgba(248,238,212,0.88)', '--sunken-2': 'rgba(253,247,228,0.85)', '--faint': '#c8b078',
-        '--line-strong': 'rgba(190,150,70,0.5)', '--dot': 'rgba(190,150,70,0.35)', '--edge': '#e0b04a',
-        '--frame': 'rgba(190,150,70,0.45)', '--area-dot': '#f0cd82',
-        '--accent-ring': 'rgba(232,169,46,0.55)', '--accent-shadow': 'rgba(190,130,30,0.3)',
-        '--shadow': '0 8px 24px rgba(130,95,35,0.14)',
-        '--a1': 'linear-gradient(135deg,#8a5f10,#8f6416)', '--a2': 'linear-gradient(135deg,#8a5f15,#96691c)',
-        '--a3': 'linear-gradient(135deg,#8a5a2a,#9c6b35)', '--a4': 'linear-gradient(135deg,#a8421f,#b8522a)'
+        '--bg': '#f3e3c2', '--paper': '#f8ecd2', '--card': 'rgba(255,252,244,0.9)',
+        '--ink': '#4a3a26', '--ink-2': '#6b5638', '--muted': '#a08a62', '--line': 'rgba(160,130,80,0.32)',
+        '--accent': '#d99a3a', '--accent-ink': '#8a5f15', '--accent-soft': 'rgba(248,232,190,0.92)',
+        '--sunken': 'rgba(246,234,200,0.88)', '--sunken-2': 'rgba(252,245,222,0.85)', '--faint': '#c4ad76',
+        '--line-strong': 'rgba(160,130,80,0.5)', '--dot': 'rgba(160,130,80,0.35)', '--edge': '#d9a441',
+        '--frame': 'rgba(160,130,80,0.45)', '--area-dot': '#e8c46a',
+        '--accent-ring': 'rgba(217,154,58,0.55)', '--accent-shadow': 'rgba(180,120,30,0.3)',
+        '--shadow': '0 8px 24px rgba(120,90,30,0.15)',
+        '--a1': 'linear-gradient(135deg,#8a5f15,#8f641a)', '--a2': 'linear-gradient(135deg,#2f6b80,#35768c)',
+        '--a3': 'linear-gradient(135deg,#7a5a2a,#866432)', '--a4': 'linear-gradient(135deg,#3a6a9a,#4474a4)'
       },
-      art: salaryCatArt
+      img: 'salary-cat.jpg',
+      art: function () { return imageArt('salary-cat.jpg'); }
     },
     {
       id: 'shinchan', name: '蜡笔小新', group: 'personal',
       vars: {
-        '--bg': '#cfeaff', '--paper': '#eaf6ff', '--card': 'rgba(255,255,255,0.9)',
+        '--bg': '#cfeaf2', '--paper': '#e2f3f8', '--card': 'rgba(255,255,255,0.9)',
         '--ink': '#2b3a55', '--ink-2': '#4a5a78', '--muted': '#8090ac', '--line': 'rgba(110,150,200,0.35)',
         '--accent': '#e8443a', '--accent-ink': '#c23328', '--accent-soft': 'rgba(252,226,224,0.92)',
-        '--sunken': 'rgba(232,244,253,0.88)', '--sunken-2': 'rgba(244,250,255,0.85)', '--faint': '#a8bcd8',
+        '--sunken': 'rgba(226,242,248,0.88)', '--sunken-2': 'rgba(238,248,252,0.85)', '--faint': '#a8bcd8',
         '--line-strong': 'rgba(110,150,200,0.5)', '--dot': 'rgba(110,150,200,0.35)', '--edge': '#5a9fd0',
         '--frame': 'rgba(110,150,200,0.45)', '--area-dot': '#9fd0f0',
         '--accent-ring': 'rgba(232,68,58,0.55)', '--accent-shadow': 'rgba(200,50,40,0.3)',
         '--shadow': '0 8px 24px rgba(50,80,130,0.14)',
         '--a1': 'linear-gradient(135deg,#c23328,#d04438)', '--a2': 'linear-gradient(135deg,#2b6cb0,#3576b8)',
-        '--a3': 'linear-gradient(135deg,#27704c,#2f8055)', '--a4': 'linear-gradient(135deg,#b04e1e,#b05020)'
+        '--a3': 'linear-gradient(135deg,#27704c,#2f8055)', '--a4': 'linear-gradient(135deg,#8a5f0e,#946912)'
       },
-      art: shinchanArt
+      img: 'shinchan.jpg',
+      art: function () { return imageArt('shinchan.jpg'); }
     }
   ];
 
@@ -318,7 +324,7 @@
     const skin = get(s.skin);
     if (!skin || !skin.art) return;
     const layer = document.createElement('div');
-    layer.className = 'skin-art';
+    layer.className = 'skin-art' + (skin.img ? ' skin-art-image' : '');
     layer.setAttribute('aria-hidden', 'true');
     layer.innerHTML = typeof skin.art === 'function' ? skin.art() : skin.art;
     phone.prepend(layer);
@@ -363,6 +369,9 @@
       '</svg>';
   }
   function personalThumb(skin) {
+    if (skin.img) {
+      return '<div class="skin-thumb-bg skin-thumb-img" style="background-image:url(\'' + IMG_BASE + skin.img + '\')"></div>';
+    }
     const v = skin.vars;
     return '<div class="skin-thumb-bg" style="background:' + (v['--a1'] || v['--bg']) + '">' +
       '<svg viewBox="0 0 120 62" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + thumbMotif(skin.id) + '</svg></div>';
@@ -373,11 +382,7 @@
       case 'mountains': return '<path d="M0 62 L34 24 L58 50 L82 18 L120 62 Z" fill="#2f6b45"/><path d="M0 62 L34 24 L48 40 L20 62 Z" fill="#3f9159" opacity=".7"/><circle cx="96" cy="14" r="8" fill="#ffe9a8"/>';
       case 'galaxy': return '<circle cx="60" cy="31" r="20" fill="#6f5fc4" opacity=".5"/><circle cx="60" cy="31" r="11" fill="#a99cff"/><circle cx="24" cy="16" r="2" fill="#fff"/><circle cx="98" cy="20" r="2.5" fill="#fff"/><circle cx="40" cy="50" r="1.8" fill="#fff"/><circle cx="86" cy="48" r="2" fill="#fff"/>';
       case 'pets': return '<circle cx="60" cy="34" r="18" fill="#e08a5a"/><path d="M44 22 L48 8 L56 20 Z" fill="#e08a5a"/><path d="M76 22 L72 8 L64 20 Z" fill="#e08a5a"/><circle cx="53" cy="32" r="2.6" fill="#3a2a1e"/><circle cx="67" cy="32" r="2.6" fill="#3a2a1e"/><path d="M56 40 Q60 44 64 40" stroke="#3a2a1e" stroke-width="2" fill="none"/>';
-      case 'vinyl': return '<circle cx="60" cy="31" r="22" fill="#2a2a2a"/><circle cx="60" cy="31" r="15" fill="none" stroke="#4a4a4a" stroke-width="1.5"/><circle cx="60" cy="31" r="8" fill="#ec4141"/><circle cx="60" cy="31" r="2.5" fill="#fff"/>';
       case 'vangogh-night': return '<path d="M20 40 Q40 10 60 34 Q80 58 100 28" stroke="#f5c542" stroke-width="5" fill="none" opacity=".85"/><circle cx="92" cy="16" r="9" fill="#ffd75e"/><circle cx="30" cy="18" r="3" fill="#fff"/><circle cx="50" cy="50" r="2.5" fill="#fff"/>';
-      case 'vangogh-sun': return '<g fill="#d99a2b"><ellipse cx="60" cy="14" rx="6" ry="12"/><ellipse cx="60" cy="48" rx="6" ry="12"/><ellipse cx="43" cy="31" rx="12" ry="6"/><ellipse cx="77" cy="31" rx="12" ry="6"/></g><circle cx="60" cy="31" r="10" fill="#7a4a1a"/>';
-      case 'salary-cat': return '<circle cx="60" cy="34" r="17" fill="#e8a92e"/><path d="M45 22 L48 9 L56 20 Z" fill="#e8a92e"/><path d="M75 22 L72 9 L64 20 Z" fill="#e8a92e"/><circle cx="54" cy="32" r="2.4" fill="#4a3520"/><circle cx="66" cy="32" r="2.4" fill="#4a3520"/><circle cx="92" cy="46" r="8" fill="#f0cd82" stroke="#9a6a12" stroke-width="1.5"/>';
-      case 'shinchan': return '<circle cx="60" cy="30" r="17" fill="#ffd9b0"/><path d="M43 24 Q60 8 77 24 L77 18 Q60 4 43 18 Z" fill="#2b2b2b"/><rect x="50" y="26" width="9" height="4" rx="2" fill="#2b2b2b"/><rect x="62" y="26" width="9" height="4" rx="2" fill="#2b2b2b"/><path d="M54 40 Q60 45 66 40" stroke="#c23328" stroke-width="2.5" fill="none"/>';
       default: return '';
     }
   }
@@ -516,23 +521,6 @@
       '<g class="skin-ball" transform="translate(90,880)"><circle cx="0" cy="0" r="26" fill="#e8b04a"/><path d="M-26 0 Q0 -14 26 0 Q0 14 -26 0" stroke="#c98a2a" stroke-width="2.5" fill="none"/><path d="M0 -26 Q-12 0 0 26" stroke="#c98a2a" stroke-width="2.5" fill="none"/></g>' +
       '</svg>';
   }
-  function vinylArt() {
-    return '<svg viewBox="0 0 440 956" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
-      '<defs><linearGradient id="vng" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8c1f18"/><stop offset="0.5" stop-color="#b32e25"/><stop offset="1" stop-color="#c53a32"/></linearGradient>' +
-      '<radialGradient id="vnlab" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ff6a5e"/><stop offset="1" stop-color="#ec4141"/></radialGradient></defs>' +
-      '<rect width="440" height="956" fill="url(#vng)"/>' +
-      '<g opacity="0.1" stroke="#fff" stroke-width="2" fill="none"><path d="M40 120 q40 -30 80 0 t80 0 t80 0 t80 0"/><path d="M40 160 q40 -30 80 0 t80 0 t80 0 t80 0"/></g>' +
-      '<g class="skin-vinyl" transform="translate(220,300)"><circle cx="0" cy="0" r="150" fill="#1e1e1e"/>' +
-      '<circle cx="0" cy="0" r="130" fill="none" stroke="#333" stroke-width="2"/><circle cx="0" cy="0" r="110" fill="none" stroke="#2c2c2c" stroke-width="2"/>' +
-      '<circle cx="0" cy="0" r="90" fill="none" stroke="#333" stroke-width="2"/><circle cx="0" cy="0" r="70" fill="none" stroke="#2c2c2c" stroke-width="2"/>' +
-      '<circle cx="0" cy="0" r="48" fill="url(#vnlab)"/><circle cx="0" cy="0" r="10" fill="#fff"/>' +
-      '<path d="M0 -150 A150 150 0 0 1 130 -75" stroke="#fff" stroke-width="3" opacity="0.12" fill="none"/></g>' +
-      '<g class="skin-tonearm" transform="translate(360,180)"><circle cx="0" cy="0" r="16" fill="#3a3a3a"/><rect x="-6" y="0" width="12" height="150" rx="6" fill="#4a4a4a" transform="rotate(28)"/><rect x="-10" y="140" width="20" height="34" rx="5" fill="#2a2a2a" transform="rotate(28)"/></g>' +
-      '<g class="skin-note n1" fill="#fff" opacity="0.5"><ellipse cx="80" cy="640" rx="11" ry="8"/><rect x="88" y="600" width="4" height="42"/><path d="M92 600 q22 6 22 22 q-10 -10 -22 -8 Z"/></g>' +
-      '<g class="skin-note n2" fill="#fff" opacity="0.4"><ellipse cx="350" cy="720" rx="10" ry="7"/><rect x="357" y="684" width="4" height="38"/><path d="M361 684 q20 5 20 20 q-9 -9 -20 -7 Z"/></g>' +
-      '<g class="skin-eq" transform="translate(60,860)" fill="#fff" opacity="0.35"><rect class="b1" x="0" y="0" width="12" height="50" rx="4"/><rect class="b2" x="20" y="0" width="12" height="50" rx="4"/><rect class="b3" x="40" y="0" width="12" height="50" rx="4"/><rect class="b4" x="60" y="0" width="12" height="50" rx="4"/><rect class="b5" x="80" y="0" width="12" height="50" rx="4"/></g>' +
-      '</svg>';
-  }
   function starryArt() {
     return '<svg viewBox="0 0 440 956" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
       '<defs><linearGradient id="stg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1838"/><stop offset="0.55" stop-color="#16244a"/><stop offset="1" stop-color="#1d2f5e"/></linearGradient>' +
@@ -552,69 +540,9 @@
       '<g opacity="0.85"><rect x="180" y="820" width="120" height="136" fill="#16244a"/><path d="M170 820 L240 770 L310 820 Z" fill="#1d2f5e"/><rect x="210" y="860" width="22" height="30" fill="#f5c542" opacity="0.8"/><rect x="252" y="860" width="22" height="30" fill="#f5c542" opacity="0.6"/><path d="M236 770 L236 730 L250 740 L236 750" fill="#2a3a6a"/></g>' +
       '</svg>';
   }
-  function sunflowerArt() {
-    function flower(cx, cy, s, rot) {
-      let petals = '';
-      for (let i = 0; i < 14; i++) {
-        const a = i * (360 / 14);
-        petals += '<ellipse cx="0" cy="-26" rx="9" ry="20" fill="#e8b02e" transform="rotate(' + a + ')"/>';
-      }
-      return '<g class="skin-flower" transform="translate(' + cx + ',' + cy + ') scale(' + s + ') rotate(' + rot + ')">' +
-        '<g fill="#d99a2b">' + petals + '</g><circle cx="0" cy="0" r="17" fill="#7a4a1a"/><circle cx="0" cy="0" r="11" fill="#5a3512"/>' +
-        '<g fill="#8a5f2a" opacity="0.6"><circle cx="-4" cy="-3" r="2"/><circle cx="4" cy="2" r="2"/><circle cx="0" cy="6" r="2"/><circle cx="-6" cy="4" r="1.6"/><circle cx="6" cy="-5" r="1.6"/></g></g>';
-    }
-    return '<svg viewBox="0 0 440 956" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
-      '<defs><linearGradient id="sfg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3e0a0"/><stop offset="0.5" stop-color="#f6e3a8"/><stop offset="1" stop-color="#efd68f"/></linearGradient></defs>' +
-      '<rect width="440" height="956" fill="url(#sfg)"/>' +
-      '<g stroke="#6b8f3a" stroke-width="10" fill="none" stroke-linecap="round"><path d="M120 956 Q110 760 130 620"/><path d="M300 956 Q310 780 290 660"/><path d="M210 956 Q205 820 215 720"/></g>' +
-      '<g fill="#7aa544" opacity="0.85"><path d="M130 720 Q180 700 190 740 Q150 760 130 720 Z"/><path d="M290 760 Q240 740 232 782 Q272 800 290 760 Z"/><path d="M215 820 Q260 805 268 845 Q228 862 215 820 Z"/></g>' +
-      flower(130, 580, 1.5, -8) + flower(290, 620, 1.3, 12) + flower(215, 690, 1.0, -4) +
-      '<g class="skin-bee" transform="translate(360,420)"><ellipse cx="0" cy="0" rx="13" ry="9" fill="#e8b02e"/><path d="M-5 -8 L-5 8 M2 -9 L2 9" stroke="#4a3520" stroke-width="3"/><ellipse cx="-6" cy="-9" rx="8" ry="5" fill="#fff" opacity="0.7"/><ellipse cx="6" cy="-9" rx="8" ry="5" fill="#fff" opacity="0.7"/></g>' +
-      '</svg>';
-  }
-  function salaryCatArt() {
-    let coins = '';
-    const cs = [[50, 200, 16], [390, 280, 20], [70, 480, 14], [380, 560, 18], [60, 760, 16], [390, 820, 22]];
-    cs.forEach(function (c, i) {
-      coins += '<g class="skin-coin f' + (i % 3) + '" transform="translate(' + c[0] + ',' + c[1] + ')"><circle cx="0" cy="0" r="' + c[2] + '" fill="#f0cd82" stroke="#c9962a" stroke-width="2.5"/>' +
-        '<rect x="' + (-c[2] * 0.32) + '" y="' + (-c[2] * 0.32) + '" width="' + (c[2] * 0.64) + '" height="' + (c[2] * 0.64) + '" fill="none" stroke="#c9962a" stroke-width="2.5"/></g>';
-    });
-    return '<svg viewBox="0 0 440 956" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
-      '<defs><linearGradient id="scg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe6bf"/><stop offset="1" stop-color="#fdf2d9"/></linearGradient></defs>' +
-      '<rect width="440" height="956" fill="url(#scg)"/>' + coins +
-      '<g class="skin-cat" transform="translate(220,800)"><ellipse cx="0" cy="60" rx="92" ry="74" fill="#e8a92e"/>' +
-      '<ellipse cx="0" cy="70" rx="58" ry="52" fill="#f7d488"/><circle cx="0" cy="-10" r="62" fill="#f0b93e"/>' +
-      '<path d="M-52 -44 L-46 -92 L-18 -56 Z" fill="#f0b93e"/><path d="M52 -44 L46 -92 L18 -56 Z" fill="#f0b93e"/>' +
-      '<path d="M-46 -50 L-42 -78 L-26 -56 Z" fill="#f7d488"/><path d="M46 -50 L42 -78 L26 -56 Z" fill="#f7d488"/>' +
-      '<path d="M-26 -16 Q-18 -24 -10 -16" stroke="#4a3520" stroke-width="4" fill="none" stroke-linecap="round"/>' +
-      '<path d="M10 -16 Q18 -24 26 -16" stroke="#4a3520" stroke-width="4" fill="none" stroke-linecap="round"/>' +
-      '<path d="M-8 6 Q0 14 8 6" stroke="#4a3520" stroke-width="3.5" fill="none"/><path d="M0 0 L0 6" stroke="#4a3520" stroke-width="3"/>' +
-      '<path d="M-62 0 Q-86 -6 -94 -16 M-62 8 Q-86 12 -94 20 M62 0 Q86 -6 94 -16 M62 8 Q86 12 94 20" stroke="#c9862a" stroke-width="2.5" fill="none"/>' +
-      '<g transform="translate(70,40)"><circle cx="0" cy="0" r="30" fill="#f0cd82" stroke="#c9962a" stroke-width="3"/><rect x="-9" y="-9" width="18" height="18" fill="none" stroke="#c9962a" stroke-width="3"/></g>' +
-      '<path d="M-70 90 Q-110 60 -100 20" stroke="#e8a92e" stroke-width="20" fill="none" stroke-linecap="round"/></g>' +
-      '<g class="skin-ingot" transform="translate(110,900)"><path d="M-34 0 Q0 -26 34 0 Q20 16 0 16 Q-20 16 -34 0 Z" fill="#f0cd82" stroke="#c9962a" stroke-width="2.5"/><ellipse cx="0" cy="-6" rx="16" ry="8" fill="#f7e0a8"/></g>' +
-      '</svg>';
-  }
-  function shinchanArt() {
-    return '<svg viewBox="0 0 440 956" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
-      '<defs><linearGradient id="shg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe3ff"/><stop offset="0.6" stop-color="#dff1ff"/><stop offset="1" stop-color="#eaf6ff"/></linearGradient></defs>' +
-      '<rect width="440" height="956" fill="url(#shg)"/>' +
-      '<circle cx="360" cy="110" r="34" fill="#ffe066"/>' +
-      '<g class="skin-cloud c1" opacity="0.9"><ellipse cx="90" cy="160" rx="52" ry="22" fill="#fff"/><ellipse cx="125" cy="150" rx="36" ry="20" fill="#fff"/></g>' +
-      '<g class="skin-cloud c2" opacity="0.8"><ellipse cx="320" cy="280" rx="58" ry="24" fill="#fff"/><ellipse cx="355" cy="270" rx="38" ry="20" fill="#fff"/></g>' +
-      '<g opacity="0.85"><rect x="40" y="640" width="120" height="120" fill="#f4d9a8"/><path d="M30 640 L100 590 L170 640 Z" fill="#e8443a"/><rect x="80" y="690" width="40" height="70" fill="#8a5a2a"/><rect x="55" y="660" width="26" height="26" fill="#bfe3ff"/><rect x="120" y="660" width="26" height="26" fill="#bfe3ff"/></g>' +
-      '<g opacity="0.8"><rect x="300" y="660" width="110" height="100" fill="#cfe3cf"/><path d="M292 660 L355 615 L418 660 Z" fill="#2f8055"/><rect x="335" y="700" width="36" height="60" fill="#8a5a2a"/></g>' +
-      '<rect x="0" y="760" width="440" height="196" fill="#9cc4a4" opacity="0.5"/>' +
-      '<g class="skin-shin" transform="translate(220,840)"><ellipse cx="0" cy="70" rx="46" ry="52" fill="#e8443a"/>' +
-      '<rect x="-30" y="40" width="60" height="40" rx="8" fill="#ffd9b0"/><circle cx="0" cy="-6" r="52" fill="#ffd9b0"/>' +
-      '<path d="M-52 -18 Q-40 -64 0 -60 Q40 -64 52 -18 Q40 -40 0 -38 Q-40 -40 -52 -18 Z" fill="#2b2b2b"/>' +
-      '<rect x="-34" y="-22" width="26" height="9" rx="4.5" fill="#2b2b2b"/><rect x="8" y="-22" width="26" height="9" rx="4.5" fill="#2b2b2b"/>' +
-      '<circle cx="-20" cy="-4" r="5" fill="#2b2b2b"/><circle cx="20" cy="-4" r="5" fill="#2b2b2b"/>' +
-      '<path d="M-14 22 Q0 34 14 22" stroke="#c23328" stroke-width="4" fill="none" stroke-linecap="round"/>' +
-      '<circle cx="-34" cy="14" r="7" fill="#f4a8a0" opacity="0.6"/><circle cx="34" cy="14" r="7" fill="#f4a8a0" opacity="0.6"/></g>' +
-      '<g class="skin-crayon" transform="translate(90,900) rotate(-20)"><rect x="-8" y="-40" width="16" height="70" rx="4" fill="#e8443a"/><path d="M-8 -40 L0 -56 L8 -40 Z" fill="#ffd9b0"/><rect x="-8" y="-10" width="16" height="14" fill="#fff" opacity="0.5"/></g>' +
-      '<g class="skin-crayon c2" transform="translate(350,910) rotate(18)"><rect x="-8" y="-40" width="16" height="70" rx="4" fill="#2f8055"/><path d="M-8 -40 L0 -56 L8 -40 Z" fill="#ffd9b0"/><rect x="-8" y="-10" width="16" height="14" fill="#fff" opacity="0.5"/></g>' +
-      '</svg>';
+  // 图片素材背景（用户提供素材二创裁切，角色保持原样）；上下加 scrim 保证页头/底部可读
+  function imageArt(file) {
+    return '<img class="skin-art-img" src="' + IMG_BASE + file + '" alt="">';
   }
 
   RS.skin = {
