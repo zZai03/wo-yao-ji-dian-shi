@@ -166,12 +166,10 @@
   }
 
   RS.update = {
-    currentVersion: currentVersion,
     available: available,
     isNewer: isNewer,
     isSnoozed: isSnoozed,
     snoozeOneDay: snoozeOneDay,
-    shellVersion: shellVersion,
     check: check,
     _showPrompt: showPrompt
   };

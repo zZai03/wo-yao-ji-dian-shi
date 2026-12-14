@@ -594,7 +594,7 @@
     createLesson: createLesson, findLesson: findLesson, deleteLesson: deleteLesson,
     createQa: createQa, findQa: findQa, deleteQa: deleteQa,
     createFeeling: createFeeling, findFeeling: findFeeling, deleteFeeling: deleteFeeling,
-    pinDoc: pinDoc, unpinDoc: unpinDoc, isPinned: isPinned, removePinsFor: removePinsFor,
+    pinDoc: pinDoc, unpinDoc: unpinDoc, isPinned: isPinned,
     resolvePin: resolvePin, resolvedPins: resolvedPins, cleanupPins: cleanupPins
   };
 })();

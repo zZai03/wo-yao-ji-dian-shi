@@ -15,50 +15,16 @@
   ];
 
   function docRow(app, doc, kind, onMulti) {
-    const open = function () {
-      app.go(kind === 'table' ? 'plans-table' : 'plans-flow', { id: doc.id });
-    };
-    return el('div', { class: 'doc-row' + (doc.areaPinned ? ' pinned' : ''), 'data-id': doc.id, onclick: open },
-      el('div', { class: 'type-icon type-' + (kind === 'table' ? 'table' : 'flowchart'), text: kind === 'table' ? '表' : '图' }),
-      el('div', { class: 'doc-main' },
-        el('div', { class: 'doc-name', text: doc.name }),
-        el('div', { class: 'doc-meta', text: '更新于 ' + RS.util.fmtTime(doc.updatedAt) })
-      ),
-      el('div', { class: 'doc-actions' },
-        comp.areaPinToggle(app, doc),
-        comp.pinToggle(app, 'plans', kind, doc.id),
-        el('button', {
-          class: 'icon-btn', html: ui.ICONS.more, title: '更多操作',
-          onclick: function (e) {
-            e.stopPropagation();
-            ui.moreMenu([
-              {
-                label: '重命名',
-                onClick: async function () {
-                  const v = await ui.promptDialog('重命名', { label: '名称', value: doc.name });
-                  if (v != null && v.trim()) { model.renameDoc(doc, v); app.save(); app.rerender(); }
-                }
-              },
-              {
-                label: '多选',
-                onClick: function () { if (onMulti) onMulti(); }
-              },
-              {
-                label: '删除', danger: true,
-                onClick: async function () {
-                  const ok = await ui.confirmDialog('删除「' + doc.name + '」？删除后无法恢复。', { danger: true, okText: '删除' });
-                  if (!ok) return;
-                  if (kind === 'table') model.deleteTable(app.db, doc.id);
-                  else model.deleteFlowchart(app.db, doc.id);
-                  app.save();
-                  app.rerender();
-                }
-              }
-            ]);
-          }
-        })
-      )
-    );
+    return comp.docRow(app, doc, {
+      route: kind === 'table' ? 'plans-table' : 'plans-flow',
+      typeClass: 'type-' + (kind === 'table' ? 'table' : 'flowchart'), typeText: kind === 'table' ? '表' : '图',
+      meta: '更新于 ' + RS.util.fmtTime(doc.updatedAt),
+      area: 'plans', kind: kind,
+      remove: function (db, id) {
+        if (kind === 'table') model.deleteTable(db, id);
+        else model.deleteFlowchart(db, id);
+      }
+    }, onMulti);
   }
 
   RS.views.plans = function (app) {
@@ -137,17 +103,9 @@
 
     const view = el('section', { class: 'view' });
 
-    const nameInput = el('input', { class: 'title-input', type: 'text', value: t.name, 'aria-label': '表格名称' });
-    nameInput.addEventListener('input', function () {
-      t.name = nameInput.value;
-      model.touch(t);
-      app.save();
-    });
-    nameInput.addEventListener('blur', function () {
-      if (!t.name.trim()) t.name = '未命名表格';
-      nameInput.value = t.name;
-      app.save();
-    });
+    const nameInput = comp.bindTitle(app, t,
+      el('input', { class: 'title-input', type: 'text', value: t.name, 'aria-label': '表格名称' }),
+      '未命名表格');
 
     const moreBtn = el('button', {
       class: 'icon-btn', html: ui.ICONS.more, title: '更多操作',
@@ -356,17 +314,9 @@
     let connectMode = false;
     let connectSource = null;
 
-    const nameInput = el('input', { class: 'title-input', type: 'text', value: fc.name, 'aria-label': '流程图名称' });
-    nameInput.addEventListener('input', function () {
-      fc.name = nameInput.value;
-      model.touch(fc);
-      app.save();
-    });
-    nameInput.addEventListener('blur', function () {
-      if (!fc.name.trim()) fc.name = '未命名流程图';
-      nameInput.value = fc.name;
-      app.save();
-    });
+    const nameInput = comp.bindTitle(app, fc,
+      el('input', { class: 'title-input', type: 'text', value: fc.name, 'aria-label': '流程图名称' }),
+      '未命名流程图');
 
     const moreBtn = el('button', {
       class: 'icon-btn', html: ui.ICONS.more, title: '更多操作',

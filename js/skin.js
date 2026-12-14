@@ -813,10 +813,7 @@
     varsFor: varsFor,
     applyTo: applyTo,
     apply: apply,
-    setSkin: setSkin,
-    setMode: setMode,
     setNightSkin: setNightSkin,
-    reset: reset,
     mountArt: mountArt,
     openPanel: openPanel,
     get state() { return { skin: state.skin, mode: state.mode, nightSkin: state.nightSkin }; }

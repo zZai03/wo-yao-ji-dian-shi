@@ -7,47 +7,13 @@
   const comp = RS.components;
 
   function docRow(app, doc, onMulti) {
-    const db = app.db;
-    return el('div', { class: 'doc-row' + (doc.areaPinned ? ' pinned' : ''), 'data-id': doc.id, onclick: function () { app.go('feelings-doc', { id: doc.id }); } },
-      el('div', { class: 'type-icon type-feeling', text: '悟' }),
-      el('div', { class: 'doc-main' },
-        el('div', { class: 'doc-name', text: doc.name }),
-        el('div', { class: 'doc-meta', text: RS.util.snippet(RS.richtext.plain(doc.topic), 40) || '暂无内容' })
-      ),
-      el('div', { class: 'doc-actions' },
-        comp.areaPinToggle(app, doc),
-        comp.pinToggle(app, 'feelings', 'feeling', doc.id),
-        el('button', {
-          class: 'icon-btn', html: ui.ICONS.more, title: '更多操作',
-          onclick: function (e) {
-            e.stopPropagation();
-            ui.moreMenu([
-              {
-                label: '重命名',
-                onClick: async function () {
-                  const v = await ui.promptDialog('重命名', { label: '名称', value: doc.name });
-                  if (v != null && v.trim()) { model.renameDoc(doc, v); app.save(); app.rerender(); }
-                }
-              },
-              {
-                label: '多选',
-                onClick: function () { if (onMulti) onMulti(); }
-              },
-              {
-                label: '删除', danger: true,
-                onClick: async function () {
-                  const ok = await ui.confirmDialog('删除「' + doc.name + '」？删除后无法恢复。', { danger: true, okText: '删除' });
-                  if (!ok) return;
-                  model.deleteFeeling(db, doc.id);
-                  app.save();
-                  app.rerender();
-                }
-              }
-            ]);
-          }
-        })
-      )
-    );
+    return comp.docRow(app, doc, {
+      route: 'feelings-doc',
+      typeClass: 'type-feeling', typeText: '悟',
+      meta: RS.util.snippet(RS.richtext.plain(doc.topic), 40) || '暂无内容',
+      area: 'feelings', kind: 'feeling',
+      remove: function (db, id) { model.deleteFeeling(db, id); }
+    }, onMulti);
   }
 
   RS.views.feelings = function (app) {
@@ -131,17 +97,9 @@
 
     view.append(el('div', { class: 'panel' },
       el('div', { class: 'field-label', text: '名称' }),
-      el('input', {
-        class: 'title-input', type: 'text', value: doc.name, 'aria-label': '文件名称',
-        oninput: function (e) { doc.name = e.target.value; model.touch(doc); app.save(); },
-        onblur: function (e) {
-          if (!doc.name.trim()) {
-            doc.name = RS.util.snippet(RS.richtext.plain(doc.topic), 12) || '未命名感悟集';
-            e.target.value = doc.name;
-            app.save();
-          }
-        }
-      })
+      comp.bindTitle(app, doc, el('input', {
+        class: 'title-input', type: 'text', value: doc.name, 'aria-label': '文件名称'
+      }), function (d) { return RS.util.snippet(RS.richtext.plain(d.topic), 12) || '未命名感悟集'; })
     ));
 
     const topicBox = RS.richtext.editor({

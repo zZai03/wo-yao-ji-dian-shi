@@ -388,7 +388,6 @@
     attach: attach,
     openPanel: openPanel,
     doPush: doPush,
-    doPull: doPull,
     _armPassword: function (p) { sessionPassword = p; },
     _crypto: {
       b64urlEncode: b64urlEncode,

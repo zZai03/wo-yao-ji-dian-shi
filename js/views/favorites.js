@@ -234,13 +234,9 @@
 
     const nameField = el('div', { class: 'panel' },
       el('div', { class: 'field-label', text: '名称' }),
-      el('input', {
-        class: 'title-input', type: 'text', value: node.name, 'aria-label': '收藏名称',
-        oninput: function (e) { node.name = e.target.value; model.touch(node); app.save(); },
-        onblur: function (e) {
-          if (!node.name.trim()) { node.name = '未命名收藏'; e.target.value = node.name; app.save(); }
-        }
-      })
+      comp.bindTitle(app, node, el('input', {
+        class: 'title-input', type: 'text', value: node.name, 'aria-label': '收藏名称'
+      }), '未命名收藏')
     );
     view.append(nameField);
 

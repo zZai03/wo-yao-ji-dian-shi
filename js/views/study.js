@@ -9,55 +9,17 @@
   let activeTab = 'lesson';
 
   function docRow(app, doc, kind, onMulti) {
-    const db = app.db;
     const isLesson = kind === 'lesson';
-    const open = function () {
-      app.go(isLesson ? 'study-lesson' : 'study-qa', { id: doc.id });
-    };
-    return el('div', { class: 'doc-row' + (doc.areaPinned ? ' pinned' : ''), 'data-id': doc.id, onclick: open },
-      el('div', { class: 'type-icon type-' + (isLesson ? 'lesson' : 'qa'), text: isLesson ? '堑' : '惑' }),
-      el('div', { class: 'doc-main' },
-        el('div', { class: 'doc-name', text: doc.name }),
-        el('div', {
-          class: 'doc-meta',
-          text: isLesson ? (RS.util.snippet(RS.richtext.plain(doc.topic), 40) || '暂无内容') : (RS.util.snippet(RS.richtext.plain(doc.question), 40) || '暂无疑问')
-        })
-      ),
-      el('div', { class: 'doc-actions' },
-        comp.areaPinToggle(app, doc),
-        comp.pinToggle(app, 'study', kind, doc.id),
-        el('button', {
-          class: 'icon-btn', html: ui.ICONS.more, title: '更多操作',
-          onclick: function (e) {
-            e.stopPropagation();
-            ui.moreMenu([
-              {
-                label: '重命名',
-                onClick: async function () {
-                  const v = await ui.promptDialog('重命名', { label: '名称', value: doc.name });
-                  if (v != null && v.trim()) { model.renameDoc(doc, v); app.save(); app.rerender(); }
-                }
-              },
-              {
-                label: '多选',
-                onClick: function () { if (onMulti) onMulti(); }
-              },
-              {
-                label: '删除', danger: true,
-                onClick: async function () {
-                  const ok = await ui.confirmDialog('删除「' + doc.name + '」？删除后无法恢复。', { danger: true, okText: '删除' });
-                  if (!ok) return;
-                  if (isLesson) model.deleteLesson(db, doc.id);
-                  else model.deleteQa(db, doc.id);
-                  app.save();
-                  app.rerender();
-                }
-              }
-            ]);
-          }
-        })
-      )
-    );
+    return comp.docRow(app, doc, {
+      route: isLesson ? 'study-lesson' : 'study-qa',
+      typeClass: 'type-' + (isLesson ? 'lesson' : 'qa'), typeText: isLesson ? '堑' : '惑',
+      meta: isLesson ? (RS.util.snippet(RS.richtext.plain(doc.topic), 40) || '暂无内容') : (RS.util.snippet(RS.richtext.plain(doc.question), 40) || '暂无疑问'),
+      area: 'study', kind: kind,
+      remove: function (db, id) {
+        if (isLesson) model.deleteLesson(db, id);
+        else model.deleteQa(db, id);
+      }
+    }, onMulti);
   }
 
   RS.views.study = function (app) {
@@ -129,17 +91,9 @@
   function nameField(app, doc) {
     return el('div', { class: 'panel' },
       el('div', { class: 'field-label', text: '名称' }),
-      el('input', {
-        class: 'title-input', type: 'text', value: doc.name, 'aria-label': '文件名称',
-        oninput: function (e) { doc.name = e.target.value; model.touch(doc); app.save(); },
-        onblur: function (e) {
-          if (!doc.name.trim()) {
-            doc.name = RS.util.snippet(RS.richtext.plain(doc.topic || doc.question) || '未命名', 12) || '未命名';
-            e.target.value = doc.name;
-            app.save();
-          }
-        }
-      })
+      comp.bindTitle(app, doc, el('input', {
+        class: 'title-input', type: 'text', value: doc.name, 'aria-label': '文件名称'
+      }), function (d) { return RS.util.snippet(RS.richtext.plain(d.topic || d.question) || '未命名', 12) || '未命名'; })
     );
   }
 

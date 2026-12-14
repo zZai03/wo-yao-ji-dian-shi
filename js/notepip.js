@@ -625,7 +625,6 @@
     close: close,
     isOpen: isOpen,
     isFixed: isFixed,
-    setFixed: setFixed,
     restore: restore,
     push: push,
     STORE_KEY: STORE_KEY

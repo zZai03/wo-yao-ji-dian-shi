@@ -165,10 +165,6 @@
     return lines;
   }
 
-  function linesText(lines) {
-    return lines.map(function (line) { return line.map(function (p) { return p.text; }).join(''); }).join('\n');
-  }
-
   // ---------- 表格 ----------
   function tableLayout(t) {
     const ctx = measureCtx();

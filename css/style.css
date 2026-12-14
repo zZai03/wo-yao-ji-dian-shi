@@ -251,11 +251,6 @@ input, textarea { color: var(--ink); }
   0%, 100% { box-shadow: 0 20px 50px rgba(28, 52, 46, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.65); }
   40% { box-shadow: 0 0 0 3px rgba(47, 163, 155, 0.35), 0 20px 50px rgba(28, 52, 46, 0.22); }
 }
-.note-input {
-  flex: 1; width: 100%; border: none; outline: none; resize: none; background: transparent;
-  font: inherit; font-size: 14.5px; line-height: 1.75; min-height: 230px; padding: 0;
-}
-.note-input::placeholder { color: var(--faint); }
 .pins-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 0; }
 .pin-item {
   display: flex; align-items: center; gap: 6.5px; padding: 9px 4px;
@@ -764,7 +759,7 @@ a.attach-link { color: var(--accent-ink); text-decoration: none; display: block;
 
 /* ---------- 皮肤背景动画 ---------- */
 .skin-art .skin-cloud, .skin-art .skin-star, .skin-art .skin-planet,
-.skin-art .skin-shoot, .skin-art .skin-mist, .skin-art .skin-swirl {
+.skin-art .skin-shoot, .skin-art .skin-mist {
   transform-box: fill-box; transform-origin: center;
 }
 .skin-art .skin-cloud.c1 { animation: skinDrift 46s linear infinite; }
@@ -772,7 +767,6 @@ a.attach-link { color: var(--accent-ink); text-decoration: none; display: block;
 .skin-art .skin-cloud.c3 { animation: skinDrift 74s linear infinite; animation-delay: -40s; }
 .skin-art .skin-cloud.c4 { animation: skinDrift 58s linear infinite; animation-delay: -10s; }
 .skin-art .skin-star.tw { animation: skinTwinkle 3.4s ease-in-out infinite; }
-.skin-art .skin-star.tw2 { animation: skinTwinkle 4.6s ease-in-out infinite; animation-delay: -1.5s; }
 .skin-art .skin-planet { animation: skinFloat 9s ease-in-out infinite; }
 .skin-art .skin-shoot { animation: skinShoot 7s ease-in infinite; }
 .skin-art .skin-mist { animation: skinDrift 80s linear infinite; }

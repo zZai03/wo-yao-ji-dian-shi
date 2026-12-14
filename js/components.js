@@ -183,6 +183,65 @@
     };
   }
 
+  // 各区列表共用的一行：类型图标 + 名称/摘要 + 区内置顶/置顶/更多菜单
+  function docRow(app, doc, opts, onMulti) {
+    return el('div', { class: 'doc-row' + (doc.areaPinned ? ' pinned' : ''), 'data-id': doc.id, onclick: function () { app.go(opts.route, { id: doc.id }); } },
+      el('div', { class: 'type-icon ' + opts.typeClass, text: opts.typeText }),
+      el('div', { class: 'doc-main' },
+        el('div', { class: 'doc-name', text: doc.name }),
+        el('div', { class: 'doc-meta', text: opts.meta })
+      ),
+      el('div', { class: 'doc-actions' },
+        areaPinToggle(app, doc),
+        pinToggle(app, opts.area, opts.kind, doc.id),
+        el('button', {
+          class: 'icon-btn', html: ui.ICONS.more, title: '更多操作',
+          onclick: function (e) {
+            e.stopPropagation();
+            ui.moreMenu([
+              {
+                label: '重命名',
+                onClick: async function () {
+                  const v = await ui.promptDialog('重命名', { label: '名称', value: doc.name });
+                  if (v != null && v.trim()) { model.renameDoc(doc, v); app.save(); app.rerender(); }
+                }
+              },
+              {
+                label: '多选',
+                onClick: function () { if (onMulti) onMulti(); }
+              },
+              {
+                label: '删除', danger: true,
+                onClick: async function () {
+                  const ok = await ui.confirmDialog('删除「' + doc.name + '」？删除后无法恢复。', { danger: true, okText: '删除' });
+                  if (!ok) return;
+                  opts.remove(app.db, doc.id);
+                  app.save();
+                  app.rerender();
+                }
+              }
+            ]);
+          }
+        })
+      )
+    );
+  }
+
+  // 各区详情页标题输入：实时写回、失焦时空名回退
+  function bindTitle(app, doc, input, fallback) {
+    input.addEventListener('input', function () {
+      doc.name = input.value;
+      model.touch(doc);
+      app.save();
+    });
+    input.addEventListener('blur', function () {
+      if (!doc.name.trim()) doc.name = typeof fallback === 'function' ? fallback(doc) : fallback;
+      input.value = doc.name;
+      app.save();
+    });
+    return input;
+  }
+
   function attachmentsEditor(app, doc, label) {
     const box = el('div', { class: 'panel' });
 
@@ -330,6 +389,8 @@
     areaPinToggle: areaPinToggle,
     zoomControls: zoomControls,
     multiSelect: multiSelect,
+    docRow: docRow,
+    bindTitle: bindTitle,
     attachmentsEditor: attachmentsEditor,
     createNamed: createNamed,
     normUrl: normUrl
