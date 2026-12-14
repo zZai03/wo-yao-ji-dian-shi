@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rsdg-shell-v30';
+const CACHE_NAME = 'rsdg-shell-v31';
 const SHELL = [
   './',
   './index.html',
@@ -35,7 +35,10 @@ const SHELL = [
   './img/skins/nianhu.jpg',
   './img/skins/salary-cat.jpg',
   './img/skins/shinchan.jpg',
-  './img/skins/salary-cat-cut.png',
+  './img/skins/salary-like.jpg',
+  './img/skins/salary-loaf.png',
+  './img/skins/salary-green.png',
+  './img/skins/salary-cola.png',
   './img/skins/nianhu-cut.png',
   './img/skins/shinchan-cut.png'
 ];

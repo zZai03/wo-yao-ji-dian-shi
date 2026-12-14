@@ -174,8 +174,8 @@
         '--a1': 'linear-gradient(135deg,#2f6b7a,#357686)', '--a2': 'linear-gradient(135deg,#a05a30,#ab6438)',
         '--a3': 'linear-gradient(135deg,#3a5a70,#44647c)', '--a4': 'linear-gradient(135deg,#b0501e,#bb5a26)'
       },
-      img: 'monet.jpg',
-      art: function () { return imageArt('monet.jpg'); }
+      img: 'monet.jpg', scene: true,
+      art: monetScene
     },
     {
       id: 'vangogh-night', name: '星月夜', group: 'personal',
@@ -262,6 +262,9 @@
     }
   };
 
+  // 允许在夜间选择的星空皮肤（白天选项保持不变）
+  const NIGHT_SKINS = ['galaxy', 'vangogh-night'];
+
   const CATALOG = CLASSIC.concat(PERSONAL);
   const MANAGED = (function () {
     const set = {};
@@ -271,32 +274,53 @@
     return Object.keys(set);
   })();
 
-  let state = { skin: DEFAULT_ID, mode: 'day' };
+  let state = { skin: DEFAULT_ID, mode: 'day', nightSkin: '' };
 
   function get(id) {
     for (let i = 0; i < CATALOG.length; i++) if (CATALOG[i].id === id) return CATALOG[i];
     return null;
   }
+  function nightSkinOf(value) {
+    return NIGHT_SKINS.indexOf(value) >= 0 ? value : '';
+  }
 
   function readState() {
     try {
       const raw = localStorage.getItem(KEY);
-      if (!raw) return { skin: DEFAULT_ID, mode: 'day' };
+      if (!raw) return { skin: DEFAULT_ID, mode: 'day', nightSkin: '' };
       const o = JSON.parse(raw);
       const skin = get(o && o.skin) ? o.skin : DEFAULT_ID;
       const mode = (o && o.mode === 'night') ? 'night' : 'day';
-      return { skin: skin, mode: mode };
-    } catch (_) { return { skin: DEFAULT_ID, mode: 'day' }; }
+      return { skin: skin, mode: mode, nightSkin: nightSkinOf(o && o.nightSkin) };
+    } catch (_) { return { skin: DEFAULT_ID, mode: 'day', nightSkin: '' }; }
   }
   function writeState(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (_) {} }
 
   function varsFor(s) {
-    if (s.mode === 'night') return NIGHT.vars;
     const skin = get(s.skin);
+    if (s.mode === 'night') {
+      const ns = s.nightSkin ? get(s.nightSkin) : null;
+      if (ns && NIGHT_SKINS.indexOf(ns.id) >= 0) {
+        const out = {};
+        Object.keys(BASE).forEach(function (k) { out[k] = BASE[k]; });
+        Object.keys(ns.vars).forEach(function (k) { out[k] = ns.vars[k]; });
+        return out;
+      }
+      return NIGHT.vars;
+    }
     const out = {};
     Object.keys(BASE).forEach(function (k) { out[k] = BASE[k]; });
     if (skin) Object.keys(skin.vars).forEach(function (k) { out[k] = skin.vars[k]; });
     return out;
+  }
+
+  // 夜间实际生效的皮肤：mode=night 且选了星空皮肤时返回该皮肤，纯夜间返回 null
+  function effectiveSkin(s) {
+    if (s.mode === 'night') {
+      const id = nightSkinOf(s.nightSkin);
+      return id ? get(id) : null;
+    }
+    return get(s.skin);
   }
 
   // 把变量与属性写到任意根元素（documentElement 或测试沙箱 #phone）
@@ -305,13 +329,13 @@
     const vars = varsFor(s);
     Object.keys(vars).forEach(function (k) { el.style.setProperty(k, vars[k]); });
     el.setAttribute('data-mode', s.mode);
-    if (s.mode === 'night') {
+    const skin = effectiveSkin(s);
+    if (!skin) {
       el.removeAttribute('data-skin');
       el.removeAttribute('data-group');
     } else {
-      const skin = get(s.skin);
-      el.setAttribute('data-skin', skin ? skin.id : DEFAULT_ID);
-      el.setAttribute('data-group', skin ? skin.group : 'classic');
+      el.setAttribute('data-skin', skin.id);
+      el.setAttribute('data-group', skin.group);
     }
   }
 
@@ -320,11 +344,10 @@
     if (!phone) return;
     const old = phone.querySelector('.skin-art');
     if (old) old.remove();
-    if (s.mode === 'night') return;
-    const skin = get(s.skin);
+    const skin = effectiveSkin(s);
     if (!skin || !skin.art) return;
     const layer = document.createElement('div');
-    layer.className = 'skin-art' + (skin.scene ? ' skin-art-composed' : (skin.img ? ' skin-art-image' : ''));
+    layer.className = 'skin-art' + (skin.scene ? ' skin-art-composed' : '');
     layer.setAttribute('aria-hidden', 'true');
     layer.innerHTML = typeof skin.art === 'function' ? skin.art() : skin.art;
     phone.prepend(layer);
@@ -338,7 +361,7 @@
   }
 
   function apply(s) {
-    state = { skin: s.skin, mode: s.mode };
+    state = { skin: s.skin, mode: s.mode, nightSkin: nightSkinOf(s.nightSkin) };
     applyTo(document.documentElement, state);
     mountArt(state);
     updateMeta(state);
@@ -346,14 +369,22 @@
 
   function setSkin(id) {
     if (!get(id)) id = DEFAULT_ID;
-    const s = { skin: id, mode: 'day' }; // 选皮肤即退出夜间
+    const s = { skin: id, mode: 'day', nightSkin: state.nightSkin }; // 选皮肤即退出夜间，夜空选择保留
     writeState(s); apply(s); return s;
   }
   function setMode(mode) {
-    const s = { skin: state.skin, mode: mode === 'night' ? 'night' : 'day' };
+    const s = { skin: state.skin, mode: mode === 'night' ? 'night' : 'day', nightSkin: state.nightSkin };
     writeState(s); apply(s); return s;
   }
-  function reset() { return setSkin(DEFAULT_ID); }
+  // 夜间栏选星空皮肤（空串=纯深色夜间）
+  function setNightSkin(id) {
+    const s = { skin: state.skin, mode: 'night', nightSkin: nightSkinOf(id) };
+    writeState(s); apply(s); return s;
+  }
+  function reset() {
+    const s = { skin: DEFAULT_ID, mode: 'day', nightSkin: '' };
+    writeState(s); apply(s); return s;
+  }
 
   // ---------- 面板 ----------
   function classicThumb(skin) {
@@ -403,26 +434,52 @@
     const personalTab = el('button', { type: 'button', class: 'seg-btn', text: '个性' });
     tabs.append(classicTab, personalTab);
 
-    const hint = el('p', { class: 'skin-night-hint', text: '夜间模式已开启，皮肤自动关闭；选择任一皮肤或切回白天即可恢复。' });
+    const hint = el('p', { class: 'skin-night-hint', text: '夜间默认纯深色界面，也可选用星空皮肤；白天的皮肤选择不受影响。' });
     const label = el('div', { class: 'skin-section-label' });
     const grid = el('div', { class: 'skin-grid' });
     panel.append(modeRow, tabs, hint, label, grid);
 
+    function nightThumbNone() {
+      return '<div class="skin-thumb-bg" style="background:' + NIGHT.vars['--bg'] + '">' +
+        '<svg viewBox="0 0 120 62" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+        '<path d="M78 14 a18 18 0 1 0 16 28 a22 22 0 1 1 -16 -28 Z" fill="#e6edf0"/>' +
+        '<circle cx="24" cy="18" r="1.8" fill="#fff" opacity=".7"/><circle cx="40" cy="44" r="1.4" fill="#fff" opacity=".5"/>' +
+        '<circle cx="100" cy="50" r="1.6" fill="#fff" opacity=".6"/></svg></div>';
+    }
+    function makeCard(id, name, thumbHtml, active, onClick) {
+      const card = el('button', { type: 'button', class: 'skin-card' + (active ? ' active' : '') });
+      card.setAttribute('data-skin-id', id);
+      const thumb = el('div', { class: 'skin-thumb' });
+      thumb.innerHTML = thumbHtml;
+      const nameEl = el('div', { class: 'skin-name', text: name });
+      const check = el('span', { class: 'skin-check', text: '✓' });
+      card.append(thumb, nameEl, check);
+      card.addEventListener('click', onClick);
+      return card;
+    }
     function renderGrid() {
       grid.innerHTML = '';
+      if (state.mode === 'night') {
+        label.textContent = '夜间 · 深色界面或星空皮肤';
+        grid.append(makeCard('night', '纯夜间', nightThumbNone(), !state.nightSkin, function () {
+          setNightSkin(''); render();
+        }));
+        NIGHT_SKINS.forEach(function (id) {
+          const skin = get(id);
+          grid.append(makeCard(id, skin.name, personalThumb(skin), state.nightSkin === id, function () {
+            setNightSkin(id); render();
+          }));
+        });
+        return;
+      }
       const list = tab === 'personal' ? PERSONAL : CLASSIC;
       label.textContent = tab === 'personal' ? '个性 · 背景与按键同变' : '经典 · 纯色界面';
       list.forEach(function (skin) {
-        const active = state.mode === 'day' && state.skin === skin.id;
-        const card = el('button', { type: 'button', class: 'skin-card' + (active ? ' active' : '') });
-        card.setAttribute('data-skin-id', skin.id);
-        const thumb = el('div', { class: 'skin-thumb' });
-        thumb.innerHTML = skin.group === 'personal' ? personalThumb(skin) : classicThumb(skin);
-        const name = el('div', { class: 'skin-name', text: skin.name });
-        const check = el('span', { class: 'skin-check', text: '✓' });
-        card.append(thumb, name, check);
-        card.addEventListener('click', function () { setSkin(skin.id); render(); });
-        grid.append(card);
+        const active = state.skin === skin.id;
+        grid.append(makeCard(skin.id, skin.name,
+          skin.group === 'personal' ? personalThumb(skin) : classicThumb(skin), active, function () {
+            setSkin(skin.id); render();
+          }));
       });
     }
     function render() {
@@ -502,23 +559,76 @@
   }
   function petArt() {
     let paws = '';
-    const spots = [[40, 160], [380, 240], [70, 420], [360, 520], [50, 700], [390, 780], [200, 880]];
+    const spots = [[40, 160], [380, 240], [70, 420], [360, 520], [50, 640], [396, 760], [248, 862]];
     spots.forEach(function (p, i) {
       const rot = (i * 37) % 60 - 30;
-      paws += '<g class="skin-paw" transform="translate(' + p[0] + ',' + p[1] + ') rotate(' + rot + ')" opacity="0.16" fill="#c98a5a">' +
+      paws += '<g class="skin-paw" transform="translate(' + p[0] + ',' + p[1] + ') rotate(' + rot + ')" opacity="0.14" fill="#c98a5a">' +
         '<ellipse cx="0" cy="6" rx="11" ry="9"/><circle cx="-9" cy="-7" r="4.5"/><circle cx="-3" cy="-11" r="4.5"/><circle cx="4" cy="-11" r="4.5"/><circle cx="10" cy="-6" r="4.5"/></g>';
     });
+    // 小狗：奶油色垂耳坐姿（左下）
+    const puppy = '<g class="skin-pet" transform="translate(86,852)">' +
+      '<ellipse cx="0" cy="40" rx="26" ry="6" fill="#d9a06a" opacity="0.3"/>' +
+      '<path d="M19 24 q16 -2 13 -16" stroke="#d9b48a" stroke-width="8" fill="none" stroke-linecap="round"/>' +
+      '<ellipse cx="0" cy="24" rx="18" ry="16" fill="#d9b48a"/>' +
+      '<ellipse cx="-6" cy="36" rx="6" ry="4.5" fill="#e8cba6"/><ellipse cx="6" cy="36" rx="6" ry="4.5" fill="#e8cba6"/>' +
+      '<circle cx="0" cy="-2" r="18" fill="#d9b48a"/>' +
+      '<ellipse cx="-17" cy="-1" rx="7" ry="12" fill="#b9885a" transform="rotate(14 -17 -1)"/><ellipse cx="17" cy="-1" rx="7" ry="12" fill="#b9885a" transform="rotate(-14 17 -1)"/>' +
+      '<ellipse cx="0" cy="6" rx="8.5" ry="6" fill="#f0dcc0"/>' +
+      '<circle cx="0" cy="3.5" r="2.6" fill="#4a3526"/>' +
+      '<circle cx="-7" cy="-5" r="2.5" fill="#3a2a1e"/><circle cx="7" cy="-5" r="2.5" fill="#3a2a1e"/>' +
+      '<circle cx="-6" cy="-6" r="0.9" fill="#fff"/><circle cx="8" cy="-6" r="0.9" fill="#fff"/>' +
+      '<path d="M0 9 q0 6 4 6 q3 0 3 -4" fill="#e88a8a"/>' +
+      '<circle cx="-15" cy="3" r="3" fill="#e8a88a" opacity="0.5"/><circle cx="15" cy="3" r="3" fill="#e8a88a" opacity="0.5"/></g>';
+    // 小猫：橘色圆脸细身坐姿（右底）
+    const kitten = '<g class="skin-pet" transform="translate(352,846)">' +
+      '<ellipse cx="0" cy="47" rx="24" ry="6" fill="#d9a06a" opacity="0.3"/>' +
+      '<path d="M16 36 q22 4 19 -15" stroke="#e08a5a" stroke-width="8" fill="none" stroke-linecap="round"/>' +
+      '<ellipse cx="0" cy="28" rx="14" ry="17" fill="#e8996a"/>' +
+      '<ellipse cx="-5" cy="41" rx="5.5" ry="4" fill="#f4b896"/><ellipse cx="6" cy="41" rx="5.5" ry="4" fill="#f4b896"/>' +
+      '<path d="M-16 -10 L-20 -31 L-5 -19 Z" fill="#e8996a" stroke="#a8653a" stroke-width="2.4" stroke-linejoin="round"/>' +
+      '<path d="M16 -10 L20 -31 L5 -19 Z" fill="#e8996a" stroke="#a8653a" stroke-width="2.4" stroke-linejoin="round"/>' +
+      '<path d="M-14 -14 L-16 -25 L-8 -18 Z" fill="#f4b896"/><path d="M14 -14 L16 -25 L8 -18 Z" fill="#f4b896"/>' +
+      '<circle cx="0" cy="0" r="18" fill="#e8996a"/>' +
+      '<circle cx="-7" cy="-2" r="2.6" fill="#3a2a1e"/><circle cx="7" cy="-2" r="2.6" fill="#3a2a1e"/>' +
+      '<circle cx="-6" cy="-3" r="0.9" fill="#fff"/><circle cx="8" cy="-3" r="0.9" fill="#fff"/>' +
+      '<path d="M0 3 l-2.2 2 h4.4 Z" fill="#c96f4a"/>' +
+      '<path d="M0 6 q-3 4 -6 1 M0 6 q3 4 6 1" stroke="#3a2a1e" stroke-width="1.8" fill="none" stroke-linecap="round"/>' +
+      '<path d="M-18 1 h-10 M-18 5 h-9 M18 1 h10 M18 5 h9" stroke="#c9784a" stroke-width="1.6" stroke-linecap="round"/>' +
+      '<circle cx="-12" cy="4" r="3" fill="#e8a88a" opacity="0.5"/><circle cx="12" cy="4" r="3" fill="#e8a88a" opacity="0.5"/></g>';
+    // 小蓝鸟：停在底栏左侧伸入的树枝上（卡片下方空白带内）
+    const bird = '<path d="M0 802 q70 -6 116 4" stroke="#8a5f38" stroke-width="7" fill="none" stroke-linecap="round"/>' +
+      '<path d="M120 788 q14 -5 24 1" stroke="#6f9a4a" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+      '<g class="skin-pet" transform="translate(92,784)">' +
+      '<path d="M-4 10 v8 M4 10 v8" stroke="#c9844a" stroke-width="2.2" stroke-linecap="round"/>' +
+      '<ellipse cx="0" cy="0" rx="14" ry="11" fill="#7fb4d9"/>' +
+      '<circle cx="-11" cy="-8" r="8.5" fill="#8fc2e2"/>' +
+      '<path d="M-18 -8 l-7 2.5 l7 2.5 Z" fill="#e8a05a"/>' +
+      '<circle cx="-13" cy="-10" r="2" fill="#2a3a4a"/><circle cx="-12.4" cy="-10.6" r="0.7" fill="#fff"/>' +
+      '<ellipse cx="4" cy="0" rx="7" ry="5" fill="#6aa6cc" transform="rotate(-18 4 0)"/>' +
+      '<path d="M12 -2 q8 -4 12 2 q-6 3 -12 0 Z" fill="#6aa6cc"/></g>' +
+      '<path d="M164 778 q0 -12 10 -12 q-2 10 4 12 q-12 4 -14 0 Z" fill="#e8a05a" opacity="0.8"/>' +
+      '<circle cx="180" cy="766" r="2" fill="#e8a05a" opacity="0.7"/>';
+    // 睡成面包的小奶猫（底部中间）+ 毛线球
+    const loaf = '<g class="skin-pet" transform="translate(208,898)">' +
+      '<ellipse cx="0" cy="12" rx="32" ry="5" fill="#d9a06a" opacity="0.3"/>' +
+      '<path d="M-26 10 q0 -16 13 -16 q4 -9 13 -9 q9 0 13 9 q13 0 13 16 q0 6 -6 6 h-40 q-6 0 -6 -6 Z" fill="#e8b06a" stroke="#a8653a" stroke-width="2.4" stroke-linejoin="round"/>' +
+      '<path d="M-14 -6 L-17 -14 L-8 -9 Z" fill="#e8b06a" stroke="#a8653a" stroke-width="2" stroke-linejoin="round"/>' +
+      '<path d="M8 -8 L11 -15 L16 -8 Z" fill="#e8b06a" stroke="#a8653a" stroke-width="2" stroke-linejoin="round"/>' +
+      '<path d="M-12 0 q3.5 3 7 0 M5 0 q3.5 3 7 0" stroke="#7a4a26" stroke-width="1.8" fill="none" stroke-linecap="round"/>' +
+      '<path d="M-2 4 l-1.6 1.6 h3.2 Z" fill="#c96f4a"/>' +
+      '<path d="M20 -18 q6 -2 6 -8 M28 -8 q5 -1 5 -6" stroke="#b08a5a" stroke-width="2" fill="none" stroke-linecap="round"/></g>' +
+      '<g class="skin-ball" transform="translate(140,904)"><circle cx="0" cy="0" r="17" fill="#e8b04a"/>' +
+      '<path d="M-17 0 Q0 -9 17 0 Q0 9 -17 0" stroke="#c98a2a" stroke-width="2" fill="none"/><path d="M0 -17 Q-8 0 0 17" stroke="#c98a2a" stroke-width="2" fill="none"/></g>';
+    // 小蝴蝶（底栏右侧）
+    const butterfly = '<g class="skin-pet" transform="translate(256,788)">' +
+      '<ellipse cx="-6" cy="-3" rx="7" ry="9" fill="#f0c4a0" transform="rotate(-22 -6 -3)"/><ellipse cx="6" cy="-3" rx="7" ry="9" fill="#f0c4a0" transform="rotate(22 6 -3)"/>' +
+      '<ellipse cx="-5" cy="7" rx="5" ry="6" fill="#e8a88a" transform="rotate(-30 -5 7)"/><ellipse cx="5" cy="7" rx="5" ry="6" fill="#e8a88a" transform="rotate(30 5 7)"/>' +
+      '<path d="M0 -10 v20" stroke="#7a5a3a" stroke-width="2" stroke-linecap="round"/>' +
+      '<path d="M0 -10 q-5 -6 -8 -6 M0 -10 q5 -6 8 -6" stroke="#7a5a3a" stroke-width="1.6" fill="none" stroke-linecap="round"/></g>';
     return '<svg viewBox="0 0 440 956" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
       '<defs><linearGradient id="ptg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe8d6"/><stop offset="1" stop-color="#fdf4e8"/></linearGradient></defs>' +
       '<rect width="440" height="956" fill="url(#ptg)"/>' + paws +
-      '<g class="skin-cat" transform="translate(330,820)"><ellipse cx="0" cy="40" rx="58" ry="46" fill="#e08a5a"/><circle cx="0" cy="-6" r="40" fill="#e8996a"/>' +
-      '<path d="M-34 -28 L-30 -58 L-12 -36 Z" fill="#e8996a"/><path d="M34 -28 L30 -58 L12 -36 Z" fill="#e8996a"/>' +
-      '<path d="M-30 -32 L-27 -50 L-16 -36 Z" fill="#f4b896"/><path d="M30 -32 L27 -50 L16 -36 Z" fill="#f4b896"/>' +
-      '<circle cx="-14" cy="-8" r="5" fill="#3a2a1e"/><circle cx="14" cy="-8" r="5" fill="#3a2a1e"/><circle cx="-12" cy="-10" r="1.8" fill="#fff"/><circle cx="16" cy="-10" r="1.8" fill="#fff"/>' +
-      '<path d="M-6 6 Q0 12 6 6" stroke="#3a2a1e" stroke-width="2.5" fill="none"/><path d="M0 2 L0 6" stroke="#3a2a1e" stroke-width="2"/>' +
-      '<path d="M-40 4 Q-58 0 -64 -8 M-40 10 Q-58 12 -64 16 M40 4 Q58 0 64 -8 M40 10 Q58 12 64 16" stroke="#c9784a" stroke-width="2" fill="none"/>' +
-      '<path d="M50 60 Q90 40 80 0" stroke="#e08a5a" stroke-width="14" fill="none" stroke-linecap="round"/></g>' +
-      '<g class="skin-ball" transform="translate(90,880)"><circle cx="0" cy="0" r="26" fill="#e8b04a"/><path d="M-26 0 Q0 -14 26 0 Q0 14 -26 0" stroke="#c98a2a" stroke-width="2.5" fill="none"/><path d="M0 -26 Q-12 0 0 26" stroke="#c98a2a" stroke-width="2.5" fill="none"/></g>' +
+      puppy + kitten + bird + loaf + butterfly +
       '</svg>';
   }
   function starryArt() {
@@ -540,13 +650,13 @@
       '<g opacity="0.85"><rect x="180" y="820" width="120" height="136" fill="#16244a"/><path d="M170 820 L240 770 L310 820 Z" fill="#1d2f5e"/><rect x="210" y="860" width="22" height="30" fill="#f5c542" opacity="0.8"/><rect x="252" y="860" width="22" height="30" fill="#f5c542" opacity="0.6"/><path d="M236 770 L236 730 L250 740 L236 750" fill="#2a3a6a"/></g>' +
       '</svg>';
   }
-  // ---------- 场景皮肤：照片元素二创重绘（花纹/家具/景物）+ 人物真实抠图 ----------
-  // 人物抠图固定在底部空白带（功能区按键下方），保证按键不遮挡人物
-  function sceneActor(file) {
-    return '<img class="skin-actor" src="' + IMG_BASE + file + '" alt="">';
+  // ---------- 场景皮肤：照片元素二创重绘（花纹/家具/景物）+ 真实抠图素材 ----------
+  // 抠图素材固定在底部空白带（功能区按键下方），保证按键不遮挡
+  function sceneActor(file, cls) {
+    return '<img class="skin-actor' + (cls ? ' ' + cls : '') + '" src="' + IMG_BASE + file + '" alt="">';
   }
 
-  // 月薪喵：奶油条纹墙 + 木地板房间，窗景/挂画/搁架绿植/沙发按素材纹样重绘
+  // 月薪喵：奶油条纹墙 + 木地板房间；底部摆「点赞特效」照片，周围散落抠图零食与趴地小猫
   function salaryScene() {
     let stripes = '';
     for (let x = 6; x < 440; x += 56) {
@@ -584,10 +694,76 @@
       '<rect x="0" y="664" width="440" height="292" fill="url(#salf)"/>' + planks +
       '<g><path d="M42 664 v-68 M42 630 q-22 -10 -28 -34 M42 612 q20 -12 26 -34 M42 648 q-16 -4 -22 -18" stroke="#6f9450" stroke-width="5" fill="none" stroke-linecap="round"/>' +
       '<path d="M26 664 h32 l-4 34 h-24 Z" fill="#c96f4a"/></g>' +
-      '<ellipse cx="210" cy="924" rx="86" ry="16" fill="#a9854e" opacity="0.25"/>' +
-      '<g><circle cx="96" cy="898" r="17" fill="#7fb4c9"/><path d="M82 892 q14 -8 28 0 M80 904 q16 8 32 0 M90 884 q-4 14 0 28" stroke="#5d98ad" stroke-width="2.5" fill="none"/></g>' +
-      '<g stroke="#c2a064" stroke-width="3" stroke-linecap="round"><path d="M336 894 h34 M370 888 q8 6 0 12 M344 888 v12 M352 888 v12 M360 888 v12"/></g>' +
-      '</svg>' + sceneActor('salary-cat-cut.png');
+      // 毛绒云朵抱枕（按素材沙发靠垫重绘）：底部左侧
+      '<ellipse cx="64" cy="922" rx="48" ry="7" fill="#a9854e" opacity="0.22"/>' +
+      '<path d="M26 918 q-8 -2 -8 -12 q0 -12 14 -12 q0 -14 16 -14 q6 -10 18 -8 q14 -6 18 8 q16 -2 18 12 q10 2 8 14 q-2 12 -16 12 Z" fill="#fdf6e6" stroke="#d8b878" stroke-width="3" stroke-linejoin="round"/>' +
+      '<path d="M34 912 q12 -5 22 -2 M74 908 q10 -4 20 -1" stroke="#e6d2a8" stroke-width="2" fill="none" stroke-linecap="round"/>' +
+      '<path d="M52 898 q3 3 6 0 M70 898 q3 3 6 0" stroke="#a8653a" stroke-width="2" fill="none" stroke-linecap="round"/>' +
+      '<path d="M61 904 q3 2.6 6 0" stroke="#a8653a" stroke-width="1.7" fill="none" stroke-linecap="round"/>' +
+      '<circle cx="46" cy="904" r="3" fill="#f0c4a0" opacity="0.7"/><circle cx="82" cy="904" r="3" fill="#f0c4a0" opacity="0.7"/>' +
+      '</svg>' +
+      sceneActor('salary-like.jpg', 'skin-photo') +
+      sceneActor('salary-loaf.png', 'skin-loaf') +
+      sceneActor('salary-green.png', 'skin-green') +
+      sceneActor('salary-cola.png', 'skin-cola');
+  }
+
+  // 日出·印象：按原作重制同题小品——太阳在顶部，水面短笔触铺满功能区，左右岸边芦苇，
+  // 底部两艘摇橹小船完整露出（不裁切素材原图，逐笔重绘适配 440×956）
+  function monetScene() {
+    const palette = ['#7d98a6', '#8fa8ae', '#6d8b97', '#a3b4b2', '#c2c6b2', '#95a8a4'];
+    let strokes = '';
+    for (let y = 306; y < 956; y += 26) {
+      const row = Math.round((y - 306) / 26);
+      for (let x = -14; x < 440; x += 52) {
+        const c = palette[(row * 2 + Math.round(x / 52)) % palette.length];
+        const w = 34 + ((row * 7 + x) % 3 + 3) % 3 * 8;
+        const dy = (row + x) % 2 * 3;
+        strokes += '<rect x="' + (x + row % 2 * 18) + '" y="' + (y + dy) + '" width="' + w + '" height="7" rx="3.5" fill="' + c + '" opacity="' + (0.5 + row % 4 * 0.1) + '"/>';
+      }
+    }
+    let reflect = '';
+    for (let y = 312; y < 780; y += 22) {
+      const row = (y - 312) / 22;
+      const w = 20 + row % 4 * 10;
+      reflect += '<rect x="' + (296 - w / 2 + row % 3 * 5) + '" y="' + y + '" width="' + w + '" height="8" rx="4" fill="' + (row % 2 ? '#e8a45c' : '#d9825a') + '" opacity="' + (0.72 - row * 0.03) + '"/>';
+    }
+    let sky = '';
+    [[70, 150, 76], [210, 128, 58], [340, 176, 66], [130, 224, 48], [300, 244, 54], [30, 262, 40]].forEach(function (p, i) {
+      sky += '<rect x="' + p[0] + '" y="' + p[1] + '" width="' + p[2] + '" height="6" rx="3" fill="' + (i % 2 ? '#cdd4d0' : '#d9cfba') + '" opacity="' + (0.5 + i % 3 * 0.12) + '"/>';
+    });
+    let reeds = '';
+    [[8, 330], [2, 372], [12, 410], [4, 452], [10, 496], [2, 540], [14, 584], [6, 628], [10, 672], [2, 716], [12, 760], [5, 804]].forEach(function (p, i) {
+      reeds += '<path d="M' + p[0] + ' ' + (p[1] + 34) + ' q-4 -20 3 -34 M' + (p[0] + 5) + ' ' + (p[1] + 34) + ' q2 -16 -1 -26 M' + (p[0] + 9) + ' ' + (p[1] + 34) + ' q6 -14 3 -22" stroke="#5d6b43" stroke-width="2.6" fill="none" stroke-linecap="round" opacity="' + (0.55 + i % 3 * 0.15) + '"/>';
+    });
+    function boat(cx, cy, k) {
+      return '<g class="skin-boat" transform="translate(' + cx + ' ' + cy + ') scale(' + k + ')">' +
+        '<ellipse cx="0" cy="12" rx="50" ry="7" fill="#40585f" opacity="0.28"/>' +
+        '<path d="M-46 2 Q0 20 46 2 L38 12 Q0 26 -38 12 Z" fill="#3d565e" stroke="#2f454c" stroke-width="2"/>' +
+        '<path d="M-40 5 Q0 16 40 5" stroke="#c98a5a" stroke-width="2" fill="none" opacity="0.55"/>' +
+        '<path d="M-22 -2 Q-12 -26 6 -30 Q2 -16 4 -2 Z" fill="#ece2c8"/>' +
+        '<path d="M4 -2 L4 -34" stroke="#3d4a4e" stroke-width="2.4" stroke-linecap="round"/>' +
+        '<circle cx="-27" cy="-12" r="5" fill="#2f3e44"/>' +
+        '<path d="M-27 -7 v15" stroke="#2f3e44" stroke-width="4.5" stroke-linecap="round"/>' +
+        '<path d="M-30 -4 L-54 7" stroke="#5a4a3a" stroke-width="2.4" stroke-linecap="round"/>' +
+        '</g>';
+    }
+    return '<svg class="skin-scene" viewBox="0 0 440 956" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+      '<defs>' +
+      '<linearGradient id="mgs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9bcca"/><stop offset="0.55" stop-color="#c9d2d2"/><stop offset="1" stop-color="#e6d9c4"/></linearGradient>' +
+      '<linearGradient id="mgw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ba2ab"/><stop offset="0.5" stop-color="#748f9a"/><stop offset="1" stop-color="#617d89"/></linearGradient>' +
+      '<radialGradient id="mgsun" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#f7d9a8"/><stop offset="0.55" stop-color="#f0b878" stop-opacity="0.65"/><stop offset="1" stop-color="#f0b878" stop-opacity="0"/></radialGradient>' +
+      '</defs>' +
+      '<rect width="440" height="956" fill="url(#mgw)"/>' +
+      '<rect width="440" height="300" fill="url(#mgs)"/>' + sky +
+      '<circle cx="308" cy="92" r="110" fill="url(#mgsun)"/><circle cx="308" cy="92" r="27" fill="#eda45f"/><circle cx="308" cy="92" r="18" fill="#f6c98c"/>' +
+      '<g stroke="#5a6b62" stroke-width="2.4" fill="none" stroke-linecap="round" opacity="0.7"><path d="M84 236 q7 -6 14 0 q7 -6 14 0"/><path d="M150 208 q6 -5 12 0 q6 -5 12 0"/><path d="M236 228 q6 -5 12 0 q6 -5 12 0"/></g>' +
+      '<path d="M440 284 L336 291 Q384 299 440 297 Z" fill="#4a5a3d" opacity="0.55"/>' +
+      '<g stroke="#54645c" stroke-width="2" opacity="0.5"><path d="M120 292 v-26 M132 292 v-18 M258 292 v-22 M270 292 v-14"/></g>' +
+      '<path d="M0 292 L16 296 Q8 430 14 556 Q8 728 18 956 L0 956 Z" fill="#5d6b43" opacity="0.8"/>' + reeds +
+      strokes + reflect +
+      boat(118, 866, 1) + boat(252, 900, 0.82) +
+      '</svg>';
   }
 
   // 黏糊小猫：草绿底 + 白色涂鸦云/爱心/星星，底部带描边草坡承托两只小猫
@@ -673,11 +849,6 @@
       '</svg>' + sceneActor('shinchan-cut.png');
   }
 
-  // 图片素材背景（用户提供素材二创裁切，角色保持原样）；上下加 scrim 保证页头/底部可读
-  function imageArt(file) {
-    return '<img class="skin-art-img" src="' + IMG_BASE + file + '" alt="">';
-  }
-
   RS.skin = {
     BASE: BASE,
     NIGHT: NIGHT,
@@ -686,6 +857,7 @@
     CATALOG: CATALOG,
     MANAGED: MANAGED,
     DEFAULT_ID: DEFAULT_ID,
+    NIGHT_SKINS: NIGHT_SKINS,
     get: get,
     readState: readState,
     writeState: writeState,
@@ -694,10 +866,11 @@
     apply: apply,
     setSkin: setSkin,
     setMode: setMode,
+    setNightSkin: setNightSkin,
     reset: reset,
     mountArt: mountArt,
     openPanel: openPanel,
-    get state() { return { skin: state.skin, mode: state.mode }; }
+    get state() { return { skin: state.skin, mode: state.mode, nightSkin: state.nightSkin }; }
   };
 
   // 启动即应用已保存偏好（#phone 存在时）

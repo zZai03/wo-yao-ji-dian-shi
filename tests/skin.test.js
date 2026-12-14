@@ -69,14 +69,14 @@ test('皮肤持久化：往返一致，非法值回退默认，偏好不入 db',
   let orig = null;
   try { orig = localStorage.getItem('rsdg_skin'); } catch (_) {}
   try {
-    SK.writeState({ skin: 'khaki', mode: 'day' });
-    assert.deep(SK.readState(), { skin: 'khaki', mode: 'day' });
-    SK.writeState({ skin: 'galaxy', mode: 'night' });
-    assert.deep(SK.readState(), { skin: 'galaxy', mode: 'night' });
-    SK.writeState({ skin: 'ghost', mode: 'noon' });
-    assert.deep(SK.readState(), { skin: 'qingci', mode: 'day' }, '非法皮肤/模式回退默认白天');
+    SK.writeState({ skin: 'khaki', mode: 'day', nightSkin: '' });
+    assert.deep(SK.readState(), { skin: 'khaki', mode: 'day', nightSkin: '' });
+    SK.writeState({ skin: 'galaxy', mode: 'night', nightSkin: 'galaxy' });
+    assert.deep(SK.readState(), { skin: 'galaxy', mode: 'night', nightSkin: 'galaxy' });
+    SK.writeState({ skin: 'ghost', mode: 'noon', nightSkin: 'pets' });
+    assert.deep(SK.readState(), { skin: 'qingci', mode: 'day', nightSkin: '' }, '非法皮肤/模式/夜空皮肤回退默认');
     localStorage.removeItem('rsdg_skin');
-    assert.deep(SK.readState(), { skin: 'qingci', mode: 'day' }, '无记录回退默认');
+    assert.deep(SK.readState(), { skin: 'qingci', mode: 'day', nightSkin: '' }, '无记录回退默认');
     const db = RS.storage.makeDefaultDb();
     assert.equal(db.skin, undefined, '皮肤偏好不写入 db');
     assert.equal(db.mode, undefined);
@@ -93,7 +93,12 @@ test('皮肤变量：夜间用 NIGHT，经典合并基准，个性含渐变', fu
   assert.equal(khaki['--accent'], SK.get('khaki').vars['--accent']);
   const sky = SK.varsFor({ skin: 'sky', mode: 'day' });
   assert.ok(sky['--a1'].indexOf('gradient') >= 0);
-  assert.deep(SK.varsFor({ skin: 'sky', mode: 'night' }), SK.NIGHT.vars, '夜间忽略所选皮肤');
+  assert.deep(SK.varsFor({ skin: 'sky', mode: 'night' }), SK.NIGHT.vars, '纯夜间忽略所选皮肤');
+  const nightGalaxy = SK.varsFor({ skin: 'qingci', mode: 'night', nightSkin: 'galaxy' });
+  assert.deep(nightGalaxy, SK.varsFor({ skin: 'galaxy', mode: 'day' }), '夜空皮肤用白天同一套变量');
+  assert.ok(nightGalaxy['--a1'].indexOf('gradient') >= 0);
+  const nightPets = SK.varsFor({ skin: 'qingci', mode: 'night', nightSkin: 'pets' });
+  assert.equal(nightPets['--bg'], SK.NIGHT.vars['--bg'], '白名单外皮肤夜间忽略');
 });
 
 test('皮肤应用：写入变量与属性，切换时清除残留渐变', function () {
@@ -114,10 +119,17 @@ test('皮肤应用：写入变量与属性，切换时清除残留渐变', funct
 
     SK.applyTo(root, { skin: 'sky', mode: 'night' });
     assert.equal(root.getAttribute('data-mode'), 'night');
-    assert.equal(root.getAttribute('data-skin'), null, '夜间移除皮肤标识');
+    assert.equal(root.getAttribute('data-skin'), null, '纯夜间移除皮肤标识');
     assert.equal(root.getAttribute('data-group'), null);
     assert.equal(root.style.getPropertyValue('--a1'), '', '夜间清除渐变');
     assert.equal(root.style.getPropertyValue('--ink'), SK.NIGHT.vars['--ink']);
+
+    SK.applyTo(root, { skin: 'qingci', mode: 'night', nightSkin: 'vangogh-night' });
+    assert.equal(root.getAttribute('data-mode'), 'night');
+    assert.equal(root.getAttribute('data-skin'), 'vangogh-night', '夜空皮肤在夜间生效');
+    assert.equal(root.getAttribute('data-group'), 'personal');
+    assert.ok(root.style.getPropertyValue('--a1').indexOf('gradient') >= 0, '夜空皮肤保留渐变按键');
+    assert.equal(root.style.getPropertyValue('--bg'), SK.get('vangogh-night').vars['--bg']);
   } finally { root.remove(); }
 });
 
@@ -135,26 +147,32 @@ test('背景画：白天个性挂载 SVG，夜间与经典不挂载', function (
     assert.equal(phone.querySelectorAll('.skin-art').length, 1, '切换不重复挂载');
     SK.mountArt({ skin: 'monet', mode: 'day' });
     art = phone.querySelector('.skin-art');
-    assert.ok(art.classList.contains('skin-art-image'), '图片素材皮肤标记 image 层');
-    assert.ok(art.querySelector('img.skin-art-img'), '图片素材皮肤挂载 img');
+    assert.ok(art.classList.contains('skin-art-composed'), '日出·印象为重绘场景皮肤');
+    assert.ok(art.querySelector('svg.skin-scene'), '日出·印象内嵌重绘场景 SVG');
     assert.equal(phone.querySelectorAll('.skin-art').length, 1, '素材切换不重复挂载');
     SK.mountArt({ skin: 'salary-cat', mode: 'day' });
     art = phone.querySelector('.skin-art');
     assert.ok(art.classList.contains('skin-art-composed'), '场景皮肤标记 composed 层');
-    assert.notOk(art.classList.contains('skin-art-image'), '场景皮肤不用整图 scrim');
     assert.ok(art.querySelector('svg.skin-scene'), '场景皮肤内嵌重绘场景 SVG');
-    const actor = art.querySelector('img.skin-actor');
-    assert.ok(actor, '场景皮肤挂载人物抠图');
-    assert.ok(actor.getAttribute('src').indexOf('salary-cat-cut.png') >= 0, '人物为真实抠图素材');
+    const photo = art.querySelector('img.skin-actor.skin-photo');
+    assert.ok(photo, '月薪喵底部挂点赞特效照片');
+    assert.ok(photo.getAttribute('src').indexOf('salary-like.jpg') >= 0, '照片为点赞特效素材');
+    const loft = art.querySelector('img.skin-actor.skin-loaf');
+    assert.ok(loft && loft.getAttribute('src').indexOf('salary-loaf.png') >= 0, '趴地小猫为真实抠图');
+    assert.ok(art.querySelector('img.skin-actor.skin-green'), '零食抠图在场');
+    assert.ok(art.querySelector('img.skin-actor.skin-cola'), '可乐抠图在场');
     assert.equal(phone.querySelectorAll('.skin-art').length, 1, '场景切换不重复挂载');
     SK.mountArt({ skin: 'sky', mode: 'night' });
-    assert.equal(phone.querySelector('.skin-art'), null, '夜间移除背景画');
+    assert.equal(phone.querySelector('.skin-art'), null, '纯夜间移除背景画');
+    SK.mountArt({ skin: 'qingci', mode: 'night', nightSkin: 'galaxy' });
+    art = phone.querySelector('.skin-art');
+    assert.ok(art && art.querySelector('svg'), '夜间星空皮肤挂载背景画');
     SK.mountArt({ skin: 'khaki', mode: 'day' });
     assert.equal(phone.querySelector('.skin-art'), null, '经典无背景画');
   } finally { phone.remove(); }
 });
 
-test('场景皮肤：人物抠图在底部空白带，功能区按键与卡片均不遮挡', async function () {
+test('场景皮肤：抠图素材在底部空白带，功能区按键与卡片均不遮挡', async function () {
   const db = RS.storage.makeDefaultDb();
   const t = RS.model.createTable(db);
   RS.model.pinDoc(db, 'plans', 'table', t.id);
@@ -163,7 +181,7 @@ test('场景皮肤：人物抠图在底部空白带，功能区按键与卡片�
   const view = sandbox.view;
   const gridRect = view.querySelector('.area-grid').getBoundingClientRect();
   const topRect = view.querySelector('.top-zone').getBoundingClientRect();
-  ['salary-cat', 'nianhu', 'shinchan'].forEach(function (id) {
+  ['salary-cat', 'nianhu', 'shinchan', 'monet'].forEach(function (id) {
     const skin = SK.get(id);
     assert.ok(skin.scene, id + ' 标记为场景皮肤');
     const old = phone.querySelector('.skin-art');
@@ -173,23 +191,35 @@ test('场景皮肤：人物抠图在底部空白带，功能区按键与卡片�
     layer.innerHTML = skin.art();
     phone.prepend(layer);
     SK.applyTo(phone, { skin: id, mode: 'day' });
-    const actor = layer.querySelector('img.skin-actor');
-    assert.ok(actor, id + ' 挂载人物抠图');
     assert.ok(layer.querySelector('svg.skin-scene'), id + ' 重绘场景为 SVG');
-    const ar = actor.getBoundingClientRect();
+    const actors = Array.prototype.slice.call(layer.querySelectorAll('img.skin-actor'));
+    if (id === 'salary-cat') {
+      assert.equal(actors.length, 4, '月薪喵底部照片+三件道具');
+      const photo = layer.querySelector('img.skin-actor.skin-photo');
+      assert.ok(photo, '点赞特效照片在场');
+      const ph = photo.getBoundingClientRect();
+      assert.ok(ph.width >= 150 && ph.height >= 100, '照片足够大展示：' + ph.width + '×' + ph.height);
+    } else if (id === 'monet') {
+      assert.equal(actors.length, 0, '日出·印象全 SVG 重绘（太阳/水面/小船）');
+    } else {
+      assert.equal(actors.length, 1, id + ' 单抠图素材');
+    }
     const pr = phone.getBoundingClientRect();
-    assert.ok(ar.width >= 150, id + ' 人物足够大：' + ar.width);
-    assert.ok(ar.top >= gridRect.bottom - 0.5, id + ' 人物顶边在功能区之下：' + ar.top + ' vs ' + gridRect.bottom);
-    assert.ok(ar.bottom <= pr.bottom - 4, id + ' 人物完整在屏内');
-    Array.prototype.forEach.call(view.querySelectorAll('.area-grid .area-btn'), function (b) {
-      const br = b.getBoundingClientRect();
-      const ox = Math.min(ar.right, br.right) - Math.max(ar.left, br.left);
-      const oy = Math.min(ar.bottom, br.bottom) - Math.max(ar.top, br.top);
-      assert.ok(ox <= 0 || oy <= 0, id + ' 人物不被功能区按键遮挡');
+    actors.forEach(function (actor) {
+      const ar = actor.getBoundingClientRect();
+      if (id !== 'salary-cat') assert.ok(ar.width >= 150, id + ' 素材足够大：' + ar.width);
+      assert.ok(ar.top >= gridRect.bottom - 0.5, id + ' 素材顶边在功能区之下：' + ar.top + ' vs ' + gridRect.bottom);
+      assert.ok(ar.bottom <= pr.bottom - 4, id + ' 素材完整在屏内');
+      Array.prototype.forEach.call(view.querySelectorAll('.area-grid .area-btn'), function (b) {
+        const br = b.getBoundingClientRect();
+        const ox = Math.min(ar.right, br.right) - Math.max(ar.left, br.left);
+        const oy = Math.min(ar.bottom, br.bottom) - Math.max(ar.top, br.top);
+        assert.ok(ox <= 0 || oy <= 0, id + ' 素材不被功能区按键遮挡');
+      });
+      const ox = Math.min(ar.right, topRect.right) - Math.max(ar.left, topRect.left);
+      const oy = Math.min(ar.bottom, topRect.bottom) - Math.max(ar.top, topRect.top);
+      assert.ok(ox <= 0 || oy <= 0, id + ' 素材不被顶部卡片遮挡');
     });
-    const ox = Math.min(ar.right, topRect.right) - Math.max(ar.left, topRect.left);
-    const oy = Math.min(ar.bottom, topRect.bottom) - Math.max(ar.top, topRect.top);
-    assert.ok(ox <= 0 || oy <= 0, id + ' 人物不被顶部卡片遮挡');
   });
   sandbox.host.remove();
 });
@@ -207,10 +237,11 @@ test('主页：皮肤键在备份键左侧，点击打开皮肤面板', async fu
   sandbox.host.remove();
 });
 
-test('皮肤面板：白天/夜间 + 经典/个性两页，点选即应用并退出夜间', function () {
+test('皮肤面板：白天/夜间 + 经典/个性两页，夜间栏可选星空皮肤', function () {
   const stubApp = { db: RS.storage.makeDefaultDb(), save: function () {}, rerender: function () {} };
   let handle = null;
   try {
+    SK.apply({ skin: SK.DEFAULT_ID, mode: 'day', nightSkin: '' });
     handle = SK.openPanel(stubApp);
     const panel = document.querySelector('.skin-panel');
     assert.ok(panel, '面板已打开');
@@ -223,6 +254,7 @@ test('皮肤面板：白天/夜间 + 经典/个性两页，点选即应用并退
     tabs[1].dispatchEvent(new MouseEvent('click', { bubbles: true }));
     assert.equal(panel.querySelectorAll('.skin-card').length, SK.PERSONAL.length, '切到个性网格');
     assert.ok(panel.querySelector('.skin-card[data-skin-id="galaxy"]'), '个性含星河宇宙');
+    assert.ok(panel.querySelector('.skin-card[data-skin-id="vangogh-night"]'), '个性含星月夜');
 
     const galaxyCard = panel.querySelector('.skin-card[data-skin-id="galaxy"]');
     galaxyCard.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -235,15 +267,67 @@ test('皮肤面板：白天/夜间 + 经典/个性两页，点选即应用并退
     const nightBtn = panel.querySelectorAll('.skin-mode-btn')[1];
     nightBtn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     assert.equal(SK.state.mode, 'night', '切到夜间');
-    assert.ok(panel.classList.contains('night-on'), '夜间面板进入 dim 态');
-    assert.equal(document.documentElement.getAttribute('data-skin'), null, '夜间皮肤自动关闭');
+    assert.ok(panel.classList.contains('night-on'), '夜间面板切换夜间栏');
+    assert.equal(document.documentElement.getAttribute('data-skin'), null, '纯夜间关闭皮肤');
+    const nightCards = panel.querySelectorAll('.skin-card');
+    assert.equal(nightCards.length, 3, '夜间栏：纯夜间 + 两款星空皮肤');
+    assert.deep(Array.from(nightCards).map(function (c) { return c.getAttribute('data-skin-id'); }),
+      ['night'].concat(SK.NIGHT_SKINS));
+    assert.ok(panel.querySelector('.skin-card[data-skin-id="night"]').classList.contains('active'), '默认选中纯夜间');
+
+    panel.querySelector('.skin-card[data-skin-id="galaxy"]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    assert.equal(SK.state.nightSkin, 'galaxy', '夜间选星河宇宙');
+    assert.equal(SK.state.mode, 'night', '仍处夜间');
+    assert.equal(document.documentElement.getAttribute('data-skin'), 'galaxy', '夜空皮肤在夜间生效');
+    assert.equal(document.documentElement.getAttribute('data-group'), 'personal');
+    assert.ok(panel.querySelector('.skin-card[data-skin-id="galaxy"]').classList.contains('active'));
+
+    panel.querySelector('.skin-card[data-skin-id="night"]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    assert.equal(SK.state.nightSkin, '', '选回纯夜间');
+    assert.equal(document.documentElement.getAttribute('data-skin'), null);
 
     const dayBtn = panel.querySelectorAll('.skin-mode-btn')[0];
     dayBtn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     assert.equal(SK.state.mode, 'day', '切回白天');
     assert.notOk(panel.classList.contains('night-on'));
+    assert.equal(document.documentElement.getAttribute('data-skin'), 'galaxy', '白天选择保持不受影响');
+    assert.equal(panel.querySelectorAll('.skin-card').length, SK.PERSONAL.length, '白天恢复分类网格');
   } finally {
     if (handle) handle.close();
+    skinCleanup();
+  }
+});
+
+test('夜间星空皮肤：只在夜间列提供，applyTo/mountArt 支持且白天目录不变', function () {
+  SK.apply({ skin: SK.DEFAULT_ID, mode: 'day', nightSkin: '' });
+  assert.deep(SK.NIGHT_SKINS, ['galaxy', 'vangogh-night']);
+  SK.NIGHT_SKINS.forEach(function (id) {
+    assert.ok(SK.get(id), '夜空皮肤仍在目录：' + id);
+    assert.ok(SK.PERSONAL.some(function (s) { return s.id === id; }), '白天个性选择不变：' + id);
+  });
+  const root = document.createElement('div');
+  document.body.append(root);
+  const phone = document.createElement('div');
+  phone.id = 'phone';
+  document.body.append(phone);
+  try {
+    SK.applyTo(root, { skin: 'qingci', mode: 'night', nightSkin: 'galaxy' });
+    assert.equal(root.getAttribute('data-mode'), 'night');
+    assert.equal(root.getAttribute('data-skin'), 'galaxy');
+    assert.equal(root.style.getPropertyValue('--bg'), SK.get('galaxy').vars['--bg']);
+    SK.mountArt({ skin: 'qingci', mode: 'night', nightSkin: 'vangogh-night' });
+    const art = phone.querySelector('.skin-art');
+    assert.ok(art && art.querySelector('svg'), '星月夜挂载夜空背景');
+
+    const s = SK.setNightSkin('vangogh-night');
+    assert.deep(s, { skin: 'qingci', mode: 'night', nightSkin: 'vangogh-night' });
+    assert.equal(document.documentElement.getAttribute('data-skin'), 'vangogh-night');
+    const back = SK.setNightSkin('');
+    assert.equal(back.nightSkin, '');
+    assert.equal(document.documentElement.getAttribute('data-skin'), null);
+  } finally {
+    root.remove();
+    phone.remove();
     skinCleanup();
   }
 });
