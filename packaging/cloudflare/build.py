@@ -18,7 +18,8 @@ DIST = REPO / 'dist'
 ZIP_PATH = REPO / 'cloudflare-pages.zip'
 DESKTOP_OUT = Path.home() / 'Desktop' / '我要记点事' / 'Cloudflare'
 APP_ITEMS = ['index.html', 'manifest.webmanifest', 'sw.js', 'version.json', 'css', 'js', 'fonts', 'icons', 'img']
-DOWNLOAD_STATIC = ['index.html', 'page.css', 'page.js', 'releases.json', 'qr-iphone.png', 'qr-site.png']
+DOWNLOAD_STATIC = ['index.html', 'page.css', 'page.js', 'releases.json', 'qr-iphone.png', 'qr-site.png',
+                   '【我要记点事】开发提示词及文件.zip']
 
 
 def release_binaries():

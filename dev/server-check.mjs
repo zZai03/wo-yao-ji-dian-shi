@@ -3,7 +3,7 @@
 // 外加「不依附原托管平台」「版本号一致」的静态守卫。
 // 运行：ELECTRON_RUN_AS_NODE=1 "D:/Microsoft VS Code/Code.exe" dev/server-check.mjs
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, statSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import worker, { createApplication, createD1Db, SESSION_COOKIE, PBKDF2_ITERATIONS } from '../cloudflare/_worker.js';
 
@@ -361,6 +361,11 @@ let cookieA;
   ok('下载中心免登录：登录样式已清理且页面如实披露公开直链',
     !/\.login-card|\.field|\.who\b|\.msg\b|--danger/.test(dlCss)
     && dlIndex.includes('免登录') && dlIndex.includes('公开直链') && dlPage.includes('download>'));
+  const kitZipPath = new URL('../download/【我要记点事】开发提示词及文件.zip', import.meta.url);
+  ok('下载中心提供「开发提示词及文件」压缩包，并标明解压后喂给 AI 自行修改',
+    existsSync(kitZipPath) && statSync(kitZipPath).size > 100000
+    && dlIndex.includes('href="【我要记点事】开发提示词及文件.zip"')
+    && dlIndex.includes('喂给 AI') && dlIndex.includes('自行修改'));
   const swSrc = read('../sw.js');
   ok('sw 跳过 /api 响应且外壳含 config.js', swSrc.includes("url.pathname === '/api' || url.pathname.startsWith('/api/')") && swSrc.includes("'./js/config.js'"));
   const indexHtml = read('../index.html');
@@ -427,6 +432,12 @@ let cookieA;
     && cfBuild.includes("'download' / 'releases.json'"));
   ok('Windows 构建把安装包同步到 download/（下载中心与 Cloudflare 打包共用源目录）',
     winBuild.includes("REPO / 'download'") && !/dist.{0,20}download/.test(winBuild));
+  const kitPyPath = new URL('../packaging/make-dev-kit.py', import.meta.url);
+  const kitPy = existsSync(kitPyPath) ? readFileSync(kitPyPath, 'utf8') : '';
+  ok('开发包脚本把开发提示词与完整源码打进 zip、排除安装包/构建产物，Cloudflare 打包随 download/ 发布',
+    kitPy !== '' && kitPy.includes('我要记点事-开发提示词.md') && kitPy.includes('我要记点事修改网站版')
+    && ["'.git'", "'.exe'", "'.apk'", "'.zip'"].every((s) => kitPy.includes(s))
+    && cfBuild.includes('【我要记点事】开发提示词及文件.zip'));
 }
 
 // 版本号一致性：发版时四处必须同步，否则更新提示会错乱。

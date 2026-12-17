@@ -100,6 +100,8 @@ body {
 .plat .btn { align-self: flex-start; margin-top: 4px; }
 
 .qr-card { margin-top: 18px; }
+.kit-card { margin-top: 18px; }
+.kit-desc { margin: -8px 0 16px; color: var(--ink-2); font-size: 13px; }
 .qr-row { display: flex; gap: 26px; flex-wrap: wrap; }
 .qr-row figure { margin: 0; text-align: center; }
 .qr-row img {
