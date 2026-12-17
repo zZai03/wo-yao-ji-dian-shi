@@ -20,25 +20,26 @@
       RS.download.mount();
       const btns = phone.querySelectorAll('.dl-fab');
       assert.equal(btns.length, 1, '只挂一个按钮');
-      assert.equal(btns[0].getAttribute('aria-label'), '下载最新版本');
+      assert.equal(btns[0].getAttribute('aria-label'), '跳转到官网');
+      assert.equal(btns[0].getAttribute('title'), '跳转到官网');
       assert.equal(btns[0].parentElement, phone, '按钮在应用容器内');
     });
   });
 
-  test('下载入口：右下角图标表达「下载 + 修改」（向下箭头 + 托盘 + 铅笔）', function () {
+  test('下载入口：右下角图标表达「跳转」（方框 + 指向右上方的外跳箭头）', function () {
     withPhone(function (phone) {
       RS.download.mount();
       const svg = phone.querySelector('.dl-fab svg');
       assert.ok(svg, '按钮内为 SVG 图标');
       const paths = Array.from(svg.querySelectorAll('path'));
-      assert.ok(paths.length >= 5, '图标由箭头/托盘/笔杆/笔尖组成：' + paths.length);
+      assert.equal(paths.length, 3, '图标由箭头拐角 / 斜向箭杆 / 方框三笔组成');
       const html = svg.innerHTML;
-      assert.ok(/M6 3\.5v9/.test(html) && /M3 9\.5 6 12\.5 9 9\.5/.test(html), '含向下箭头（下载）');
-      assert.ok(/M3\.5 20h17/.test(html), '含底部托盘横线');
-      const filled = paths.filter(function (p) { return p.getAttribute('fill') === 'currentColor'; });
-      assert.ok(filled.length >= 2, '铅笔为实心路径（笔杆 + 笔尖）');
-      assert.ok(filled.some(function (p) { return /17\.8 2\.6/.test(p.getAttribute('d') || ''); }), '铅笔斜置于箭头右侧（修改）');
-      assert.equal(svg.getAttribute('fill'), 'none', '箭头/托盘保持描边风格');
+      assert.ok(/M13\.5 4\.5h6v6/.test(html), '右上角箭头拐角');
+      assert.ok(/M19\.5 4\.5 11 13/.test(html), '斜向箭头指向右上方（跳转/外链）');
+      assert.ok(/M18 13\.5V18/.test(html) && /H11/.test(html), '缺口方框表示从页面跳出');
+      assert.ok(!/M6 3\.5v9/.test(html) && !/M17\.8 2\.6/.test(html), '不再使用下载箭头 + 铅笔旧图标');
+      assert.ok(!paths.some(function (p) { return (p.getAttribute('fill') || '') !== ''; }), '全部为描边路径（无实心块）');
+      assert.equal(svg.getAttribute('fill'), 'none');
       assert.equal(svg.getAttribute('stroke-width'), '2');
     });
   });

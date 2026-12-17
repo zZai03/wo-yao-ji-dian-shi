@@ -10,9 +10,9 @@
       id: 'download-fab',
       class: 'dl-fab',
       type: 'button',
-      title: '下载最新版本',
-      'aria-label': '下载最新版本',
-      html: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5v9"/><path d="M3 9.5 6 12.5 9 9.5"/><path d="M3.5 20h17"/><path d="M17.8 2.6 19.8 4.6 14.2 10.2 12.2 8.2 Z" fill="currentColor" stroke="none"/><path d="M13.1 9.3 11.6 8 10.4 11.7 Z" fill="currentColor" stroke="none"/></svg>'
+      title: '跳转到官网',
+      'aria-label': '跳转到官网',
+      html: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 4.5h6v6"/><path d="M19.5 4.5 11 13"/><path d="M18 13.5V18a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 5 18V8a1.5 1.5 0 0 1 1.5-1.5H11"/></svg>'
     });
     btn.addEventListener('click', function () { window.open(DOWNLOAD_URL, '_blank'); });
     phone.append(btn);

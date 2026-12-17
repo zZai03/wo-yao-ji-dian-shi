@@ -386,15 +386,17 @@ test('便签工具栏：窄屏下 5 个控件同排，恢复默认键 ↺ 不掉
   [440, 412, 390, 375, 360].forEach(function (w) {
     phone.style.width = w + 'px';
     const barRect = bar.getBoundingClientRect();
-    const firstTop = kids[0].getBoundingClientRect().top;
+    // 同一行按垂直中心线判定：align-items:center 下 <select> 高度随 DPR 变化（24/26px），居中于 28px 按钮行，原始 top 天然相差 1~2px
+    const firstRect = kids[0].getBoundingClientRect();
+    const firstMid = firstRect.top + firstRect.height / 2;
     kids.forEach(function (k, i) {
       const r = k.getBoundingClientRect();
-      assert.ok(Math.abs(r.top - firstTop) <= 1, w + 'px：第 ' + (i + 1) + ' 个控件与首个控件同一行');
+      assert.ok(Math.abs(r.top + r.height / 2 - firstMid) <= 1, w + 'px：第 ' + (i + 1) + ' 个控件与首个控件同一行（垂直中心对齐）');
       assert.ok(r.right <= barRect.right + 1, w + 'px：第 ' + (i + 1) + ' 个控件不溢出工具栏');
       assert.ok(r.width >= 20, w + 'px：第 ' + (i + 1) + ' 个控件保持可点宽度：' + r.width);
     });
     const reset = bar.querySelector('.rt-reset-btn').getBoundingClientRect();
-    assert.ok(Math.abs(reset.top - firstTop) <= 1, w + 'px：恢复默认键 ↺ 与其余控件同行：「top=' + reset.top + ' vs ' + firstTop + '」');
+    assert.ok(Math.abs(reset.top + reset.height / 2 - firstMid) <= 1, w + 'px：恢复默认键 ↺ 与其余控件同行：「mid=' + (reset.top + reset.height / 2) + ' vs ' + firstMid + '」');
     assert.ok(barRect.height <= 32, w + 'px：工具栏保持单行高度：' + barRect.height);
     Array.from(bar.querySelectorAll('.rt-select')).forEach(function (s, i) {
       assert.ok(s.getBoundingClientRect().width >= 40, w + 'px：选择框 ' + (i + 1) + ' 不被压扁到读不出「默认」：' + s.getBoundingClientRect().width);
