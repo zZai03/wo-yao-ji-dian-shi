@@ -15,6 +15,8 @@ export const PBKDF2_ITERATIONS = 100000;
 export const BODY_LIMIT_BYTES = 8192;
 // 整库加密快照（含图片附件）可能达到数 MB；上限按字符数计（base64url 全 ASCII）。
 export const SNAPSHOT_MAX_CHARS = 8 * 1024 * 1024;
+// 双云存档槽：auto = 自动上传存档，manual = 主动上传存档；不带 slot 参数的旧客户端一律视为 auto。
+export const SNAPSHOT_SLOTS = ['auto', 'manual'];
 export const EMAIL_MAX_CHARS = 254;
 export const PASSWORD_MIN_CHARS = 8;
 export const PASSWORD_MAX_BYTES = 256;
@@ -611,9 +613,16 @@ async function logout(db, request) {
   return json({ ok: true }, 200, { 'set-cookie': clearSessionCookie() });
 }
 
-async function readSnapshotMeta(db, userId) {
+function snapshotSlotOf(url) {
+  const values = url.searchParams.getAll('slot');
+  if (values.length === 0) return 'auto';
+  if (values.length !== 1 || !SNAPSHOT_SLOTS.includes(values[0])) throw new AppError('invalid_slot', 400);
+  return values[0];
+}
+
+async function readSnapshotMeta(db, userId, slot) {
   const found = rows(await db.from('snapshots').select('user_id,schema_version,updated_at')
-    .eq('user_id', userId).limit(1));
+    .eq('user_id', userId).eq('slot', slot).limit(1));
   return found.length === 1 ? found[0] : null;
 }
 
@@ -625,10 +634,10 @@ function conflict(current) {
   }, 409);
 }
 
-async function getSnapshot(db, request) {
+async function getSnapshot(db, request, slot) {
   const session = await requireSession(db, request);
   const found = rows(await db.from('snapshots').select('ciphertext,schema_version,updated_at')
-    .eq('user_id', session.userId).limit(1));
+    .eq('user_id', session.userId).eq('slot', slot).limit(1));
   if (found.length !== 1) return json({ snapshot: null });
   const row = found[0];
   return json({
@@ -640,22 +649,23 @@ async function getSnapshot(db, request) {
   });
 }
 
-async function putSnapshot(db, request) {
+async function putSnapshot(db, request, slot) {
   const session = await requireSession(db, request);
   const body = validateSnapshotBody(await readJson(request, SNAPSHOT_MAX_CHARS + 4096));
-  const current = await readSnapshotMeta(db, session.userId);
+  const current = await readSnapshotMeta(db, session.userId, slot);
 
   if (!current) {
     // 客户端以为云端有存档但实际没有：按冲突处理，让客户端先拉取再决定。
     if (body.baseUpdatedAt !== null) return conflict(null);
     const inserted = rows(await db.from('snapshots').insertIfAbsent({
       user_id: session.userId,
+      slot,
       ciphertext: body.ciphertext,
       schema_version: body.schemaVersion,
       updated_at: body.updatedAt,
-    }, { onConflict: 'user_id' }).select('updated_at'));
+    }, { onConflict: 'user_id,slot' }).select('updated_at'));
     if (inserted.length === 1) return json({ ok: true, updatedAt: body.updatedAt }, 201);
-    const winner = await readSnapshotMeta(db, session.userId);
+    const winner = await readSnapshotMeta(db, session.userId, slot);
     if (winner) return conflict(winner);
     return errorJson('snapshot_unconfirmed', 503);
   }
@@ -666,9 +676,9 @@ async function putSnapshot(db, request) {
   }
   const updated = rows(await db.from('snapshots')
     .update({ ciphertext: body.ciphertext, schema_version: body.schemaVersion, updated_at: body.updatedAt })
-    .eq('user_id', session.userId).eq('updated_at', body.baseUpdatedAt).select('updated_at'));
+    .eq('user_id', session.userId).eq('slot', slot).eq('updated_at', body.baseUpdatedAt).select('updated_at'));
   if (updated.length === 1) return json({ ok: true, updatedAt: body.updatedAt });
-  const winner = await readSnapshotMeta(db, session.userId);
+  const winner = await readSnapshotMeta(db, session.userId, slot);
   if (winner) return conflict(winner);
   return errorJson('snapshot_unconfirmed', 503);
 }
@@ -696,8 +706,8 @@ async function route(db, request) {
     return json({ user: await loadUser(db, session.userId) });
   }
 
-  if (path === '/api/snapshot' && request.method === 'GET') return getSnapshot(db, request);
-  if (path === '/api/snapshot' && request.method === 'PUT') return putSnapshot(db, request);
+  if (path === '/api/snapshot' && request.method === 'GET') return getSnapshot(db, request, snapshotSlotOf(url));
+  if (path === '/api/snapshot' && request.method === 'PUT') return putSnapshot(db, request, snapshotSlotOf(url));
 
   if (KNOWN_PATHS.includes(path)) throw new AppError('method_not_allowed', 405);
   throw new AppError('not_found', 404);

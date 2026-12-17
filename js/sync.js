@@ -25,12 +25,25 @@
         token: typeof s.token === 'string' ? s.token : '',
         cloudUpdatedAt: Number.isSafeInteger(s.cloudUpdatedAt) ? s.cloudUpdatedAt : 0,
         lastPushAt: Number.isSafeInteger(s.lastPushAt) ? s.lastPushAt : 0,
+        cloudManualUpdatedAt: Number.isSafeInteger(s.cloudManualUpdatedAt) ? s.cloudManualUpdatedAt : 0,
+        lastManualPushAt: Number.isSafeInteger(s.lastManualPushAt) ? s.lastManualPushAt : 0,
         auto: s.auto === true
       };
     } catch (e) {
-      return { email: '', token: '', cloudUpdatedAt: 0, lastPushAt: 0, auto: false };
+      return { email: '', token: '', cloudUpdatedAt: 0, lastPushAt: 0, cloudManualUpdatedAt: 0, lastManualPushAt: 0, auto: false };
     }
   }
+
+  // 双云存档槽：auto = 自动上传存档，manual = 主动上传存档；两槽各自维护云端时间戳基线。
+  const SLOTS = {
+    auto: { name: '自动存档', cloudKey: 'cloudUpdatedAt', pushKey: 'lastPushAt' },
+    manual: { name: '主动存档', cloudKey: 'cloudManualUpdatedAt', pushKey: 'lastManualPushAt' }
+  };
+  function slotOf(opts) {
+    if (opts && opts.auto) return 'auto';
+    return opts && opts.slot === 'auto' ? 'auto' : 'manual';
+  }
+  function snapshotPath(slot) { return '/snapshot?slot=' + slot; }
 
   function setState(patch) {
     const s = Object.assign(getState(), patch);
@@ -91,6 +104,7 @@
     login_required: '登录已过期，请重新登录',
     origin_forbidden: '请求来源被拒绝，请从站点页面操作',
     snapshot_conflict: '云端存档与本机不一致',
+    invalid_slot: '存档类型无效',
     payload_too_large: '数据过大，超出云端单档上限（8MB）',
     network: '网络不可用，请检查连接后重试'
   };
@@ -157,7 +171,9 @@
   async function doPush(app, opts) {
     opts = opts || {};
     if (pushing) return { ok: false, code: 'busy' };
-    const pw = opts.auto ? sessionPassword : await ensurePassword('上传到云端');
+    const slot = slotOf(opts);
+    const info = SLOTS[slot];
+    const pw = opts.auto ? sessionPassword : await ensurePassword('上传到' + info.name);
     if (!pw) return { ok: false, code: 'cancelled' };
     pushing = true;
     try {
@@ -168,24 +184,27 @@
         ciphertext: ciphertext,
         schemaVersion: RS.storage.VERSION,
         updatedAt: Date.now(),
-        baseUpdatedAt: state.cloudUpdatedAt || null
+        baseUpdatedAt: state[info.cloudKey] || null
       };
-      let r = await api('/snapshot', { method: 'PUT', body: payload });
+      let r = await api(snapshotPath(slot), { method: 'PUT', body: payload });
       if (r.status === 409 && !opts.auto && r.body.error === 'snapshot_conflict') {
-        const choice = await conflictDialog(r.body);
+        const choice = await conflictDialog(r.body, slot);
         if (choice === 'force') {
           payload.baseUpdatedAt = r.body.currentUpdatedAt || null;
           payload.updatedAt = Date.now();
-          r = await api('/snapshot', { method: 'PUT', body: payload });
+          r = await api(snapshotPath(slot), { method: 'PUT', body: payload });
         } else if (choice === 'pull') {
-          return await doPull(app);
+          return await doPull(app, { slot: slot });
         } else {
           return { ok: false, code: 'cancelled' };
         }
       }
       if (r.status === 200 || r.status === 201) {
-        setState({ cloudUpdatedAt: r.body.updatedAt, lastPushAt: Date.now() });
-        if (!opts.auto) ui.toast('已上传到云端');
+        const patch = {};
+        patch[info.cloudKey] = r.body.updatedAt;
+        patch[info.pushKey] = Date.now();
+        setState(patch);
+        if (!opts.auto) ui.toast('已上传到' + info.name);
         return { ok: true };
       }
       if (r.status === 409 && opts.auto) {
@@ -208,18 +227,20 @@
     }
   }
 
-  function conflictDialog(info) {
+  function conflictDialog(cloudInfo, slot) {
+    const info = SLOTS[slot === 'auto' ? 'auto' : 'manual'];
     return new Promise(function (resolve) {
       let settled = false;
       function done(v) { if (!settled) { settled = true; resolve(v); } }
-      const cloudTime = info.currentUpdatedAt ? RS.util.fmtTime(info.currentUpdatedAt) : '（云端暂无存档）';
-      const localTime = getState().lastPushAt ? RS.util.fmtTime(getState().lastPushAt) : '从未上传';
+      const cloudTime = cloudInfo.currentUpdatedAt ? RS.util.fmtTime(cloudInfo.currentUpdatedAt) : '（云端暂无存档）';
+      const lastPush = getState()[info.pushKey];
+      const localTime = lastPush ? RS.util.fmtTime(lastPush) : '从未上传';
       const body = el('div', null,
-        el('p', { class: 'modal-msg', text: '云端存档时间：' + cloudTime + '\n本机最近上传：' + localTime }),
+        el('p', { class: 'modal-msg', text: '云端' + info.name + '时间：' + cloudTime + '\n本机最近上传：' + localTime }),
         el('div', { class: 'hint', text: '两端数据已分叉。覆盖云端会丢失云端版本；恢复云端会覆盖本机全部数据。' })
       );
-      const m = ui.openModal({
-        title: '存档冲突',
+      ui.openModal({
+        title: '存档冲突 · ' + info.name,
         body: body,
         actions: [
           { label: '取消', onClick: function (c) { done('cancel'); c(); } },
@@ -231,13 +252,38 @@
     });
   }
 
-  async function doPull(app) {
-    const r = await api('/snapshot');
+  // 下载主动存档前，先把「下载前的本机数据」上传到自动存档槽；失败返回 false，调用方必须中止恢复。
+  async function backupToAuto(app, pw) {
+    const ciphertext = await encryptDb(app.db, pw);
+    const payload = {
+      ciphertext: ciphertext,
+      schemaVersion: RS.storage.VERSION,
+      updatedAt: Date.now(),
+      baseUpdatedAt: getState().cloudUpdatedAt || null
+    };
+    let r = await api(snapshotPath('auto'), { method: 'PUT', body: payload });
+    if (r.status === 409 && r.body.error === 'snapshot_conflict') {
+      payload.baseUpdatedAt = r.body.currentUpdatedAt || null;
+      payload.updatedAt = Date.now();
+      r = await api(snapshotPath('auto'), { method: 'PUT', body: payload });
+    }
+    if (r.status === 200 || r.status === 201) {
+      setState({ cloudUpdatedAt: r.body.updatedAt, lastPushAt: Date.now() });
+      return true;
+    }
+    return false;
+  }
+
+  async function doPull(app, opts) {
+    opts = opts || {};
+    const slot = opts.slot === 'manual' ? 'manual' : 'auto';
+    const info = SLOTS[slot];
+    const r = await api(snapshotPath(slot));
     if (r.status === 401) { ui.toast(errText('login_required')); return { ok: false, code: 'login_required' }; }
     if (r.status !== 200) { ui.toast(errText(r.body.error)); return { ok: false, code: r.body.error }; }
     const snap = r.body.snapshot;
-    if (!snap) { ui.toast('云端还没有存档，请先上传'); return { ok: false, code: 'empty' }; }
-    const pw = await ensurePassword('从云端恢复');
+    if (!snap) { ui.toast('云端还没有' + info.name + '，请先上传'); return { ok: false, code: 'empty' }; }
+    const pw = await ensurePassword('从' + info.name + '恢复');
     if (!pw) return { ok: false, code: 'cancelled' };
     let db;
     try {
@@ -247,16 +293,27 @@
       ui.toast('解密失败：密码不正确或云端数据已损坏');
       return { ok: false, code: 'decrypt_failed' };
     }
+    const extra = slot === 'manual' ? '\n下载前会先把当前本机数据自动上传到自动存档。' : '';
     const yes = await ui.confirmDialog(
-      '云端存档时间：' + RS.util.fmtTime(snap.updatedAt) + '。\n恢复将覆盖本机全部数据，且无法撤销。是否继续？',
+      '云端' + info.name + '时间：' + RS.util.fmtTime(snap.updatedAt) + '。\n恢复将覆盖本机全部数据，且无法撤销。' + extra + '\n是否继续？',
       { danger: true, okText: '覆盖恢复' });
     if (!yes) return { ok: false, code: 'cancelled' };
+    if (slot === 'manual') {
+      let backedUp = false;
+      try { backedUp = await backupToAuto(app, pw); } catch (e) { backedUp = false; }
+      if (!backedUp) {
+        ui.toast('未能把当前数据备份到自动存档，已取消恢复');
+        return { ok: false, code: 'backup_failed' };
+      }
+    }
     for (const k of Object.keys(app.db)) delete app.db[k];
     Object.assign(app.db, db);
     await app.saveNow();
-    setState({ cloudUpdatedAt: snap.updatedAt });
+    const patch = {};
+    patch[info.cloudKey] = snap.updatedAt;
+    setState(patch);
     app.home();
-    ui.toast('已从云端恢复');
+    ui.toast('已从' + info.name + '恢复');
     return { ok: true };
   }
 
@@ -284,7 +341,7 @@
     await api('/logout', { method: 'POST' });
     sessionPassword = null;
     if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
-    setState({ email: '', token: '', auto: false, cloudUpdatedAt: 0, lastPushAt: 0 });
+    setState({ email: '', token: '', auto: false, cloudUpdatedAt: 0, lastPushAt: 0, cloudManualUpdatedAt: 0, lastManualPushAt: 0 });
     ui.toast('已退出云存档，本机数据不受影响');
   }
 
@@ -300,22 +357,31 @@
     function renderLoggedIn(email) {
       body.innerHTML = '';
       body.append(el('div', { class: 'hint', text: '已登录：' + email }));
-      const cloudLine = el('div', { class: 'hint', text: '云端存档：读取中……' });
-      body.append(cloudLine);
-      api('/snapshot').then(function (r) {
-        if (r.status === 401) { cloudLine.textContent = '登录已过期，请退出后重新登录'; return; }
-        const snap = r.body && r.body.snapshot;
-        cloudLine.textContent = snap
-          ? '云端存档时间：' + RS.util.fmtTime(snap.updatedAt)
-          : '云端暂无存档';
-      });
+      function cloudLine(slot) {
+        const info = SLOTS[slot];
+        const line = el('div', { class: 'hint', text: info.name + '：读取中……' });
+        api(snapshotPath(slot)).then(function (r) {
+          if (r.status === 401) { line.textContent = '登录已过期，请退出后重新登录'; return; }
+          const snap = r.body && r.body.snapshot;
+          line.textContent = snap
+            ? info.name + '时间：' + RS.util.fmtTime(snap.updatedAt)
+            : info.name + '：暂无存档';
+        });
+        return line;
+      }
+      body.append(cloudLine('auto'));
+      body.append(cloudLine('manual'));
       body.append(el('button', {
-        class: 'menu-item', text: '上传本机数据到云端',
-        onclick: function () { m.close(); doPush(app); }
+        class: 'menu-item', text: '上传本机数据到主动存档',
+        onclick: function () { m.close(); doPush(app, { slot: 'manual' }); }
       }));
       body.append(el('button', {
-        class: 'menu-item', text: '从云端恢复到本机（覆盖）',
-        onclick: function () { m.close(); doPull(app); }
+        class: 'menu-item', text: '下载自动存档到本机（覆盖）',
+        onclick: function () { m.close(); doPull(app, { slot: 'auto' }); }
+      }));
+      body.append(el('button', {
+        class: 'menu-item', text: '下载主动存档到本机（下载前自动备份到自动存档）',
+        onclick: function () { m.close(); doPull(app, { slot: 'manual' }); }
       }));
       const autoRow = el('label', { class: 'sync-auto-row' });
       const autoBox = el('input', { type: 'checkbox' });
@@ -326,9 +392,9 @@
           if (!pw) { autoBox.checked = false; return; }
         }
         setState({ auto: autoBox.checked });
-        ui.toast(autoBox.checked ? '已开启：保存后自动上传云端' : '已关闭自动上传');
+        ui.toast(autoBox.checked ? '已开启：保存后自动上传到自动存档' : '已关闭自动上传');
       });
-      autoRow.append(autoBox, el('span', { text: '保存后自动上传（3 秒防抖，冲突时自动暂停）' }));
+      autoRow.append(autoBox, el('span', { text: '保存后自动上传到自动存档（3 秒防抖，冲突时自动暂停）' }));
       body.append(autoRow);
       body.append(el('button', {
         class: 'menu-item danger-text', text: '退出登录',
@@ -336,7 +402,7 @@
       }));
       body.append(el('div', {
         class: 'hint',
-        text: '数据先保存在本机，云端只存加密后的整体快照；服务器无法读取你的内容。'
+        text: '云端分「自动存档」与「主动存档」两份加密快照；下载主动存档前会先把当前本机数据自动上传到自动存档。数据先保存在本机，云端只存加密后的整体快照；服务器无法读取你的内容。'
       }));
     }
 
@@ -396,6 +462,7 @@
     attach: attach,
     openPanel: openPanel,
     doPush: doPush,
+    doPull: doPull,
     doLogout: doLogout,
     _armPassword: function (p) { sessionPassword = p; },
     _crypto: {

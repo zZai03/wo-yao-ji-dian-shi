@@ -10,11 +10,14 @@ Cloudflare 免费套餐没有使用期限，无需备案，也不需要信用卡
 | 文件 | 作用 |
 | --- | --- |
 | `_worker.js` | 单文件 Worker：`/api/*` 云存档路由 + 其它路径透传静态资源；`/version.json`、`/download/releases.json` 追加 `Access-Control-Allow-Origin: *` 供离线安装包读取 |
-| `schema.sql` | D1 建表语句（users / sessions / snapshots / auth_limiter） |
+| `schema.sql` | D1 建表语句（users / sessions / snapshots / auth_limiter；snapshots 按 `(user_id, slot)` 联合主键，每用户可存 `auto` 自动存档与 `manual` 主动存档两份） |
+| `migrate-1.5.0.sql` | 已有 D1 数据库升级到双云存档的一次性迁移（旧单档快照归入 `slot='auto'`，新表 `(user_id, slot)` 联合主键） |
 | `README.md` | 本说明 |
 
-接口（与前端 `js/sync.js`、`download/page.js` 对应）：`GET /api/health`、`POST /api/register`、
-`POST /api/login`、`POST /api/logout`、`GET /api/me`、`GET /api/snapshot`、`PUT /api/snapshot`。
+接口（与前端 `js/sync.js` 对应）：`GET /api/health`、`POST /api/register`、
+`POST /api/login`、`POST /api/logout`、`GET /api/me`、`GET /api/snapshot?slot=auto|manual`、
+`PUT /api/snapshot?slot=auto|manual`。`slot` 缺省视为 `auto`（兼容旧客户端），非法/重复/空值返回 400 `invalid_slot`；
+两个槽各自独立做乐观并发（`baseUpdatedAt`）。下载中心页为免登录静态页，不调用 `/api`。
 口令用 PBKDF2-HMAC-SHA256（100000 次，Workers 运行时上限）加盐哈希；会话只存 SHA-256 摘要；
 快照只存客户端 AES-GCM 加密后的不透明密文，服务器无法读取内容。
 
@@ -27,6 +30,8 @@ Cloudflare 免费套餐没有使用期限，无需备案，也不需要信用卡
 1. 注册 / 登录 <https://dash.cloudflare.com>（免费账号）。
 2. 左侧 **Storage & Databases → D1 SQL Database** → **Create**，数据库名填 `wyjdsh`，创建。
 3. 进入刚建好的数据库 → **Console** 标签，把 `schema.sql` 的全部内容粘贴进去点 **Execute**（建 4 张表 + `idx_sessions_expires` 索引）。
+   **已有库升级到 1.5.0（双云存档）**：部署新版 zip 之前，先在同一个 D1 Console 执行一次 `migrate-1.5.0.sql`
+   （旧快照表改为 `(user_id, slot)` 联合主键、旧数据归入 `slot='auto'`；新 Worker 查询 `slot` 列，未迁移会 503）。
 4. 左侧 **Compute (Workers) → Workers & Pages → Create → Pages → Upload assets（Direct Upload）**。
    项目名填 `wo-yao-ji-dian-shi`（决定站点地址 `https://wo-yao-ji-dian-shi.pages.dev`），
    把部署包 `cloudflare-pages.zip`（仓库根目录，由 `python packaging/cloudflare/build.py` 生成，
@@ -44,9 +49,10 @@ Cloudflare 免费套餐没有使用期限，无需备案，也不需要信用卡
 
 1. 在仓库根目录运行 `python packaging/cloudflare/build.py`：把应用资源、下载中心（含 `download/` 里当前版本的
    Windows 安装包与安卓 APK）、`_worker.js` 同步到 `dist/`，生成新的 `cloudflare-pages.zip`
-   （同时复制到桌面 `我要记点事\Cloudflare\`）。
+   （同时复制到桌面 `我要记点事\Cloudflare\`，连同 `README.md`、`schema.sql`、`migrate-1.5.0.sql`）。
    其中 Windows 安装包由 `python packaging/win/build.py` 放进 `download/`，安卓 APK 由打包流程放进 `download/`。
-2. 打开上面的 Pages 项目 → **更多操作（⋯）→ 创建部署 / Create deployment** → 选 **生产 / Production** → 上传新 zip → **保存并部署**。
+2. 若本次改了 D1 表结构（如 1.5.0 双云存档），先在 D1 Console 执行对应迁移 SQL，再上传新 zip。
+3. 打开上面的 Pages 项目 → **更多操作（⋯）→ 创建部署 / Create deployment** → 选 **生产 / Production** → 上传新 zip → **保存并部署**。
    静态资源与接口一起更新（Service Worker 版本号同步递增，手机端下次打开自动更新）。
 
 ## 换自定义域名（可选，仍不依附任何平台）

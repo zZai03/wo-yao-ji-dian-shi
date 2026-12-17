@@ -59,7 +59,7 @@ def main():
 
     DESKTOP_OUT.mkdir(parents=True, exist_ok=True)
     shutil.copy2(ZIP_PATH, DESKTOP_OUT / 'cloudflare-pages.zip')
-    for name in ('README.md', 'schema.sql'):
+    for name in ('README.md', 'schema.sql', 'migrate-1.5.0.sql'):
         shutil.copy2(REPO / 'cloudflare' / name, DESKTOP_OUT / name)
     print('OK ->', ZIP_PATH, '(%d 文件)' % sum(1 for f in DIST.rglob('*') if f.is_file()))
     print('OK ->', DESKTOP_OUT)

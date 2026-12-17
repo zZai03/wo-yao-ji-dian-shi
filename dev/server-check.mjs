@@ -157,6 +157,66 @@ let cookieA;
   ok('非 JSON 请求头 400', r10.status === 400);
 }
 
+// 双云存档槽：auto（自动上传）/ manual（主动上传）相互独立；不带 slot 的旧客户端默认 auto
+{
+  const uid = dump('users').find((u) => u.email === 'user@example.com').id;
+  const r1 = await call('/api/snapshot?slot=manual', { cookie: cookieA });
+  ok('未上传时主动存档为空（与已有自动存档互不影响）', r1.status === 200 && (await bodyOf(r1)).snapshot === null);
+  const r2 = await call('/api/snapshot?slot=auto', { cookie: cookieA });
+  const b2 = await bodyOf(r2);
+  ok('显式 slot=auto 读到自动存档', r2.status === 200 && !!b2.snapshot && b2.snapshot.ciphertext === 'ZZZZYYYY' && b2.snapshot.updatedAt === 2000);
+
+  const snapM = { ciphertext: 'TUFTVUFM', schemaVersion: 1, updatedAt: 2500, baseUpdatedAt: null };
+  const r3 = await call('/api/snapshot?slot=manual', { method: 'PUT', cookie: cookieA, body: snapM });
+  ok('主动存档首传 201', r3.status === 201 && (await bodyOf(r3)).updatedAt === 2500);
+  const r4 = await call('/api/snapshot?slot=manual', { cookie: cookieA });
+  const gotM = (await bodyOf(r4)).snapshot;
+  ok('读回主动存档密文与时间戳', !!gotM && gotM.ciphertext === 'TUFTVUFM' && gotM.updatedAt === 2500 && gotM.schemaVersion === 1);
+  const r5 = await call('/api/snapshot', { cookie: cookieA });
+  const gotA = (await bodyOf(r5)).snapshot;
+  ok('主动存档写入不覆盖自动存档', !!gotA && gotA.ciphertext === 'ZZZZYYYY' && gotA.updatedAt === 2000);
+  const mine = dump('snapshots').filter((x) => x.user_id === uid);
+  ok('快照表按 (user_id, slot) 各存一行', mine.length === 2
+    && mine.filter((x) => x.slot === 'auto').length === 1 && mine.filter((x) => x.slot === 'manual').length === 1);
+
+  const r6 = await call('/api/snapshot?slot=manual', { method: 'PUT', cookie: cookieA, body: { ciphertext: 'TUFTVVBG', schemaVersion: 1, updatedAt: 2600, baseUpdatedAt: 2500 } });
+  ok('主动存档基于正确时间戳更新 200', r6.status === 200);
+  const r7 = await call('/api/snapshot?slot=manual', { method: 'PUT', cookie: cookieA, body: { ciphertext: 'TUFTV0xE', schemaVersion: 1, updatedAt: 2700, baseUpdatedAt: 2500 } });
+  const b7 = await bodyOf(r7);
+  ok('主动存档过期基线 409 且当前时间戳为 2600', r7.status === 409 && b7.error === 'snapshot_conflict' && b7.currentUpdatedAt === 2600);
+  const r8 = await call('/api/snapshot?slot=manual', { method: 'PUT', cookie: cookieA, body: { ciphertext: 'TUFTV0xE', schemaVersion: 1, updatedAt: 2700, baseUpdatedAt: null } });
+  ok('主动存档已有数据时 baseUpdatedAt=null 409', r8.status === 409);
+  const r9 = await call('/api/snapshot?slot=auto', { method: 'PUT', cookie: cookieA, body: { ciphertext: 'QQQQQQQQ', schemaVersion: 1, updatedAt: 2800, baseUpdatedAt: 2000 } });
+  ok('自动存档仍可按自己的基线更新（两槽基线独立）', r9.status === 200);
+
+  const r10 = await call('/api/snapshot?slot=evil', { cookie: cookieA });
+  ok('非法 slot 读 400 invalid_slot', r10.status === 400 && (await bodyOf(r10)).error === 'invalid_slot');
+  const r11 = await call('/api/snapshot?slot=evil', { method: 'PUT', cookie: cookieA, body: snapM });
+  ok('非法 slot 写 400 且不落库', r11.status === 400 && dump('snapshots').every((x) => x.slot === 'auto' || x.slot === 'manual'));
+  const r12 = await call('/api/snapshot?slot=manual&slot=auto', { cookie: cookieA });
+  ok('重复 slot 参数 400', r12.status === 400);
+  const r13 = await call('/api/snapshot?slot=', { cookie: cookieA });
+  ok('空 slot 参数 400', r13.status === 400);
+}
+
+// 迁移脚本：旧单档库（user_id 单主键）执行 migrate-1.5.0.sql 后旧快照归入自动存档槽
+{
+  const oldDb = new DatabaseSync(':memory:');
+  oldDb.exec('CREATE TABLE snapshots (user_id TEXT PRIMARY KEY, ciphertext TEXT NOT NULL, schema_version INTEGER NOT NULL, updated_at INTEGER NOT NULL);');
+  oldDb.prepare('INSERT INTO snapshots (user_id, ciphertext, schema_version, updated_at) VALUES (?, ?, ?, ?)').run('u-legacy', 'TEVHQUNZ', 1, 1234);
+  oldDb.exec(read('../cloudflare/migrate-1.5.0.sql'));
+  const migrated = oldDb.prepare('SELECT * FROM snapshots').all();
+  ok('迁移脚本：旧快照归入自动存档槽（slot=auto）并保留密文与时间戳',
+    migrated.length === 1 && migrated[0].user_id === 'u-legacy' && migrated[0].slot === 'auto'
+    && migrated[0].ciphertext === 'TEVHQUNZ' && migrated[0].updated_at === 1234);
+  oldDb.prepare('INSERT INTO snapshots (user_id, slot, ciphertext, schema_version, updated_at) VALUES (?, ?, ?, ?, ?)').run('u-legacy', 'manual', 'TUFOVUFM', 1, 2345);
+  const both = oldDb.prepare('SELECT slot FROM snapshots WHERE user_id = ? ORDER BY slot').all('u-legacy');
+  ok('迁移后同一用户可并存自动/主动两份存档', both.length === 2 && both[0].slot === 'auto' && both[1].slot === 'manual');
+  const cols = (d, t) => d.prepare('PRAGMA table_info(' + t + ')').all().map((c) => c.name + (c.pk ? '*' + c.pk : '')).join(',');
+  ok('迁移后的表结构与 schema.sql 新建表一致', cols(oldDb, 'snapshots') === cols(sqlite, 'snapshots') && cols(oldDb, 'snapshots').includes('slot*'));
+  ok('迁移脚本无残留临时表', oldDb.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().every((t) => t.name === 'snapshots'));
+}
+
 // 用户隔离
 {
   const res = await call('/api/register', { method: 'POST', body: { email: 'other@example.com', password: PASS } });
@@ -294,10 +354,21 @@ let cookieA;
   const swSrc = read('../sw.js');
   ok('sw 跳过 /api 响应且外壳含 config.js', swSrc.includes("url.pathname === '/api' || url.pathname.startsWith('/api/')") && swSrc.includes("'./js/config.js'"));
   ok('旧平台 Deno 后端目录已移除', !existsSync(new URL('../server', import.meta.url)) && !existsSync(new URL('./fake-db.mjs', import.meta.url)));
-  ok('Cloudflare 后端文件齐备（_worker.js / schema.sql / README.md）',
+  ok('Cloudflare 后端文件齐备（_worker.js / schema.sql / migrate-1.5.0.sql / README.md）',
     existsSync(new URL('../cloudflare/_worker.js', import.meta.url))
     && existsSync(new URL('../cloudflare/schema.sql', import.meta.url))
+    && existsSync(new URL('../cloudflare/migrate-1.5.0.sql', import.meta.url))
     && existsSync(new URL('../cloudflare/README.md', import.meta.url)));
+  const workerSrc = read('../cloudflare/_worker.js');
+  ok('云存档双槽：schema 按 (user_id, slot) 联合主键，Worker 校验 slot 白名单',
+    read('../cloudflare/schema.sql').includes('PRIMARY KEY (user_id, slot)')
+    && workerSrc.includes("SNAPSHOT_SLOTS = ['auto', 'manual']")
+    && workerSrc.includes('invalid_slot'));
+  ok('云存档双槽：前端按 slot 读写，下载主动存档前先备份到自动存档、失败中止恢复',
+    syncSrc.includes("'/snapshot?slot=' + slot")
+    && syncSrc.includes('backupToAuto')
+    && syncSrc.includes("code: 'backup_failed'")
+    && syncSrc.includes('cloudManualUpdatedAt'));
 
   // Windows 离线自包含：宿主走 WebView2 虚拟主机加载内置 www/，安装包内嵌全部站点资源
   const hostSrc = read('../packaging/win/host.cs');
@@ -337,6 +408,7 @@ let cookieA;
     && allItems.every((n) => cfBuild.includes("'" + n + "'"))
     && cfBuild.includes("'cloudflare' / '_worker.js'")
     && cfBuild.includes('cloudflare-pages.zip')
+    && cfBuild.includes("'migrate-1.5.0.sql'")
     && cfBuild.includes("'download' / 'releases.json'"));
   ok('Windows 构建把安装包同步到 download/（下载中心与 Cloudflare 打包共用源目录）',
     winBuild.includes("REPO / 'download'") && !/dist.{0,20}download/.test(winBuild));
