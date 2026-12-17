@@ -350,7 +350,17 @@ let cookieA;
   ok('云存档接口由 RS.config 派生的自有 /api', syncSrc.includes("RS.config.SITE_ORIGIN + '/api'") && syncSrc.includes("'Authorization'") && syncSrc.includes('Bearer '));
   const updSrc = read('../js/update.js');
   ok('更新检查读取自有站点 version.json', updSrc.includes("RS.config.SITE_ORIGIN + '/version.json") && updSrc.includes("RS.config.SITE_ORIGIN + '/download/index.html'"));
-  ok('下载中心页调用自有 /api', read('../download/page.js').includes("API_BASE = '/api'"));
+  const dlIndex = read('../download/index.html');
+  const dlPage = read('../download/page.js');
+  const dlCss = read('../download/page.css');
+  ok('下载中心免登录：无登录表单与会员栏，页面加载直接读取 releases.json',
+    !/login-view|member-view|type="password"|btn-login|btn-register|btn-logout|who-email/.test(dlIndex)
+    && !/\/api\b|API_BASE|\/login|\/register|\/logout|\/me\b|checkSession/.test(dlPage)
+    && dlPage.includes("fetch('releases.json?ts='") && dlPage.includes('loadReleases();')
+    && dlIndex.includes('id="platforms"') && dlIndex.includes('id="latest-version"'));
+  ok('下载中心免登录：登录样式已清理且页面如实披露公开直链',
+    !/\.login-card|\.field|\.who\b|\.msg\b|--danger/.test(dlCss)
+    && dlIndex.includes('免登录') && dlIndex.includes('公开直链') && dlPage.includes('download>'));
   const swSrc = read('../sw.js');
   ok('sw 跳过 /api 响应且外壳含 config.js', swSrc.includes("url.pathname === '/api' || url.pathname.startsWith('/api/')") && swSrc.includes("'./js/config.js'"));
   ok('旧平台 Deno 后端目录已移除', !existsSync(new URL('../server', import.meta.url)) && !existsSync(new URL('./fake-db.mjs', import.meta.url)));

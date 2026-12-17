@@ -1,14 +1,4 @@
 (function () {
-  const API_BASE = '/api';
-  const ERR = {
-    invalid_email: '邮箱格式不正确',
-    invalid_password: '密码至少 8 位',
-    email_taken: '该邮箱已注册，请直接登录',
-    invalid_credentials: '邮箱或密码不正确',
-    rate_limited: '尝试次数过多，请稍后再试',
-    network: '网络不可用，请检查连接后重试'
-  };
-
   const icons = {
     apple: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.7 12.9c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3.1 2.4 1.2 0 1.7-.8 3.2-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.6-1-2.7-3.9zM14.4 5.3c.7-.8 1.1-1.9 1-3.1-1 0-2.2.7-2.9 1.5-.6.7-1.1 1.9-1 3 1.1.1 2.2-.6 2.9-1.4z"/></svg>',
     windows: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 4.6l7.6-1v7.8H3V4.6zm0 14.8l7.6 1v-7.7H3v6.7zm8.6 1.2L21 22V12.7h-9.4v7.9zm0-16.9v8H21V2l-9.4 1.7z"/></svg>',
@@ -17,50 +7,11 @@
   };
 
   const $ = function (id) { return document.getElementById(id); };
-  const loginView = $('login-view');
-  const memberView = $('member-view');
-
-  let busy = false;
-
-  function errText(code) { return ERR[code] || '服务暂时不可用，请稍后重试'; }
-
-  async function api(path, opts) {
-    opts = opts || {};
-    const headers = {};
-    if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
-    try {
-      const res = await fetch(API_BASE + path, {
-        method: opts.method || 'GET',
-        credentials: 'same-origin',
-        headers: headers,
-        body: opts.body === undefined ? undefined : JSON.stringify(opts.body)
-      });
-      let body = {};
-      try { body = await res.json(); } catch (e) { /* 空响应 */ }
-      return { status: res.status, body: body };
-    } catch (e) {
-      return { status: 0, body: { error: 'network' } };
-    }
-  }
-
-  function setMsg(text) { $('login-msg').textContent = text || ''; }
 
   function esc(s) {
     return String(s == null ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  }
-
-  function showLogin() {
-    memberView.hidden = true;
-    loginView.hidden = false;
-  }
-
-  function showMember(email) {
-    loginView.hidden = true;
-    memberView.hidden = false;
-    $('who-email').textContent = email;
-    loadReleases();
   }
 
   function renderReleases(manifest) {
@@ -103,47 +54,5 @@
     }
   }
 
-  async function submit(mode) {
-    if (busy) return;
-    const email = $('email').value.trim();
-    const password = $('password').value;
-    if (!email || !password) { setMsg('请输入邮箱和密码'); return; }
-    busy = true;
-    $('btn-login').disabled = true;
-    $('btn-register').disabled = true;
-    setMsg('');
-    const r = await api(mode === 'register' ? '/register' : '/login', {
-      method: 'POST', body: { email: email, password: password }
-    });
-    busy = false;
-    $('btn-login').disabled = false;
-    $('btn-register').disabled = false;
-    if (r.status === 200 || r.status === 201) {
-      $('password').value = '';
-      showMember(r.body.user.email);
-    } else {
-      setMsg(errText(r.body.error));
-    }
-  }
-
-  async function checkSession() {
-    const r = await api('/me');
-    if (r.status === 200 && r.body.user) showMember(r.body.user.email);
-    else showLogin();
-  }
-
-  $('btn-login').addEventListener('click', function () { submit('login'); });
-  $('btn-register').addEventListener('click', function () { submit('register'); });
-  $('password').addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') { e.preventDefault(); submit('login'); }
-  });
-  $('btn-logout').addEventListener('click', async function () {
-    await api('/logout', { method: 'POST' });
-    showLogin();
-    setMsg('');
-    $('email').value = '';
-    $('password').value = '';
-  });
-
-  checkSession();
+  loadReleases();
 })();
