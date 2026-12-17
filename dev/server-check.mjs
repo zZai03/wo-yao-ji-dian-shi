@@ -328,6 +328,18 @@ let cookieA;
   const iosBuild = read('../packaging/ios/build.py');
   ok('iOS 工程内置全部应用资源（含 version.json 与皮肤素材 img）',
     iosBuild.includes('copy_web()') && allItems.every((n) => iosBuild.includes("'" + n + "'")));
+
+  // Cloudflare Pages 交付：打包脚本把应用资源、下载中心、_worker.js 组装为 dist 并压成 cloudflare-pages.zip
+  const cfBuildPath = new URL('../packaging/cloudflare/build.py', import.meta.url);
+  const cfBuild = existsSync(cfBuildPath) ? readFileSync(cfBuildPath, 'utf8') : '';
+  ok('Cloudflare 打包脚本齐备（应用资源 / Worker / 下载中心 / zip 输出）',
+    cfBuild !== ''
+    && allItems.every((n) => cfBuild.includes("'" + n + "'"))
+    && cfBuild.includes("'cloudflare' / '_worker.js'")
+    && cfBuild.includes('cloudflare-pages.zip')
+    && cfBuild.includes("'download' / 'releases.json'"));
+  ok('Windows 构建把安装包同步到 download/（下载中心与 Cloudflare 打包共用源目录）',
+    winBuild.includes("REPO / 'download'") && !/dist.{0,20}download/.test(winBuild));
 }
 
 // 版本号一致性：发版时四处必须同步，否则更新提示会错乱。
@@ -344,6 +356,12 @@ let cookieA;
   const rel = JSON.parse(read('../download/releases.json'));
   ok('releases.json 最新版本与 version.json 一致且链接不依附原平台',
     rel.latest === vj.appVersion && Array.isArray(rel.items) && rel.items.every((it) => typeof it.url === 'string' && !/qoder/i.test(it.url)));
+  const winIt = rel.items.find((it) => it.id === 'windows');
+  const andIt = rel.items.find((it) => it.id === 'android');
+  ok('下载中心安装包文件名由版本号派生（wyjdsh-setup / wyjdsh.apk）',
+    !!winIt && !!andIt
+    && winIt.url === 'wyjdsh-setup-' + vj.installerVersion + '.exe'
+    && andIt.url === 'wyjdsh-' + vj.appVersion + '.apk');
 }
 
 console.log(`\n全部通过：${passed} 项`);

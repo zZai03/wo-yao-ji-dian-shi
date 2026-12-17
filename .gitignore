@@ -4,3 +4,4 @@ dist/
 *.qoder.site
 download/*.apk
 download/*.exe
+cloudflare-pages.zip

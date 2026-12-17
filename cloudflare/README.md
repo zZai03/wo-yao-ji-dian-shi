@@ -25,8 +25,9 @@ Cloudflare 免费套餐没有使用期限，无需备案，也不需要信用卡
 3. 进入刚建好的数据库 → **Console** 标签，把 `schema.sql` 的全部内容粘贴进去点 **Execute**（建 4 张表）。
 4. 左侧 **Compute (Workers) → Workers & Pages → Create → Pages → Upload assets（Direct Upload）**。
    项目名填 `wo-yao-ji-dian-shi`（决定站点地址 `https://wo-yao-ji-dian-shi.pages.dev`），
-   把部署包 zip（仓库外 `packaging/cloudflare` 生成的 `cloudflare-pages.zip`，解压后根目录就是
-   `index.html`、`_worker.js`、`download/` 等）拖进去上传，点 **Deploy site**。
+   把部署包 `cloudflare-pages.zip`（仓库根目录，由 `python packaging/cloudflare/build.py` 生成，
+   同时复制到桌面 `我要记点事\Cloudflare\`；解压后根目录就是 `index.html`、`_worker.js`、`download/` 等）
+   拖进去上传，点 **Deploy site**。
 5. 进入该 Pages 项目 → **Settings → Bindings（或 Functions → D1 database bindings）→ Add**：
    选 D1 数据库 `wyjdsh`，**Variable name 必须填 `DB`**；Production 与 Preview 都加上。
 6. 回到 **Deployments** 点一次 **Retry deployment**（或重新上传一次 zip）让绑定生效。
@@ -35,8 +36,10 @@ Cloudflare 免费套餐没有使用期限，无需备案，也不需要信用卡
 
 ## 之后每次发版
 
-1. 在仓库根目录运行 `python packaging/cloudflare/build.py`：把应用资源、下载中心与 `_worker.js`
-   同步到 `dist/` 并生成一个新的 `cloudflare-pages.zip`。
+1. 在仓库根目录运行 `python packaging/cloudflare/build.py`：把应用资源、下载中心（含 `download/` 里当前版本的
+   Windows 安装包与安卓 APK）、`_worker.js` 同步到 `dist/`，生成新的 `cloudflare-pages.zip`
+   （同时复制到桌面 `我要记点事\Cloudflare\`）。
+   其中 Windows 安装包由 `python packaging/win/build.py` 放进 `download/`，安卓 APK 由打包流程放进 `download/`。
 2. 打开上面的 Pages 项目 → **Create deployment** → 上传新 zip → Deploy。
    静态资源与接口一起更新（Service Worker 版本号同步递增，手机端下次打开自动更新）。
 
