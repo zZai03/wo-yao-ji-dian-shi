@@ -1,5 +1,5 @@
 {
-  "latest": "1.4.0",
+  "latest": "1.5.0",
   "updatedAt": "2026-12-17",
   "items": [
     {
@@ -7,7 +7,7 @@
       "kind": "apple",
       "name": "苹果版",
       "platform": "iPhone / iPad · PWA",
-      "version": "1.4.0",
+      "version": "1.5.0",
       "date": "2026-12-17",
       "url": "../",
       "action": "打开使用",
@@ -18,9 +18,9 @@
       "kind": "windows",
       "name": "Windows 版",
       "platform": "Windows 10 / 11",
-      "version": "1.4.0",
+      "version": "1.5.0",
       "date": "2026-12-17",
-      "url": "wyjdsh-setup-1.4.0.exe",
+      "url": "wyjdsh-setup-1.5.0.exe",
       "action": "下载安装包",
       "note": "应用资源已内置，安装后断网也能完整使用；仅云存档上传/下载时需联网。支持屏幕边缘停靠、单实例与窗口位置记忆。"
     },
@@ -29,9 +29,9 @@
       "kind": "android",
       "name": "安卓版",
       "platform": "Android",
-      "version": "1.4.0",
+      "version": "1.5.0",
       "date": "2026-12-17",
-      "url": "wyjdsh-1.4.0.apk",
+      "url": "wyjdsh-1.5.0.apk",
       "action": "下载 APK",
       "note": "Android 6.0 及以上，允许浏览器安装未知来源应用即可直接安装；应用资源已内置，断网也能完整使用，仅云存档上传/下载时需联网。"
     }

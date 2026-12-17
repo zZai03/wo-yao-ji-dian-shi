@@ -433,8 +433,8 @@ let cookieA;
   ok('版本号一致（version.json / update.js / build.py / host.cs）', !!upd && !!py && !!cs
     && vj.appVersion === upd[1] && vj.appVersion === py[1] && vj.appVersion === cs[1]
     && vj.installerVersion === py[1]);
-  ok('安装包地址为 1.4.0 新版（download/wyjdsh-setup-1.4.0.exe）',
-    vj.installerUrl === 'download/wyjdsh-setup-' + vj.installerVersion + '.exe' && vj.installerVersion === '1.4.0');
+  ok('安装包地址为 1.5.0 新版（download/wyjdsh-setup-1.5.0.exe）',
+    vj.installerUrl === 'download/wyjdsh-setup-' + vj.installerVersion + '.exe' && vj.installerVersion === '1.5.0');
   const rel = JSON.parse(read('../download/releases.json'));
   ok('releases.json 最新版本与 version.json 一致且链接不依附原平台',
     rel.latest === vj.appVersion && Array.isArray(rel.items) && rel.items.every((it) => typeof it.url === 'string' && !/qoder/i.test(it.url)));

@@ -25,6 +25,9 @@ Cloudflare 免费套餐没有使用期限，无需备案，也不需要信用卡
 
 > **状态：首次部署已于 2026-12-17 完成并线上验收**（D1 库 `wyjdsh`、Pages 项目 `wo-yao-ji-dian-shi`、绑定 `DB`→`wyjdsh`；
 > `/api/health` 返回 `{"ok":true}`，注册/上传/CAS 冲突 409/退出令牌失效/重登密文一致全部实测通过，验收临时账号数据已删除）。
+> **同日已升级部署 1.5.0 并线上验收**：先在 D1 Console 执行 `migrate-1.5.0.sql`（旧快照保留归入 `slot='auto'`），
+> 再创建生产部署上传新 zip；双云存档两槽（auto/manual）上传/下载/缺省槽/非法槽 400/过期基线 409/退出重登一致、
+> 免登录下载中心、`version.json` 与 `releases.json` 1.5.0、Windows/Android 安装包下载均实测通过（冒烟临时账号已删，线上用户数据保留）。
 > 下面步骤保留作复现/迁移参考；日常发版见「之后每次发版」。
 
 1. 注册 / 登录 <https://dash.cloudflare.com>（免费账号）。

@@ -14,7 +14,7 @@ OUT = Path.home() / 'Desktop' / '我要记点事' / 'Windows'
 CSC = Path('C:/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe')
 NUPKG_URL = 'https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/1.0.2903.40'
 SDK_DLLS = ['Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.WinForms.dll', 'WebView2Loader.dll']
-VERSION = '1.4.0'
+VERSION = '1.5.0'
 # 随安装包内置的站点资源（离线自包含：安装后断网也能完整使用，只有云存档上下行才联网）。
 APP_ITEMS = ['index.html', 'manifest.webmanifest', 'sw.js', 'version.json', 'css', 'js', 'fonts', 'icons', 'img']
 
