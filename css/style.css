@@ -110,6 +110,7 @@ input, textarea { color: var(--ink); }
   }
   #phone {
     --safe-top: max(env(safe-area-inset-top, 0px), 8px);
+    --safe-bottom: max(env(safe-area-inset-bottom, 0px), 24px);
     width: 100%;
     height: 100%;
     margin: 0;
@@ -130,6 +131,10 @@ input, textarea { color: var(--ink); }
   [data-skin="salary-cat"] #phone .skin-kit-blow { top: calc(463px + var(--safe-top)); }
   [data-skin="salary-cat"] #phone .skin-kit-nose { top: calc(750px + var(--safe-top)); }
   [data-skin="salary-cat"] #phone .skin-kit-loaf { top: calc(900px + var(--safe-top)); }
+  /* 底部「新建」按键与右下角下载圆钮上抬：iOS 主屏 PWA 下 safe-area-inset-bottom 可能报 0，
+     用 --safe-bottom 保底 24px 让按键离开 Home 指示条区域；两者同量上移保持相对位置 */
+  #phone .view { padding-bottom: calc(26px + var(--safe-bottom)); }
+  #phone .dl-fab { bottom: calc(10px + var(--safe-bottom)); }
 }
 
 /* ---------- 基础视图 ---------- */

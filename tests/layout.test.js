@@ -453,6 +453,36 @@ test('手机触屏：打字后页面可回到原位（根滚动复位兜底）',
   }
 });
 
+test('手机触屏：底部新建按钮与下载圆钮上抬避开 Home 指示条', async function () {
+  const db = RS.storage.makeDefaultDb();
+  const sandbox = await styledHomeSandbox(db);
+  const link = sandbox.host.shadowRoot.querySelector('link');
+  const rules = Array.from(link.sheet.cssRules);
+  const mq = rules.find(function (r) {
+    if (r.type !== 4) return false;
+    const text = r.conditionText || (r.media && r.media.mediaText) || '';
+    return /max-width:\s*519px/.test(text) && /pointer:\s*coarse/.test(text);
+  });
+  assert.ok(mq, '存在触屏窄屏媒体查询');
+  const inner = Array.from(mq.cssRules);
+  const pick = function (sel) {
+    return inner.find(function (r) { return r.selectorText === sel; });
+  };
+  const phone = pick('#phone');
+  const safeBottom = phone.style.getPropertyValue('--safe-bottom');
+  assert.ok(safeBottom.indexOf('safe-area-inset-bottom') >= 0 && safeBottom.indexOf('24px') >= 0 && safeBottom.indexOf('max(') >= 0,
+    '定义 --safe-bottom：对安全区做 24px 保底（iOS 主屏 PWA 下 env 可能报 0），实际 ' + safeBottom);
+  const viewRule = pick('#phone .view');
+  assert.ok(viewRule, '触屏下视图底部留白单独抬高');
+  const pb = viewRule.style.getPropertyValue('padding-bottom');
+  assert.ok(pb.indexOf('var(--safe-bottom)') >= 0 && pb.indexOf('26px') >= 0, '新建按钮底部留白 = 原有 26px + 保底安全区，实际 ' + pb);
+  const fabRule = pick('#phone .dl-fab');
+  assert.ok(fabRule, '触屏下右下角下载圆钮同步上抬');
+  const fb = fabRule.style.getPropertyValue('bottom');
+  assert.ok(fb.indexOf('var(--safe-bottom)') >= 0 && fb.indexOf('10px') >= 0, '下载圆钮与新建按钮同量上移保持相对位置，实际 ' + fb);
+  sandbox.host.remove();
+});
+
 test('便签工具栏：窄屏下 5 个控件同排，恢复默认键 ↺ 不掉到第二行', async function () {
   const db = RS.storage.makeDefaultDb();
   const sandbox = await styledHomeSandbox(db);
