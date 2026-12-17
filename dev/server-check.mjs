@@ -438,6 +438,21 @@ let cookieA;
     kitPy !== '' && kitPy.includes('我要记点事-开发提示词.md') && kitPy.includes('我要记点事修改网站版')
     && ["'.git'", "'.exe'", "'.apk'", "'.zip'"].every((s) => kitPy.includes(s))
     && cfBuild.includes('【我要记点事】开发提示词及文件.zip'));
+
+  // 开源上架材料：README 标注功能与免费声明，附 MIT LICENSE
+  const readmePath = new URL('../README.md', import.meta.url);
+  const readme = existsSync(readmePath) ? readFileSync(readmePath, 'utf8') : '';
+  const licensePath = new URL('../LICENSE', import.meta.url);
+  const license = existsSync(licensePath) ? readFileSync(licensePath, 'utf8') : '';
+  ok('README 标注功能清单与免费声明，并附在线地址 / 下载中心 / 开发包链接',
+    readme !== ''
+    && ['便签', '置顶', '计划表', '收藏夹', '省记本', '感悟集', '皮肤系统', '云存档', 'PWA'].every((s) => readme.includes(s))
+    && readme.includes('免费使用') && readme.includes('自由修改')
+    && readme.includes(ORIGIN + '/') && readme.includes(ORIGIN + '/download/index.html')
+    && readme.includes('【我要记点事】开发提示词及文件.zip') && readme.includes('MIT'));
+  ok('仓库以 MIT License 开源（LICENSE 齐备并与 README 一致）',
+    license !== '' && license.includes('MIT License') && license.includes('Permission is hereby granted')
+    && readme.includes('[MIT License](LICENSE)') && readme.includes('[MIT](LICENSE)'));
 }
 
 // 版本号一致性：发版时四处必须同步，否则更新提示会错乱。
