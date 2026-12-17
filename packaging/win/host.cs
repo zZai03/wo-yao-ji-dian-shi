@@ -75,7 +75,7 @@ namespace RsdgHost
     class MainForm : Form
     {
         // 宿主版本随安装包发布递增；页面据此提示安装包更新（与 js/update.js、version.json 同版本号）。
-        const string HostVersion = "1.3.0";
+        const string HostVersion = "1.4.0";
 
         // 贴边停靠（QQ 消息栏式）：拖到屏幕任意边缘自动吸附并收起，只留细条；
         // 鼠标触到边缘细条再滑出，鼠标离开窗口且应用不在前台一段时间后重新收起。
@@ -350,13 +350,17 @@ namespace RsdgHost
         {
             try
             {
-                // 加载托管站点：Service Worker 首次联网后缓存整个应用，断网照常使用；
-                // 云存档与网页版走同一已验证通道（平台网关只允许同源 API）。
+                // 离线自包含：应用资源随安装包内置在安装目录 www/ 下，经 WebView2 虚拟主机
+                // https://app.wyjdsh 加载（同源、无外部依赖，不联网也能完整使用）。
+                // 云存档与版本检查直接跨域访问自有站点，app.wyjdsh 在服务端 CORS 白名单内。
                 string dataDir = Path.Combine(AppDir, "WebView2");
                 Directory.CreateDirectory(dataDir);
                 var env = await CoreWebView2Environment.CreateAsync(null, dataDir);
                 await web.EnsureCoreWebView2Async(env);
                 var c = web.CoreWebView2;
+                c.SetVirtualHostNameToFolderMapping("app.wyjdsh",
+                    Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "www"),
+                    CoreWebView2HostResourceAccessKind.DenyCors);
                 web.ZoomFactor = UiScale;
                 c.Settings.AreDefaultContextMenusEnabled = false;
                 c.Settings.AreDevToolsEnabled = false;
@@ -393,11 +397,11 @@ namespace RsdgHost
                     if (!ev.IsSuccess)
                     {
                         MessageBox.Show(this,
-                            "无法连接网络，且本机还没有可用的离线缓存。\n\n首次使用需要联网打开一次，之后断网也可以正常使用。",
+                            "无法加载本机应用文件。\n\n请重新运行安装包修复安装（安装目录下的 www 文件夹是应用本体，不应删除）。",
                             "我要记点事", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     }
                 };
-                web.Source = new Uri("https://wo-yao-ji-dian-shi-puzjit4zg4a.qoder.zone/?shell=" + HostVersion);
+                web.Source = new Uri("https://app.wyjdsh/index.html?shell=" + HostVersion);
             }
             catch (Exception ex)
             {

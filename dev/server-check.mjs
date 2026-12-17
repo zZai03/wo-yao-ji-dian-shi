@@ -298,6 +298,22 @@ let cookieA;
     existsSync(new URL('../cloudflare/_worker.js', import.meta.url))
     && existsSync(new URL('../cloudflare/schema.sql', import.meta.url))
     && existsSync(new URL('../cloudflare/README.md', import.meta.url)));
+
+  // Windows 离线自包含：宿主走 WebView2 虚拟主机加载内置 www/，安装包内嵌全部站点资源
+  const hostSrc = read('../packaging/win/host.cs');
+  const winBuild = read('../packaging/win/build.py');
+  ok('Windows 宿主用虚拟主机 app.wyjdsh 加载内置 www',
+    hostSrc.includes('SetVirtualHostNameToFolderMapping("app.wyjdsh"')
+    && hostSrc.includes('Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "www")')
+    && hostSrc.includes('new Uri("https://app.wyjdsh/index.html?shell=" + HostVersion)'));
+  ok('Windows 宿主不再加载外部站点首页，也不再提示「首次使用需联网」',
+    !/\.qoder\.zone/i.test(hostSrc) && !hostSrc.includes('首次使用需要联网'));
+  ok('Windows 安装包内置全部应用资源并注入安装器版本号',
+    winBuild.includes('copy_www()')
+    && ['index.html', 'manifest.webmanifest', 'sw.js', 'version.json', 'css', 'js', 'fonts', 'icons', 'img']
+      .every((n) => winBuild.includes("'" + n + "'"))
+    && winBuild.includes('const string Version = "1.0.0";'));
+  ok('Windows 壳来源 app.wyjdsh 在服务端 CORS 白名单内', read('../cloudflare/_worker.js').includes("'https://app.wyjdsh'"));
 }
 
 // 版本号一致性：发版时四处必须同步，否则更新提示会错乱。
@@ -309,6 +325,8 @@ let cookieA;
   ok('版本号一致（version.json / update.js / build.py / host.cs）', !!upd && !!py && !!cs
     && vj.appVersion === upd[1] && vj.appVersion === py[1] && vj.appVersion === cs[1]
     && vj.installerVersion === py[1]);
+  ok('安装包地址为 1.4.0 新版（download/wyjdsh-setup-1.4.0.exe）',
+    vj.installerUrl === 'download/wyjdsh-setup-' + vj.installerVersion + '.exe' && vj.installerVersion === '1.4.0');
   const rel = JSON.parse(read('../download/releases.json'));
   ok('releases.json 最新版本与 version.json 一致且链接不依附原平台',
     rel.latest === vj.appVersion && Array.isArray(rel.items) && rel.items.every((it) => typeof it.url === 'string' && !/qoder/i.test(it.url)));

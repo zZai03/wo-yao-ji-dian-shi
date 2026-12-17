@@ -14,7 +14,9 @@ OUT = Path.home() / 'Desktop' / '我要记点事' / 'Windows'
 CSC = Path('C:/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe')
 NUPKG_URL = 'https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/1.0.2903.40'
 SDK_DLLS = ['Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.WinForms.dll', 'WebView2Loader.dll']
-VERSION = '1.3.0'
+VERSION = '1.4.0'
+# 随安装包内置的站点资源（离线自包含：安装后断网也能完整使用，只有云存档上下行才联网）。
+APP_ITEMS = ['index.html', 'manifest.webmanifest', 'sw.js', 'version.json', 'css', 'js', 'fonts', 'icons', 'img']
 
 
 def run(cmd):
@@ -72,6 +74,18 @@ def compile_uninstall(ico):
     return exe
 
 
+def copy_www():
+    # 宿主用虚拟主机 https://app.wyjdsh 指向安装目录下的 www/，所以应用资源必须整份进 payload。
+    dest = BUILD / 'www'
+    dest.mkdir(parents=True, exist_ok=True)
+    for name in APP_ITEMS:
+        src = REPO / name
+        if src.is_dir():
+            shutil.copytree(src, dest / name)
+        else:
+            shutil.copy2(src, dest / name)
+
+
 def make_payload():
     payload = WORK / 'payload.zip'
     with zipfile.ZipFile(payload, 'w', zipfile.ZIP_DEFLATED) as z:
@@ -86,6 +100,11 @@ def compile_setup(ico, payload):
     boot = WORK / 'webview2bootstrapper.exe'
     if not boot.exists():
         urllib.request.urlretrieve('https://go.microsoft.com/fwlink/p/?LinkId=2124703', boot)
+    # 注册表里的 DisplayVersion 与安装包版本一致：编译前把 setup.cs 的版本常量替换成本次 VERSION。
+    setup_src = (REPO / 'packaging' / 'win' / 'setup.cs').read_text(encoding='utf-8')
+    setup_src = setup_src.replace('const string Version = "1.0.0";', 'const string Version = "' + VERSION + '";')
+    gen_setup = WORK / 'setup.gen.cs'
+    gen_setup.write_text(setup_src, encoding='utf-8')
     out = OUT / ('我要记点事-Setup-' + VERSION + '.exe')
     run([CSC, '/nologo', '/target:winexe', '/platform:x64',
          '/win32icon:' + str(ico), '/out:' + str(out),
@@ -93,7 +112,7 @@ def compile_setup(ico, payload):
          '/r:System.IO.Compression.dll', '/r:System.IO.Compression.FileSystem.dll',
          '/resource:' + str(payload) + ',payload.zip',
          '/resource:' + str(boot) + ',bootstrapper.exe',
-         REPO / 'packaging' / 'win' / 'setup.cs'])
+         gen_setup])
     return out
 
 
@@ -102,6 +121,7 @@ def main():
     ensure_sdk()
     ico = make_icon()
     compile_host(ico)
+    copy_www()
     compile_uninstall(ico)
     payload = make_payload()
     out = compile_setup(ico, payload)
