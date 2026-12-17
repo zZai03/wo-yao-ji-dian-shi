@@ -23,6 +23,24 @@
     });
   });
 
+  test('下载入口：右下角图标表达「下载 + 修改」（向下箭头 + 托盘 + 铅笔）', function () {
+    withPhone(function (phone) {
+      RS.download.mount();
+      const svg = phone.querySelector('.dl-fab svg');
+      assert.ok(svg, '按钮内为 SVG 图标');
+      const paths = Array.from(svg.querySelectorAll('path'));
+      assert.ok(paths.length >= 5, '图标由箭头/托盘/笔杆/笔尖组成：' + paths.length);
+      const html = svg.innerHTML;
+      assert.ok(/M6 3\.5v9/.test(html) && /M3 9\.5 6 12\.5 9 9\.5/.test(html), '含向下箭头（下载）');
+      assert.ok(/M3\.5 20h17/.test(html), '含底部托盘横线');
+      const filled = paths.filter(function (p) { return p.getAttribute('fill') === 'currentColor'; });
+      assert.ok(filled.length >= 2, '铅笔为实心路径（笔杆 + 笔尖）');
+      assert.ok(filled.some(function (p) { return /17\.8 2\.6/.test(p.getAttribute('d') || ''); }), '铅笔斜置于箭头右侧（修改）');
+      assert.equal(svg.getAttribute('fill'), 'none', '箭头/托盘保持描边风格');
+      assert.equal(svg.getAttribute('stroke-width'), '2');
+    });
+  });
+
   test('下载入口：点击按钮新窗口打开下载站', function () {
     withPhone(function (phone) {
       RS.download.mount();
