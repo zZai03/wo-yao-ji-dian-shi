@@ -463,8 +463,11 @@ input, textarea { color: var(--ink); }
   padding: 0; overflow-y: auto; font-size: 14.5px;
 }
 .note-editor .rt-content:focus { border: none; }
-.note-editor .rt-toolbar { flex-shrink: 0; }
-.note-editor .rt-select { max-width: 72px; }
+.note-editor .rt-toolbar { flex-shrink: 0; flex-wrap: nowrap; gap: 4px; }
+.note-editor .rt-select { max-width: 72px; min-width: 0; flex: 0 1 auto; padding: 4px 3px; }
+.note-editor .rt-btn { width: 27px; }
+.note-editor .rt-color-btn { width: 29px; }
+.note-editor .rt-reset-btn { width: 24px; }
 
 /* ---------- 表格编辑器 ---------- */
 .sheet-wrap { overflow: auto; background: var(--card); border-radius: 14px; box-shadow: var(--shadow); flex: 1; min-height: 0; }

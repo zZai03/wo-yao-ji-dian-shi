@@ -374,3 +374,31 @@ test('手机全屏：窄屏触屏下整体避开灵动岛，整页固定不滚�
   assert.equal(phone.style.borderRadius, '0px', '手机端不显示桌面手机框圆角');
   sandbox.host.remove();
 });
+
+test('便签工具栏：窄屏下 5 个控件同排，恢复默认键 ↺ 不掉到第二行', async function () {
+  const db = RS.storage.makeDefaultDb();
+  const sandbox = await styledHomeSandbox(db);
+  const phone = sandbox.host.shadowRoot.getElementById('phone');
+  const bar = sandbox.view.querySelector('.note-editor .rt-toolbar');
+  assert.ok(bar, '主页便签存在富文本工具栏');
+  const kids = Array.from(bar.children);
+  assert.equal(kids.length, 5, '工具栏含字体/字号/加粗/颜色/恢复默认 5 个控件');
+  [440, 412, 390, 375, 360].forEach(function (w) {
+    phone.style.width = w + 'px';
+    const barRect = bar.getBoundingClientRect();
+    const firstTop = kids[0].getBoundingClientRect().top;
+    kids.forEach(function (k, i) {
+      const r = k.getBoundingClientRect();
+      assert.ok(Math.abs(r.top - firstTop) <= 1, w + 'px：第 ' + (i + 1) + ' 个控件与首个控件同一行');
+      assert.ok(r.right <= barRect.right + 1, w + 'px：第 ' + (i + 1) + ' 个控件不溢出工具栏');
+      assert.ok(r.width >= 20, w + 'px：第 ' + (i + 1) + ' 个控件保持可点宽度：' + r.width);
+    });
+    const reset = bar.querySelector('.rt-reset-btn').getBoundingClientRect();
+    assert.ok(Math.abs(reset.top - firstTop) <= 1, w + 'px：恢复默认键 ↺ 与其余控件同行：「top=' + reset.top + ' vs ' + firstTop + '」');
+    assert.ok(barRect.height <= 32, w + 'px：工具栏保持单行高度：' + barRect.height);
+    Array.from(bar.querySelectorAll('.rt-select')).forEach(function (s, i) {
+      assert.ok(s.getBoundingClientRect().width >= 40, w + 'px：选择框 ' + (i + 1) + ' 不被压扁到读不出「默认」：' + s.getBoundingClientRect().width);
+    });
+  });
+  sandbox.host.remove();
+});
