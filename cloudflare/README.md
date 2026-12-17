@@ -20,9 +20,13 @@ Cloudflare 免费套餐没有使用期限，无需备案，也不需要信用卡
 
 ## 一次性部署步骤（约 10 分钟，全部在网页控制台完成，不用命令行）
 
+> **状态：首次部署已于 2026-12-17 完成并线上验收**（D1 库 `wyjdsh`、Pages 项目 `wo-yao-ji-dian-shi`、绑定 `DB`→`wyjdsh`；
+> `/api/health` 返回 `{"ok":true}`，注册/上传/CAS 冲突 409/退出令牌失效/重登密文一致全部实测通过，验收临时账号数据已删除）。
+> 下面步骤保留作复现/迁移参考；日常发版见「之后每次发版」。
+
 1. 注册 / 登录 <https://dash.cloudflare.com>（免费账号）。
 2. 左侧 **Storage & Databases → D1 SQL Database** → **Create**，数据库名填 `wyjdsh`，创建。
-3. 进入刚建好的数据库 → **Console** 标签，把 `schema.sql` 的全部内容粘贴进去点 **Execute**（建 4 张表）。
+3. 进入刚建好的数据库 → **Console** 标签，把 `schema.sql` 的全部内容粘贴进去点 **Execute**（建 4 张表 + `idx_sessions_expires` 索引）。
 4. 左侧 **Compute (Workers) → Workers & Pages → Create → Pages → Upload assets（Direct Upload）**。
    项目名填 `wo-yao-ji-dian-shi`（决定站点地址 `https://wo-yao-ji-dian-shi.pages.dev`），
    把部署包 `cloudflare-pages.zip`（仓库根目录，由 `python packaging/cloudflare/build.py` 生成，
@@ -30,7 +34,9 @@ Cloudflare 免费套餐没有使用期限，无需备案，也不需要信用卡
    拖进去上传，点 **Deploy site**。
 5. 进入该 Pages 项目 → **Settings → Bindings（或 Functions → D1 database bindings）→ Add**：
    选 D1 数据库 `wyjdsh`，**Variable name 必须填 `DB`**；Production 与 Preview 都加上。
-6. 回到 **Deployments** 点一次 **Retry deployment**（或重新上传一次 zip）让绑定生效。
+6. **绑定只在下次部署生效**：新版控制台已无 **Retry deployment**（部署行「管理部署」只有禁用的「删除部署」）。
+   要在项目页 **更多操作（⋯）→ 创建部署 / Create deployment**，选 **生产 / Production**，重新上传同一份 zip
+   （资产哈希已缓存，149 文件秒传），点 **保存并部署**。绑定生效前 `/api/login` 会返回 `{"error":"database_unavailable"}`（503）。
 7. 验证：浏览器打开 `https://wo-yao-ji-dian-shi.pages.dev/api/health` 应返回 `{"ok":true}`；
    打开 `https://wo-yao-ji-dian-shi.pages.dev/` 即应用；`/download/index.html` 即下载中心（用云存档账号登录）。
 
@@ -40,7 +46,7 @@ Cloudflare 免费套餐没有使用期限，无需备案，也不需要信用卡
    Windows 安装包与安卓 APK）、`_worker.js` 同步到 `dist/`，生成新的 `cloudflare-pages.zip`
    （同时复制到桌面 `我要记点事\Cloudflare\`）。
    其中 Windows 安装包由 `python packaging/win/build.py` 放进 `download/`，安卓 APK 由打包流程放进 `download/`。
-2. 打开上面的 Pages 项目 → **Create deployment** → 上传新 zip → Deploy。
+2. 打开上面的 Pages 项目 → **更多操作（⋯）→ 创建部署 / Create deployment** → 选 **生产 / Production** → 上传新 zip → **保存并部署**。
    静态资源与接口一起更新（Service Worker 版本号同步递增，手机端下次打开自动更新）。
 
 ## 换自定义域名（可选，仍不依附任何平台）
