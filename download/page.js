@@ -1,5 +1,5 @@
 (function () {
-  const API_BASE = '/functions/v1/app/api';
+  const API_BASE = '/api';
   const ERR = {
     invalid_email: '邮箱格式不正确',
     invalid_password: '密码至少 8 位',

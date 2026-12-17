@@ -14,15 +14,18 @@
   }
 
   test('sw: API GET（snapshot）不被拦截，绝不进缓存', function () {
-    const e = makeEvent(location.origin + '/functions/v1/app/api/snapshot');
+    const e = makeEvent(location.origin + '/api/snapshot');
     listeners().fetch(e);
     assert.notOk(e.handled, 'API 请求必须原样走网络');
   });
 
-  test('sw: API GET（app-d 哈希网关变体）同样不被拦截', function () {
-    const e = makeEvent(location.origin + '/functions/v1/app-d0123456789abcdef0123456789abcdef/api/me');
-    listeners().fetch(e);
-    assert.notOk(e.handled, '网关变体路径也是 API');
+  test('sw: /api 根路径与带查询串的 API 请求同样不被拦截', function () {
+    const root = makeEvent(location.origin + '/api');
+    listeners().fetch(root);
+    assert.notOk(root.handled, '/api 根路径不是静态资源');
+    const me = makeEvent(location.origin + '/api/me?x=1');
+    listeners().fetch(me);
+    assert.notOk(me.handled, '/api/me 带查询串也不进缓存');
   });
 
   test('sw: version.json 不经过缓存，保证每次都能发现新版本', function () {

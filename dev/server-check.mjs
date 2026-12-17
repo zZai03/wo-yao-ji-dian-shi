@@ -1,14 +1,44 @@
-// 本地演练：用假数据库跑真实路由逻辑（注册/登录/会话/快照存取/冲突/限流/来源校验）。
+// 本地演练：用真实 SQLite（node:sqlite）模拟 Cloudflare D1，跑 cloudflare/_worker.js 的全部路由逻辑
+// （注册/登录/会话/快照存取/冲突/限流/来源校验/原生壳令牌与 CORS/静态资源透传），
+// 外加「不依附原托管平台」「版本号一致」的静态守卫。
 // 运行：ELECTRON_RUN_AS_NODE=1 "D:/Microsoft VS Code/Code.exe" dev/server-check.mjs
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { createFakeDb } from './fake-db.mjs';
-import { createApplication } from '../server/router.mjs';
-import { SESSION_COOKIE } from '../server/sessions.mjs';
+import { readFileSync, existsSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+import worker, { createApplication, createD1Db, SESSION_COOKIE, PBKDF2_ITERATIONS } from '../cloudflare/_worker.js';
 
-const ORIGIN = 'https://wo-yao-ji-dian-shi-puzjit4zg4a.qoder.zone';
-const db = createFakeDb();
-const handle = createApplication({ db, origin: () => ORIGIN });
+const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+
+let passed = 0;
+function ok(name, cond) { assert.ok(cond, name); passed += 1; console.log('ok -', name); }
+
+// 站点地址以 js/config.js 为唯一来源
+const configSrc = read('../js/config.js');
+const originMatch = configSrc.match(/SITE_ORIGIN:\s*'([^']+)'/);
+const ORIGIN = originMatch ? originMatch[1] : '';
+ok('站点地址来自 js/config.js 且不依附原托管平台',
+  /^https:\/\/[a-z0-9.-]+\.[a-z]+$/.test(ORIGIN) && !/qoder/i.test(ORIGIN));
+
+// ---- 真实 SQLite 模拟 Cloudflare D1：prepare(sql).bind(...).all() → { results } ----
+const sqlite = new DatabaseSync(':memory:');
+sqlite.exec(read('../cloudflare/schema.sql'));
+
+function createD1Shim(db) {
+  const run = (sql, args) => ({ results: db.prepare(sql).all(...args), success: true, meta: {} });
+  return {
+    prepare(sql) {
+      return {
+        bind(...args) { return { all: async () => run(sql, args) }; },
+        all: async () => run(sql, []),
+      };
+    },
+  };
+}
+
+const d1 = createD1Shim(sqlite);
+const db = createD1Db(d1);
+const handle = createApplication({ db });
+const dump = (table) => sqlite.prepare(`SELECT * FROM ${table}`).all();
 
 function req(path, { method = 'GET', body, cookie, auth, origin = ORIGIN } = {}) {
   const headers = {};
@@ -16,12 +46,12 @@ function req(path, { method = 'GET', body, cookie, auth, origin = ORIGIN } = {})
   if (origin) headers.origin = origin;
   if (cookie) headers.cookie = cookie;
   if (auth) headers.authorization = auth;
-  return new Request(ORIGIN + '/functions/v1/app' + path, {
+  return new Request(ORIGIN + path, {
     method, headers, body: body === undefined ? undefined : JSON.stringify(body),
   });
 }
 
-const call = (path, opts) => handle({ request: req(path, opts) });
+const call = (path, opts) => handle(req(path, opts));
 const bodyOf = async (res) => JSON.parse(await res.text());
 const cookieOf = (res) => {
   const raw = res.headers.get('set-cookie') || '';
@@ -30,8 +60,6 @@ const cookieOf = (res) => {
 };
 
 const PASS = 'correct-horse-battery-1';
-let passed = 0;
-function ok(name, cond) { assert.ok(cond, name); passed += 1; console.log('ok -', name); }
 
 // 健康检查
 {
@@ -45,11 +73,15 @@ let cookieA;
   const res = await call('/api/register', { method: 'POST', body: { email: '  User@Example.COM ', password: PASS } });
   const body = await bodyOf(res);
   ok('注册 201 且邮箱规范化', res.status === 201 && body.user.email === 'user@example.com');
+  const rawCookie = res.headers.get('set-cookie') || '';
+  ok('注册下发 __Host- 会话 Cookie（HttpOnly/Secure/SameSite=Lax）',
+    rawCookie.startsWith(SESSION_COOKIE + '=') && /HttpOnly/.test(rawCookie) && /Secure/.test(rawCookie) && /SameSite=Lax/.test(rawCookie) && /Path=\//.test(rawCookie));
   cookieA = cookieOf(res);
   ok('注册下发会话 Cookie', !!cookieA);
-  const users = db.dump('users');
+  const users = dump('users');
   ok('库中无明文口令', users.length === 1 && !JSON.stringify(users).includes(PASS));
-  const sessions = db.dump('sessions');
+  ok('口令迭代次数为 Workers 上限内（' + PBKDF2_ITERATIONS + '）', users[0].password_iterations === 100000 && PBKDF2_ITERATIONS <= 100000);
+  const sessions = dump('sessions');
   ok('会话表只存摘要', sessions.length === 1 && /^[0-9a-f]{64}$/.test(sessions[0].token_digest));
 }
 {
@@ -97,6 +129,7 @@ let cookieA;
   const r3 = await call('/api/snapshot', { cookie: cookieA });
   const got = (await bodyOf(r3)).snapshot;
   ok('读回密文与时间戳', got.ciphertext === snap1.ciphertext && got.updatedAt === 1000 && got.schemaVersion === 1);
+  ok('快照表只存密文（客户端加密后原样落库）', dump('snapshots')[0].ciphertext === 'QUJDRAEFGH' && typeof dump('snapshots')[0].updated_at === 'number');
 
   const snap2 = { ciphertext: 'ZZZZYYYY', schemaVersion: 1, updatedAt: 2000, baseUpdatedAt: 1000 };
   const r4 = await call('/api/snapshot', { method: 'PUT', cookie: cookieA, body: snap2 });
@@ -116,6 +149,12 @@ let cookieA;
   ok('非法密文字符 400', r8.status === 400);
   const r9 = await call('/api/snapshot', { method: 'PUT', cookie: cookieA, body: { ciphertext: 'QUJD', schemaVersion: 0, updatedAt: 4000, baseUpdatedAt: 2000 } });
   ok('非法 schemaVersion 400', r9.status === 400);
+  const r10 = await handle(new Request(ORIGIN + '/api/snapshot', {
+    method: 'PUT',
+    headers: { 'content-type': 'text/plain', origin: ORIGIN, cookie: cookieA },
+    body: '{"ciphertext":"QUJD"}',
+  }));
+  ok('非 JSON 请求头 400', r10.status === 400);
 }
 
 // 用户隔离
@@ -141,11 +180,13 @@ let cookieA;
   const r1 = await call('/api/login', { method: 'POST', origin: null, body: { email: 'user@example.com', password: PASS } });
   ok('无 Origin 的写请求 403', r1.status === 403);
   const r2 = await call('/api/login', { method: 'POST', origin: 'https://evil.example', body: { email: 'user@example.com', password: PASS } });
-  ok('跨站 Origin 403', r2.status === 403);
+  ok('跨站 Origin 403 且不返回 CORS 放行头', r2.status === 403 && r2.headers.get('access-control-allow-origin') === null);
   const r3 = await call('/api/register');
   ok('GET register 405', r3.status === 405);
   const r4 = await call('/api/nothing');
   ok('未知路径 404', r4.status === 404);
+  const r5 = await call('/api/login', { method: 'POST', body: { email: 'user@example.com', password: PASS } });
+  ok('同源写请求带本页 CORS 回显', r5.status === 200 && r5.headers.get('access-control-allow-origin') === ORIGIN);
 }
 
 // 限流：同邮箱连续失败登录到上限
@@ -156,7 +197,9 @@ let cookieA;
   }
   ok('第 10 次失败仍 401（配额内）', last.status === 401);
   const r = await call('/api/login', { method: 'POST', body: { email: 'limit@example.com', password: 'wrong-password-xx' } });
-  ok('超出窗口配额 429', r.status === 429 && (await bodyOf(r)).error === 'rate_limited');
+  const b = await bodyOf(r);
+  ok('超出窗口配额 429 且带 retry-after', r.status === 429 && b.error === 'rate_limited' && Number(r.headers.get('retry-after')) > 0);
+  ok('限流计数持久化在 auth_limiter 表', dump('auth_limiter').some((row) => row.key === 'login:limit@example.com' && row.attempt_count >= 10));
 }
 
 // 原生壳：令牌认证与 CORS 白名单
@@ -199,9 +242,66 @@ let cookieA;
   ok('登录也返回会话令牌', login.status === 200 && /^[A-Za-z0-9_-]{43}$/.test((await bodyOf(login)).sessionToken || ''));
 }
 
+// Worker 入口：/api 走路由，其余交给静态资源；version.json 与 releases.json 开放跨域可读
+{
+  const ASSETS = {
+    async fetch(request) {
+      const u = new URL(request.url);
+      return new Response('asset:' + u.pathname, { status: 200, headers: { 'content-type': 'text/plain' } });
+    },
+  };
+  const env = { DB: d1, ASSETS };
+  const w1 = await worker.fetch(new Request(ORIGIN + '/api/health'), env);
+  ok('Worker 入口：/api/health 由路由处理', w1.status === 200 && (await bodyOf(w1)).ok === true);
+  const w2 = await worker.fetch(new Request(ORIGIN + '/index.html'), env);
+  ok('Worker 入口：静态资源原样透传', w2.status === 200 && (await w2.text()) === 'asset:/index.html' && w2.headers.get('access-control-allow-origin') === null);
+  const w3 = await worker.fetch(new Request(ORIGIN + '/version.json?ts=1'), env);
+  ok('Worker 入口：version.json 带 CORS * 且 no-store', w3.status === 200
+    && w3.headers.get('access-control-allow-origin') === '*'
+    && (w3.headers.get('cache-control') || '').includes('no-store'));
+  const w4 = await worker.fetch(new Request(ORIGIN + '/download/releases.json?ts=1'), env);
+  ok('Worker 入口：releases.json 带 CORS * 且 no-store', w4.status === 200
+    && w4.headers.get('access-control-allow-origin') === '*'
+    && (w4.headers.get('cache-control') || '').includes('no-store'));
+  const w5 = await worker.fetch(new Request(ORIGIN + '/api/nothing'), env);
+  ok('Worker 入口：未知 API 404', w5.status === 404);
+}
+
+// D1 适配层：标识符白名单（表名/列名不可注入），写操作必须带条件
+{
+  assert.throws(() => db.from('users; DROP TABLE users'), /invalid_table/, '非法表名必须抛错');
+  assert.throws(() => db.from('users').select('*').eq('id; --', 'x'), /invalid_column/, '非法列名必须抛错');
+  const badSelect = await db.from('users').select('id; DROP TABLE users').limit(1);
+  ok('非法选择列返回错误结果而不是执行 SQL', badSelect.data === null && !!badSelect.error && dump('users').length >= 1);
+  const noFilter = await db.from('users').update({ email: 'x@y.co' });
+  ok('无条件 UPDATE 被拒绝', noFilter.data === null && !!noFilter.error && dump('users').some((u) => u.email === 'user@example.com'));
+  const noFilterDel = await db.from('sessions').delete();
+  ok('无条件 DELETE 被拒绝', noFilterDel.data === null && !!noFilterDel.error && dump('sessions').length >= 1);
+}
+
+// 去 Qoder 依附：前端源码不得再引用原托管平台地址或 /functions 网关
+{
+  const files = ['../js/config.js', '../js/sync.js', '../js/update.js', '../js/download.js', '../sw.js',
+    '../index.html', '../download/page.js', '../download/index.html', '../cloudflare/_worker.js'];
+  const dirty = files.filter((f) => /qoder\.zone|puzjit4zg4a|\/functions\/v1/i.test(read(f)));
+  ok('应用与后端源码不含原托管平台地址（' + files.length + ' 个文件）', dirty.length === 0);
+
+  const syncSrc = read('../js/sync.js');
+  ok('云存档接口由 RS.config 派生的自有 /api', syncSrc.includes("RS.config.SITE_ORIGIN + '/api'") && syncSrc.includes("'Authorization'") && syncSrc.includes('Bearer '));
+  const updSrc = read('../js/update.js');
+  ok('更新检查读取自有站点 version.json', updSrc.includes("RS.config.SITE_ORIGIN + '/version.json") && updSrc.includes("RS.config.SITE_ORIGIN + '/download/index.html'"));
+  ok('下载中心页调用自有 /api', read('../download/page.js').includes("API_BASE = '/api'"));
+  const swSrc = read('../sw.js');
+  ok('sw 跳过 /api 响应且外壳含 config.js', swSrc.includes("url.pathname === '/api' || url.pathname.startsWith('/api/')") && swSrc.includes("'./js/config.js'"));
+  ok('旧平台 Deno 后端目录已移除', !existsSync(new URL('../server', import.meta.url)) && !existsSync(new URL('./fake-db.mjs', import.meta.url)));
+  ok('Cloudflare 后端文件齐备（_worker.js / schema.sql / README.md）',
+    existsSync(new URL('../cloudflare/_worker.js', import.meta.url))
+    && existsSync(new URL('../cloudflare/schema.sql', import.meta.url))
+    && existsSync(new URL('../cloudflare/README.md', import.meta.url)));
+}
+
 // 版本号一致性：发版时四处必须同步，否则更新提示会错乱。
 {
-  const read = function (p) { return readFileSync(new URL(p, import.meta.url), 'utf8'); };
   const vj = JSON.parse(read('../version.json'));
   const upd = read('../js/update.js').match(/currentVersion = '([0-9.]+)'/);
   const py = read('../packaging/win/build.py').match(/VERSION = '([0-9.]+)'/);
@@ -209,6 +309,9 @@ let cookieA;
   ok('版本号一致（version.json / update.js / build.py / host.cs）', !!upd && !!py && !!cs
     && vj.appVersion === upd[1] && vj.appVersion === py[1] && vj.appVersion === cs[1]
     && vj.installerVersion === py[1]);
+  const rel = JSON.parse(read('../download/releases.json'));
+  ok('releases.json 最新版本与 version.json 一致且链接不依附原平台',
+    rel.latest === vj.appVersion && Array.isArray(rel.items) && rel.items.every((it) => typeof it.url === 'string' && !/qoder/i.test(it.url)));
 }
 
 console.log(`\n全部通过：${passed} 项`);

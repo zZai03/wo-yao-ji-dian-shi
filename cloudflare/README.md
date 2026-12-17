@@ -1,0 +1,63 @@
+# 我要记点事 · Cloudflare 云存档后端与站点
+
+不依赖任何托管平台身份的自有站点：静态应用（含下载中心）由 **Cloudflare Pages** 托管，
+云存档接口由 Pages 的 **Advanced Mode Worker**（根目录 `_worker.js`）处理，
+账号、会话、加密快照全部存在你自己的 **Cloudflare D1**（SQLite）里。
+Cloudflare 免费套餐没有使用期限，无需备案，也不需要信用卡。
+
+## 目录
+
+| 文件 | 作用 |
+| --- | --- |
+| `_worker.js` | 单文件 Worker：`/api/*` 云存档路由 + 其它路径透传静态资源；`/version.json`、`/download/releases.json` 追加 `Access-Control-Allow-Origin: *` 供离线安装包读取 |
+| `schema.sql` | D1 建表语句（users / sessions / snapshots / auth_limiter） |
+| `README.md` | 本说明 |
+
+接口（与前端 `js/sync.js`、`download/page.js` 对应）：`GET /api/health`、`POST /api/register`、
+`POST /api/login`、`POST /api/logout`、`GET /api/me`、`GET /api/snapshot`、`PUT /api/snapshot`。
+口令用 PBKDF2-HMAC-SHA256（100000 次，Workers 运行时上限）加盐哈希；会话只存 SHA-256 摘要；
+快照只存客户端 AES-GCM 加密后的不透明密文，服务器无法读取内容。
+
+## 一次性部署步骤（约 10 分钟，全部在网页控制台完成，不用命令行）
+
+1. 注册 / 登录 <https://dash.cloudflare.com>（免费账号）。
+2. 左侧 **Storage & Databases → D1 SQL Database** → **Create**，数据库名填 `wyjdsh`，创建。
+3. 进入刚建好的数据库 → **Console** 标签，把 `schema.sql` 的全部内容粘贴进去点 **Execute**（建 4 张表）。
+4. 左侧 **Compute (Workers) → Workers & Pages → Create → Pages → Upload assets（Direct Upload）**。
+   项目名填 `wo-yao-ji-dian-shi`（决定站点地址 `https://wo-yao-ji-dian-shi.pages.dev`），
+   把部署包 zip（仓库外 `packaging/cloudflare` 生成的 `cloudflare-pages.zip`，解压后根目录就是
+   `index.html`、`_worker.js`、`download/` 等）拖进去上传，点 **Deploy site**。
+5. 进入该 Pages 项目 → **Settings → Bindings（或 Functions → D1 database bindings）→ Add**：
+   选 D1 数据库 `wyjdsh`，**Variable name 必须填 `DB`**；Production 与 Preview 都加上。
+6. 回到 **Deployments** 点一次 **Retry deployment**（或重新上传一次 zip）让绑定生效。
+7. 验证：浏览器打开 `https://wo-yao-ji-dian-shi.pages.dev/api/health` 应返回 `{"ok":true}`；
+   打开 `https://wo-yao-ji-dian-shi.pages.dev/` 即应用；`/download/index.html` 即下载中心（用云存档账号登录）。
+
+## 之后每次发版
+
+1. 在仓库根目录运行 `python packaging/cloudflare/build.py`：把应用资源、下载中心与 `_worker.js`
+   同步到 `dist/` 并生成一个新的 `cloudflare-pages.zip`。
+2. 打开上面的 Pages 项目 → **Create deployment** → 上传新 zip → Deploy。
+   静态资源与接口一起更新（Service Worker 版本号同步递增，手机端下次打开自动更新）。
+
+## 换自定义域名（可选，仍不依附任何平台）
+
+Pages 项目 → **Custom domains** → 添加你自己的域名（需已托管在 Cloudflare DNS）。
+若更换了站点地址，只需改仓库里 `js/config.js` 的 `SITE_ORIGIN` 一处并重新打包即可
+（前端云存档、更新检查、下载入口全部由它派生）。
+
+## 免费额度（2026 年，个人使用绰绰有余）
+
+- Pages：静态请求与流量不限量（免费项目上限 500 次构建/月，本项目用直传，几乎不消耗构建次数）。
+- Workers（Functions）：100,000 次请求/天，单次 CPU 10ms（PBKDF2 100000 次约数毫秒）。
+- D1：每天 100,000 行读、10,000 行写，5 GB 存储（个人快照每个仅几十 KB～数 MB）。
+
+## 安全模型
+
+- 只存 salt / 口令派生结果 / 迭代次数，绝不保存或记录明文口令。
+- 会话令牌 32 字节随机、只存 SHA-256 摘要，30 天过期，退出即撤销。
+- 网页版走 `__Host-` HttpOnly + SameSite=Lax Cookie；离线安装包（`https://app.wyjdsh`、`capacitor://localhost` 等白名单来源）
+  跨域无 Cookie，走 `Authorization: Bearer <sessionToken>`，白名单之外不放行 CORS。
+- 写请求校验 Origin（站点自身或原生壳白名单），跨站请求 403。
+- 登录 / 注册按邮箱在 `auth_limiter` 表持久化限流（登录 10 次/15 分钟、注册 5 次/小时）。
+- 快照上传做乐观并发（`baseUpdatedAt`），不匹配返回 409，绝不静默覆盖。

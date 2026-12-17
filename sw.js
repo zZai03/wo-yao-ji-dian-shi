@@ -1,9 +1,10 @@
-const CACHE_NAME = 'rsdg-shell-v38';
+const CACHE_NAME = 'rsdg-shell-v39';
 const SHELL = [
   './',
   './index.html',
   './css/style.css',
   './css/font-xingkai.css',
+  './js/config.js',
   './js/util.js',
   './js/richtext.js',
   './js/storage.js',
@@ -73,7 +74,7 @@ self.addEventListener('fetch', function (e) {
   if (url.origin !== self.location.origin) return;
   // API 响应绝不缓存：缓存 GET /api/snapshot 会把「云端暂无存档」永久固化，
   // 缓存 /api/me 会在换账号后返回旧身份。
-  if (url.pathname.startsWith('/functions/')) return;
+  if (url.pathname === '/api' || url.pathname.startsWith('/api/')) return;
   // 版本检查文件必须每次都走网络，缓存（含 ignoreSearch）会把旧版本号固化，永远不提示更新。
   if (url.pathname.endsWith('/version.json')) return;
   // 下载中心是独立静态页：不缓存、不回落应用首页，避免离线时误进应用。

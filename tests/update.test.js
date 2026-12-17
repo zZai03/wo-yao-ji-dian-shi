@@ -68,4 +68,52 @@
     assert.equal(document.querySelector('#modal-layer .modal-title'), null, '弹框关闭');
     cleanup();
   });
+  test('更新：平台识别（web / Capacitor 安卓与 iOS）与安装包绝对地址', function () {
+    cleanup();
+    const origCap = window.Capacitor;
+    try {
+      if (origCap === undefined) delete window.Capacitor;
+      assert.equal(RS.update.platform(), 'web', '普通浏览器为 web');
+      window.Capacitor = { getPlatform: function () { return 'android'; } };
+      assert.equal(RS.update.platform(), 'android', 'Capacitor 安卓壳识别为 android');
+      window.Capacitor = { getPlatform: function () { return 'ios'; } };
+      assert.equal(RS.update.platform(), 'ios', 'Capacitor 苹果壳识别为 ios');
+      window.Capacitor = { getPlatform: function () { return 'web'; } };
+      assert.equal(RS.update.platform(), 'web', 'Capacitor web 仍按 web 处理');
+    } finally {
+      if (origCap === undefined) delete window.Capacitor; else window.Capacitor = origCap;
+    }
+    assert.equal(
+      RS.update._installerHref({ installerUrl: 'download/wyjdsh-setup-1.4.0.exe' }),
+      RS.config.SITE_ORIGIN + '/download/wyjdsh-setup-1.4.0.exe',
+      '相对安装包路径补全到站点根');
+    assert.equal(
+      RS.update._installerHref({ installerUrl: 'https://example.com/a.exe' }),
+      'https://example.com/a.exe',
+      '绝对地址保持不变');
+    assert.ok(RS.config.SITE_ORIGIN.indexOf('qoder') < 0, '站点地址不依附原托管平台');
+  });
+
+  test('更新：安卓壳内提示去下载中心，不给无效的「立即更新」刷新', function () {
+    cleanup();
+    const origCap = window.Capacitor;
+    const origOpen = window.open;
+    window.Capacitor = { getPlatform: function () { return 'android'; } };
+    try {
+      RS.update._showPrompt({ appVersion: '9.9.9', installerVersion: '9.9.9', installerUrl: 'download/x.exe' });
+      const title = document.querySelector('#modal-layer .modal-title');
+      assert.ok(title, '弹出更新弹框');
+      assert.equal(title.textContent, '发现新版本');
+      assert.deep(buttons(), ['稍后', '去下载'], '原生壳给出去下载中心的选择');
+      const opened = [];
+      window.open = function (u) { opened.push(String(u)); };
+      click('去下载');
+      assert.equal(opened.length, 1, '点击后打开下载中心');
+      assert.equal(opened[0], RS.config.SITE_ORIGIN + '/download/index.html');
+    } finally {
+      window.open = origOpen;
+      if (origCap === undefined) delete window.Capacitor; else window.Capacitor = origCap;
+      cleanup();
+    }
+  });
 })();

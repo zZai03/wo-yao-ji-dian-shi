@@ -8,8 +8,10 @@
     try { return fn(phone); } finally { phone.remove(); }
   }
 
-  test('下载入口：地址指向站点 /download/index.html（裸目录会被网关回落应用首页）', function () {
-    assert.equal(RS.download.url, 'https://wo-yao-ji-dian-shi-puzjit4zg4a.qoder.zone/download/index.html');
+  test('下载入口：地址指向站点 /download/index.html（裸目录会被网关回落应用首页），且不再依附原托管平台', function () {
+    assert.ok(RS.config && /^https:\/\/[a-z0-9.-]+\.[a-z]+$/.test(RS.config.SITE_ORIGIN), '站点地址来自 RS.config');
+    assert.equal(RS.download.url, RS.config.SITE_ORIGIN + '/download/index.html');
+    assert.ok(RS.download.url.indexOf('qoder') < 0, '下载地址不包含 qoder');
   });
 
   test('下载入口：挂载到 #phone 右下角，重复调用不产生多个按钮', function () {

@@ -3,7 +3,7 @@
   const el = RS.util.el;
   const ui = RS.ui;
 
-  const API_BASE = '/functions/v1/app/api';
+  const API_BASE = RS.config.SITE_ORIGIN + '/api';
   const STATE_KEY = 'rsdg_sync';
   const PBKDF2_ITERATIONS = 310000;
   const AUTO_PUSH_DELAY = 3000;
@@ -22,12 +22,13 @@
       const s = JSON.parse(localStorage.getItem(STATE_KEY) || '{}');
       return {
         email: typeof s.email === 'string' ? s.email : '',
+        token: typeof s.token === 'string' ? s.token : '',
         cloudUpdatedAt: Number.isSafeInteger(s.cloudUpdatedAt) ? s.cloudUpdatedAt : 0,
         lastPushAt: Number.isSafeInteger(s.lastPushAt) ? s.lastPushAt : 0,
         auto: s.auto === true
       };
     } catch (e) {
-      return { email: '', cloudUpdatedAt: 0, lastPushAt: 0, auto: false };
+      return { email: '', token: '', cloudUpdatedAt: 0, lastPushAt: 0, auto: false };
     }
   }
 
@@ -100,6 +101,10 @@
     opts = opts || {};
     const headers = {};
     if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
+    // 安装包（app.wyjdsh / capacitor）跨域无 Cookie，用登录时下发的协作令牌；
+    // 网页版同源也会带上令牌，服务端优先认令牌、否则认 Cookie。
+    const token = getState().token;
+    if (token) headers['Authorization'] = 'Bearer ' + token;
     let res;
     try {
       res = await fetch(API_BASE + path, {
@@ -279,7 +284,7 @@
     await api('/logout', { method: 'POST' });
     sessionPassword = null;
     if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
-    setState({ email: '', auto: false, cloudUpdatedAt: 0, lastPushAt: 0 });
+    setState({ email: '', token: '', auto: false, cloudUpdatedAt: 0, lastPushAt: 0 });
     ui.toast('已退出云存档，本机数据不受影响');
   }
 
@@ -351,7 +356,10 @@
         const r = await api(mode === 'register' ? '/register' : '/login', { method: 'POST', body: { email: email, password: pw } });
         if (r.status === 200 || r.status === 201) {
           sessionPassword = pw;
-          setState({ email: r.body.user.email });
+          setState({
+            email: r.body.user.email,
+            token: typeof r.body.sessionToken === 'string' ? r.body.sessionToken : ''
+          });
           m.close();
           ui.toast(mode === 'register' ? '注册成功，已登录' : '登录成功');
           openPanel(app);
@@ -388,6 +396,7 @@
     attach: attach,
     openPanel: openPanel,
     doPush: doPush,
+    doLogout: doLogout,
     _armPassword: function (p) { sessionPassword = p; },
     _crypto: {
       b64urlEncode: b64urlEncode,

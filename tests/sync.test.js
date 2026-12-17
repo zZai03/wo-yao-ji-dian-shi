@@ -101,22 +101,58 @@ test('云存档：状态持久化读写与非法值兜底', function () {
 });
 
 test('云存档：上传成功更新时间戳并携带正确基线与版本号', async function () {
-  await withSyncState({ email: 'a@b.co', cloudUpdatedAt: 100, auto: false, lastPushAt: 0 }, async function () {
+  await withSyncState({ email: 'a@b.co', cloudUpdatedAt: 100, auto: false, lastPushAt: 0, token: '' }, async function () {
     SY._armPassword('pw-12345678');
     const m = mockFetch(function () { return jsonResponse(201, { ok: true, updatedAt: 5000 }); });
     try {
       const r = await SY.doPush(syncStubApp());
       assert.ok(r.ok, '上传应成功');
       assert.equal(m.calls.length, 1);
-      assert.ok(m.calls[0].url.indexOf('/functions/v1/app/api/snapshot') >= 0);
+      assert.equal(m.calls[0].url, RS.config.SITE_ORIGIN + '/api/snapshot', '请求发往自有站点的 /api，不再走原平台 /functions');
+      assert.ok(m.calls[0].url.indexOf('qoder') < 0, '地址不包含 qoder');
       assert.equal(m.calls[0].opts.method, 'PUT');
       assert.equal(m.calls[0].opts.credentials, 'same-origin');
+      assert.notOk(m.calls[0].opts.headers.Authorization, '未存令牌时不带 Authorization 头');
       const body = JSON.parse(m.calls[0].opts.body);
       assert.equal(body.baseUpdatedAt, 100, '基线来自本地记录的云端时间戳');
       assert.equal(body.schemaVersion, RS.storage.VERSION);
       assert.ok(/^[A-Za-z0-9_-]+$/.test(body.ciphertext));
       assert.equal(SY.getState().cloudUpdatedAt, 5000);
       assert.ok(SY.getState().lastPushAt > 0);
+    } finally { m.restore(); }
+  });
+});
+
+test('云存档：登录保存会话令牌，后续请求带 Bearer 头（离线壳跨域认证）', async function () {
+  const token = 'T'.repeat(43);
+  await withSyncState({ email: 'a@b.co', cloudUpdatedAt: 100, auto: false, lastPushAt: 0, token: '' }, async function () {
+    assert.equal(SY.getState().token, '', '默认无令牌');
+    SY.setState({ token: token });
+    assert.equal(SY.getState().token, token, '令牌随状态持久化');
+    SY._armPassword('pw-12345678');
+    const m = mockFetch(function () { return jsonResponse(200, { ok: true, updatedAt: 6000 }); });
+    try {
+      const r = await SY.doPush(syncStubApp());
+      assert.ok(r.ok, '带令牌上传成功');
+      assert.equal(m.calls[0].opts.headers.Authorization, 'Bearer ' + token, 'Authorization 头为 Bearer + 会话令牌');
+    } finally { m.restore(); }
+  });
+});
+
+test('云存档：退出登录请求带 Bearer 令牌，成功后清空本地令牌与账号', async function () {
+  const token = 'K'.repeat(43);
+  await withSyncState({ email: 'bye@b.co', cloudUpdatedAt: 100, auto: false, lastPushAt: 0, token: token }, async function () {
+    const m = mockFetch(function () { return jsonResponse(200, { ok: true }); });
+    try {
+      await SY.doLogout(syncStubApp());
+      assert.equal(m.calls.length, 1, '调用退出接口');
+      assert.equal(m.calls[0].url, RS.config.SITE_ORIGIN + '/api/logout');
+      assert.equal(m.calls[0].opts.method, 'POST');
+      assert.equal(m.calls[0].opts.headers.Authorization, 'Bearer ' + token, '退出请求携带会话令牌');
+      const s = SY.getState();
+      assert.equal(s.token, '', '退出后清空令牌');
+      assert.equal(s.email, '', '退出后清空账号');
+      assert.equal(s.auto, false, '退出后关闭自动上传');
     } finally { m.restore(); }
   });
 });

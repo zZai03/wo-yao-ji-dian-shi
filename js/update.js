@@ -19,6 +19,23 @@
     }
   }
 
+  // 当前运行平台：windows=离线壳（带 ?shell=），android/ios=Capacitor 壳，web=浏览器 / PWA。
+  function platform() {
+    if (shellVersion()) return 'windows';
+    try {
+      const cap = window.Capacitor;
+      const p = cap && typeof cap.getPlatform === 'function' ? cap.getPlatform() : '';
+      if (p === 'android' || p === 'ios') return p;
+    } catch (e) { /* 非 Capacitor 环境 */ }
+    return 'web';
+  }
+
+  // 版本清单里的 installerUrl 相对站点根目录；壳内页面不在站点上，必须补全成绝对地址。
+  function installerHref(info) {
+    try { return new URL(info.installerUrl, RS.config.SITE_ORIGIN + '/').href; }
+    catch (e) { return info.installerUrl || ''; }
+  }
+
   function parseVersion(v) {
     return String(v || '').split('.').map(function (part) {
       return parseInt(part, 10) || 0;
@@ -112,7 +129,7 @@
           label: '立即下载', kind: 'primary',
           onClick: function (close) {
             close();
-            try { window.open(info.installerUrl, '_blank'); } catch (e) { /* 浏览器拦截时由用户手动打开 */ }
+            try { window.open(installerHref(info), '_blank'); } catch (e) { /* 浏览器拦截时由用户手动打开 */ }
           }
         }
       ]
@@ -139,27 +156,60 @@
     });
   }
 
+  // 安卓 / 苹果安装包内容内置在壳里，刷新页面拿不到新版，只能引导去下载新安装包。
+  function showNativePrompt(info) {
+    RS.ui.openModal({
+      title: '发现新版本',
+      body: RS.util.el('div', null,
+        RS.util.el('p', {
+          class: 'modal-msg',
+          text: '新版本 v' + info.appVersion + ' 已发布（当前 v' + currentVersion + '）。'
+        }),
+        RS.util.el('p', { class: 'modal-msg', text: '打开下载中心下载新版安装包，安装后本机数据保持不变。' })
+      ),
+      actions: [
+        { label: '稍后', onClick: function (close) { close(); askLater(); } },
+        {
+          label: '去下载', kind: 'primary',
+          onClick: function (close) {
+            close();
+            try { window.open(RS.config.SITE_ORIGIN + '/download/index.html', '_blank'); } catch (e) { /* 浏览器拦截时由用户手动打开 */ }
+          }
+        }
+      ]
+    });
+  }
+
   function showPrompt(info) {
     prompted = true;
-    const shell = shellVersion();
-    if (shell && info.installerVersion && info.installerUrl && isNewer(info.installerVersion, shell)) {
-      showInstallerPrompt(info);
+    if (shellVersion()) {
+      if (info.installerVersion && info.installerUrl && isNewer(info.installerVersion, shellVersion())) {
+        showInstallerPrompt(info);
+      }
       return;
     }
+    const plat = platform();
+    if (plat === 'android' || plat === 'ios') { showNativePrompt(info); return; }
     showContentPrompt(info);
+  }
+
+  // Windows 离线壳内置资源：内容更新随安装包走，只比较安装包版本；
+  // 网页版与原生壳比较内容版本 appVersion。
+  function needsPrompt(info) {
+    const shell = shellVersion();
+    if (shell) return !!(info.installerVersion && isNewer(info.installerVersion, shell));
+    return isNewer(info.appVersion, currentVersion);
   }
 
   function check() {
     if (!available() || prompted || typeof fetch !== 'function') return;
     if (isSnoozed()) return;
-    fetch('version.json?ts=' + Date.now(), { cache: 'no-store' })
+    fetch(RS.config.SITE_ORIGIN + '/version.json?ts=' + Date.now(), { cache: 'no-store' })
       .then(function (res) { return res.ok ? res.json() : null; })
       .then(function (info) {
         if (!info || !info.appVersion) return;
         if (prompted || isSnoozed()) return;
-        const shell = shellVersion();
-        const shellNewer = !!shell && info.installerVersion && isNewer(info.installerVersion, shell);
-        if (!shellNewer && !isNewer(info.appVersion, currentVersion)) return;
+        if (!needsPrompt(info)) return;
         showPrompt(info);
       })
       .catch(function () { /* 离线或站点未提供版本文件时静默跳过 */ });
@@ -170,7 +220,9 @@
     isNewer: isNewer,
     isSnoozed: isSnoozed,
     snoozeOneDay: snoozeOneDay,
+    platform: platform,
     check: check,
-    _showPrompt: showPrompt
+    _showPrompt: showPrompt,
+    _installerHref: installerHref
   };
 })();
