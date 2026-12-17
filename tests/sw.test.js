@@ -80,4 +80,60 @@
       else delete window.caches;
     }
   });
+  // 伪造「经过 308 重定向」的响应（fetch 跟随重定向后 redirected=true）
+  function fakeRedirectedResponse(body) {
+    const headers = new Headers({ 'content-type': 'text/html' });
+    const make = function () {
+      return { ok: true, status: 200, statusText: 'OK', redirected: true, headers: headers, body: body, clone: make };
+    };
+    return make();
+  }
+
+  test('sw: 308 重定向后的导航响应返回前净化 redirected 标记（Safari 拒绝 redirect 响应）', async function () {
+    const origFetch = window.fetch;
+    const cachesDesc = Object.getOwnPropertyDescriptor(window, 'caches');
+    window.fetch = function () { return Promise.resolve(fakeRedirectedResponse('<html>ok</html>')); };
+    Object.defineProperty(window, 'caches', {
+      configurable: true,
+      value: {
+        match: function () { return Promise.resolve(null); },
+        open: function () { return Promise.resolve({ put: function () {} }); }
+      }
+    });
+    try {
+      const e = makeEvent(location.origin + '/index.html');
+      listeners().fetch(e);
+      assert.ok(e.handled, '同源导航应由 sw 处理');
+      const res = await e.handled;
+      assert.equal(res.redirected, false, '返回给导航的响应不得带 redirected 标记');
+      assert.equal(res.status, 200, '状态保持 200');
+      assert.equal(await res.text(), '<html>ok</html>', '响应体原样保留');
+    } finally {
+      window.fetch = origFetch;
+      if (cachesDesc) Object.defineProperty(window, 'caches', cachesDesc);
+      else delete window.caches;
+    }
+  });
+
+  test('sw: 缓存命中的重定向响应（预缓存 index.html 经 308）同样净化后再返回', async function () {
+    const cachesDesc = Object.getOwnPropertyDescriptor(window, 'caches');
+    Object.defineProperty(window, 'caches', {
+      configurable: true,
+      value: {
+        match: function () { return Promise.resolve(fakeRedirectedResponse('<html>cached</html>')); },
+        open: function () { return Promise.resolve({ put: function () {} }); }
+      }
+    });
+    try {
+      const e = makeEvent(location.origin + '/index.html');
+      listeners().fetch(e);
+      assert.ok(e.handled, '同源导航应由 sw 处理');
+      const res = await e.handled;
+      assert.equal(res.redirected, false, '缓存里的重定向响应返回前必须净化');
+      assert.equal(await res.text(), '<html>cached</html>', '缓存内容原样返回');
+    } finally {
+      if (cachesDesc) Object.defineProperty(window, 'caches', cachesDesc);
+      else delete window.caches;
+    }
+  });
 })();

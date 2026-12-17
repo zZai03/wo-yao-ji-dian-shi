@@ -95,6 +95,8 @@ input, textarea { color: var(--ink); }
 @media (max-width: 519px) and (pointer: coarse) {
   html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   body {
+    position: fixed;
+    top: 0; left: 0; right: 0;
     height: 100vh;
     height: 100lvh;
     padding: 0;

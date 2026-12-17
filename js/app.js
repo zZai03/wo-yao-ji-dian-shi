@@ -103,6 +103,7 @@
     if (loaded.corrupted) RS.ui.toast('检测到本地数据异常，已恢复为安全格式');
     if (recoveredFromMirror) RS.ui.toast('已从本地镜像恢复数据');
     registerServiceWorker();
+    RS.util.lockTouchRootScroll();
     // 稍晚检查更新，避免与首屏渲染抢网络与弹窗资源。
     setTimeout(function () { RS.update.check(); }, 1500);
     return app;

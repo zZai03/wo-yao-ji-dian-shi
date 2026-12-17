@@ -367,6 +367,10 @@ test('手机全屏：背景铺满整屏，内容让出灵动岛，整页固定�
   assert.equal(bodyRule.style.paddingTop, '0px', 'body 不再留白，背景交给 #phone 铺满整屏');
   assert.equal(bodyRule.style.height, '100lvh', '按大视口高度铺满，键盘弹出不压缩布局');
   assert.equal(bodyRule.style.touchAction, 'manipulation', '禁用双击缩放');
+  assert.equal(bodyRule.style.position, 'fixed', 'body 固定定位脱离文档流，iOS 键盘弹出时根文档不可滚');
+  assert.equal(bodyRule.style.top, '0px', '固定贴顶');
+  assert.equal(bodyRule.style.left, '0px', '固定贴左');
+  assert.equal(bodyRule.style.right, '0px', '固定贴右');
 
   const phone = pick('#phone');
   assert.ok(phone, '媒体查询内定义 #phone 规则');
@@ -429,6 +433,24 @@ test('手机触屏：主页标题紧贴灵动岛下沿，顶部锚定皮肤画�
     assert.ok(r.style.top.indexOf('var(--safe-top)') >= 0, sel + ' 顶部随安全区下移保持构图');
   });
   sandbox.host.remove();
+});
+
+test('手机触屏：打字后页面可回到原位（根滚动复位兜底）', async function () {
+  assert.equal(typeof RS.util.resetRootScroll, 'function', '暴露根滚动复位函数');
+  assert.equal(typeof RS.util.lockTouchRootScroll, 'function', '暴露触屏根滚动锁定入口');
+  const origScrollTo = window.scrollTo;
+  const origScrollY = Object.getOwnPropertyDescriptor(window, 'scrollY');
+  let called = null;
+  try {
+    window.scrollTo = function (x, y) { called = [x, y]; };
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 60 });
+    RS.util.resetRootScroll();
+    assert.equal(JSON.stringify(called), '[0,0]', '根文档被 iOS 键盘滚走后复位到顶部');
+  } finally {
+    window.scrollTo = origScrollTo;
+    if (origScrollY) Object.defineProperty(window, 'scrollY', origScrollY);
+    else delete window.scrollY;
+  }
 });
 
 test('便签工具栏：窄屏下 5 个控件同排，恢复默认键 ↺ 不掉到第二行', async function () {

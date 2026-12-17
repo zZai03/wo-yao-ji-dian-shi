@@ -68,5 +68,28 @@
     return s;
   }
 
-  RS.util = { el, uid, fmtTime, downloadBlob, downloadText, snippet, pad2, colLabel };
+  // iOS 键盘弹出时 Safari 会滚动根文档去露出光标，键盘收起后往往不回弹，
+  // 导致整个界面永久上移（body 已 position:fixed 让根文档不可滚，这里兜底复位）。
+  function resetRootScroll() {
+    if (window.scrollY || window.scrollX) window.scrollTo(0, 0);
+    const de = document.documentElement;
+    if (de && de.scrollTop) de.scrollTop = 0;
+    if (document.body && document.body.scrollTop) document.body.scrollTop = 0;
+  }
+
+  function lockTouchRootScroll() {
+    if (!window.matchMedia || !window.matchMedia('(max-width: 519px) and (pointer: coarse)').matches) return;
+    window.addEventListener('scroll', resetRootScroll, { passive: true });
+    document.addEventListener('focusout', function () {
+      setTimeout(resetRootScroll, 50);
+      setTimeout(resetRootScroll, 350);
+    });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', function () {
+        if (window.visualViewport.height >= window.innerHeight - 2) resetRootScroll();
+      });
+    }
+  }
+
+  RS.util = { el, uid, fmtTime, downloadBlob, downloadText, snippet, pad2, colLabel, resetRootScroll, lockTouchRootScroll };
 })();

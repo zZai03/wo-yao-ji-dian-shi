@@ -3,7 +3,7 @@
   "short_name": "我要记点事",
   "description": "个人工作底稿：便签、置顶、计划表、收藏夹、省记本、感悟集。数据仅保存在本机。",
   "lang": "zh-CN",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",

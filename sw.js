@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rsdg-shell-v43';
+const CACHE_NAME = 'rsdg-shell-v44';
 const SHELL = [
   './',
   './index.html',
@@ -67,6 +67,17 @@ self.addEventListener('activate', function (e) {
   );
 });
 
+// Safari 拒绝把「经过重定向（redirected=true）」的响应交给导航请求
+// （报错 "Response served by service worker has redirections"）：
+// 宿主站点对 /index.html 做 308 → /，预缓存与运行时缓存的 index.html 都带重定向标记，
+// 必须重包成全新的 Response 去掉标记再返回。
+function serveable(res) {
+  if (res && res.redirected) {
+    return new Response(res.body, { status: res.status, statusText: res.statusText, headers: res.headers });
+  }
+  return res;
+}
+
 self.addEventListener('fetch', function (e) {
   const req = e.request;
   if (req.method !== 'GET') return;
@@ -81,15 +92,15 @@ self.addEventListener('fetch', function (e) {
   if (url.pathname.startsWith('/download/')) return;
   e.respondWith(
     caches.match(req, { ignoreSearch: true }).then(function (hit) {
-      if (hit) return hit;
+      if (hit) return serveable(hit);
       return fetch(req).then(function (res) {
         if (res && res.ok) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then(function (cache) { cache.put(req, copy); });
         }
-        return res;
+        return serveable(res);
       }).catch(function () {
-        if (req.mode === 'navigate') return caches.match('./index.html');
+        if (req.mode === 'navigate') return caches.match('./index.html').then(serveable);
         throw new Error('offline');
       });
     })
