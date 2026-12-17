@@ -363,6 +363,9 @@ let cookieA;
     && dlIndex.includes('免登录') && dlIndex.includes('公开直链') && dlPage.includes('download>'));
   const swSrc = read('../sw.js');
   ok('sw 跳过 /api 响应且外壳含 config.js', swSrc.includes("url.pathname === '/api' || url.pathname.startsWith('/api/')") && swSrc.includes("'./js/config.js'"));
+  const indexHtml = read('../index.html');
+  ok('手机网页版禁止自动缩放页面（viewport maximum-scale=1 + user-scalable=no）',
+    /name="viewport"[^>]*maximum-scale=1/.test(indexHtml) && /name="viewport"[^>]*user-scalable=no/.test(indexHtml));
   ok('旧平台 Deno 后端目录已移除', !existsSync(new URL('../server', import.meta.url)) && !existsSync(new URL('./fake-db.mjs', import.meta.url)));
   ok('Cloudflare 后端文件齐备（_worker.js / schema.sql / migrate-1.5.0.sql / README.md）',
     existsSync(new URL('../cloudflare/_worker.js', import.meta.url))

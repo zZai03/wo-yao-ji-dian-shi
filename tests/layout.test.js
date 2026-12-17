@@ -341,7 +341,7 @@ test('单元格底色：三列圆形色盘与按钮色点，空态圆点不被�
   sandbox.host.remove();
 });
 
-test('手机全屏：窄屏触屏下整体避开灵动岛，整页固定不滚动', async function () {
+test('手机全屏：背景铺满整屏，内容让出灵动岛，整页固定不随键盘压缩', async function () {
   const db = RS.storage.makeDefaultDb();
   const sandbox = await styledHomeSandbox(db);
   const link = sandbox.host.shadowRoot.querySelector('link');
@@ -364,14 +364,70 @@ test('手机全屏：窄屏触屏下整体避开灵动岛，整页固定不滚�
 
   const bodyRule = pick('body');
   assert.ok(bodyRule, '媒体查询内定义 body 规则');
-  assert.ok(bodyRule.style.paddingTop.indexOf('safe-area-inset-top') >= 0, '顶部让出灵动岛/状态栏安全区');
-  assert.equal(bodyRule.style.height, '100dvh', '按动态视口高度铺满');
+  assert.equal(bodyRule.style.paddingTop, '0px', 'body 不再留白，背景交给 #phone 铺满整屏');
+  assert.equal(bodyRule.style.height, '100lvh', '按大视口高度铺满，键盘弹出不压缩布局');
+  assert.equal(bodyRule.style.touchAction, 'manipulation', '禁用双击缩放');
 
   const phone = pick('#phone');
   assert.ok(phone, '媒体查询内定义 #phone 规则');
   assert.equal(phone.style.width, '100%', '手机端横向铺满');
-  assert.equal(phone.style.height, '100%', '手机端纵向铺满剩余区域');
+  assert.equal(phone.style.height, '100%', '手机端纵向铺满整屏');
   assert.equal(phone.style.borderRadius, '0px', '手机端不显示桌面手机框圆角');
+  assert.ok(phone.style.paddingTop.indexOf('--safe-top') >= 0, '内容顶部让出灵动岛/状态栏安全区');
+  assert.ok(phone.style.getPropertyValue('--safe-top').indexOf('safe-area-inset-top') >= 0, '定义 --safe-top 供皮肤画补偿');
+  sandbox.host.remove();
+});
+
+test('手机触屏：长按不选中文字，可编辑区仍可选中', async function () {
+  const db = RS.storage.makeDefaultDb();
+  const sandbox = await styledHomeSandbox(db);
+  const link = sandbox.host.shadowRoot.querySelector('link');
+  const rules = Array.from(link.sheet.cssRules);
+  const mq = rules.find(function (r) {
+    if (r.type !== 4) return false;
+    const text = r.conditionText || (r.media && r.media.mediaText) || '';
+    return /max-width:\s*519px/.test(text) && /pointer:\s*coarse/.test(text);
+  });
+  const inner = Array.from(mq.cssRules);
+  const bodyRule = inner.find(function (r) { return r.selectorText === 'body'; });
+  assert.equal(bodyRule.style.getPropertyValue('-webkit-user-select'), 'none', '全局禁止长按选中');
+  assert.equal(bodyRule.style.userSelect, 'none', '全局禁止长按选中（标准属性）');
+  const editable = inner.find(function (r) { return r.selectorText === 'input, textarea, select, [contenteditable="true"]'; });
+  assert.ok(editable, '可编辑元素单独恢复选中');
+  assert.equal(editable.style.getPropertyValue('-webkit-user-select'), 'text', '输入区/富文本仍可选中编辑');
+  assert.equal(editable.style.userSelect, 'text', '输入区/富文本仍可选中编辑（标准属性）');
+  sandbox.host.remove();
+});
+
+test('手机触屏：主页标题紧贴灵动岛下沿，顶部锚定皮肤画随内容补偿', async function () {
+  const db = RS.storage.makeDefaultDb();
+  const sandbox = await styledHomeSandbox(db);
+  const link = sandbox.host.shadowRoot.querySelector('link');
+  const rules = Array.from(link.sheet.cssRules);
+  const mq = rules.find(function (r) {
+    if (r.type !== 4) return false;
+    const text = r.conditionText || (r.media && r.media.mediaText) || '';
+    return /max-width:\s*519px/.test(text) && /pointer:\s*coarse/.test(text);
+  });
+  const inner = Array.from(mq.cssRules);
+  const pick = function (sel) {
+    return inner.find(function (r) { return r.selectorText === sel; });
+  };
+  const homeView = pick('#phone .home-view');
+  assert.ok(homeView, '主页视图单独收紧顶部留白');
+  assert.equal(homeView.style.paddingTop, '6px', '标题距灵动岛下沿仅 6px');
+  const homeHead = pick('#phone .home-head');
+  assert.ok(homeHead, '主页页头去掉额外顶部留白');
+  assert.equal(homeHead.style.paddingTop, '0px', '页头不再额外下压标题');
+  ['#phone .skin-monet-bg', '#phone .skin-vg-bg',
+    '[data-skin="salary-cat"] #phone .skin-kit-heart',
+    '[data-skin="salary-cat"] #phone .skin-kit-blow',
+    '[data-skin="salary-cat"] #phone .skin-kit-nose',
+    '[data-skin="salary-cat"] #phone .skin-kit-loaf'].forEach(function (sel) {
+    const r = pick(sel);
+    assert.ok(r, '皮肤画补偿规则存在：' + sel);
+    assert.ok(r.style.top.indexOf('var(--safe-top)') >= 0, sel + ' 顶部随安全区下移保持构图');
+  });
   sandbox.host.remove();
 });
 
