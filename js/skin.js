@@ -191,7 +191,7 @@
         '--a1': 'linear-gradient(135deg,#2a3a7a,#3a4a8c)', '--a2': 'linear-gradient(135deg,#1f4a5a,#2a5a6b)',
         '--a3': 'linear-gradient(135deg,#3a3a6b,#4a4a7a)', '--a4': 'linear-gradient(135deg,#2a4a3a,#355a48)'
       },
-      scene: true,
+      img: 'vangogh.jpg', scene: true,
       art: starryArt
     },
     {
@@ -419,7 +419,6 @@
         '<g class="skin-thumb-hamster" transform="translate(88,38)"><circle cx="-8" cy="-8" r="4.5" fill="#e8b06a"/><circle cx="8" cy="-8" r="4.5" fill="#e8b06a"/><circle cx="-8" cy="-8" r="2" fill="#f4b896"/><circle cx="8" cy="-8" r="2" fill="#f4b896"/><circle cx="0" cy="0" r="10" fill="#f0d4a8"/><ellipse cx="0" cy="4" rx="6" ry="4" fill="#fdf4e8"/><circle cx="-4" cy="-2" r="1.7" fill="#3a2a1e"/><circle cx="4" cy="-2" r="1.7" fill="#3a2a1e"/><ellipse cx="0" cy="1.5" rx="1.6" ry="1.2" fill="#c96f4a"/><circle cx="-7" cy="2" r="2" fill="#e8a88a" opacity=".6"/><circle cx="7" cy="2" r="2" fill="#e8a88a" opacity=".6"/></g>' +
         '<g transform="translate(108,52)"><circle r="7" fill="#e8b04a"/><path d="M-7 0 Q0 -3.5 7 0 Q0 3.5 -7 0" stroke="#c98a2a" stroke-width="1.2" fill="none"/><path d="M0 -7 Q-3.5 0 0 7" stroke="#c98a2a" stroke-width="1.2" fill="none"/></g>' +
         '<g transform="translate(14,50) scale(0.5)" fill="#c98a5a" opacity=".5"><ellipse cx="0" cy="6" rx="11" ry="9"/><circle cx="-9" cy="-7" r="4.5"/><circle cx="-3" cy="-11" r="4.5"/><circle cx="4" cy="-11" r="4.5"/><circle cx="10" cy="-6" r="4.5"/></g>';
-      case 'vangogh-night': return '<path d="M20 40 Q40 10 60 34 Q80 58 100 28" stroke="#f5c542" stroke-width="5" fill="none" opacity=".85"/><circle cx="92" cy="16" r="9" fill="#ffd75e"/><circle cx="30" cy="18" r="3" fill="#fff"/><circle cx="50" cy="50" r="2.5" fill="#fff"/>';
       default: return '';
     }
   }

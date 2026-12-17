@@ -341,6 +341,40 @@ test('萌宠：仓鼠替代面包猫、标题右侧浅爪印、面板缩略图�
   }
 });
 
+test('星月夜面板缩略图：与日出·印象一致用真实画作裁剪图（扁铭牌）', async function () {
+  assert.equal(SK.get('vangogh-night').img, 'vangogh.jpg', '星月夜带画作缩略图字段');
+  const stubApp = { db: RS.storage.makeDefaultDb(), save: function () {}, rerender: function () {} };
+  let handle = null;
+  try {
+    SK.apply({ skin: SK.DEFAULT_ID, mode: 'day', nightSkin: '' });
+    handle = SK.openPanel(stubApp);
+    const panel = document.querySelector('.skin-panel');
+    panel.querySelectorAll('.skin-tabs .seg-btn')[1].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    const vg = panel.querySelector('.skin-card[data-skin-id="vangogh-night"]');
+    const vgThumb = vg.querySelector('.skin-thumb .skin-thumb-bg.skin-thumb-img');
+    assert.ok(vgThumb, '星月夜缩略图为真实画作底图（同日出·印象）');
+    assert.notOk(vg.querySelector('.skin-thumb svg'), '星月夜缩略图不再用 SVG 漩涡示意');
+    assert.ok(/img\/skins\/vangogh\.jpg/.test(vgThumb.getAttribute('style') || ''), '星月夜缩略图指向 vangogh.jpg');
+    const monetThumb = panel.querySelector('.skin-card[data-skin-id="monet"] .skin-thumb-img');
+    assert.ok(monetThumb && /img\/skins\/monet\.jpg/.test(monetThumb.getAttribute('style') || ''), '日出·印象缩略图对照仍为 monet.jpg');
+    await new Promise(function (resolve, reject) {
+      const img = new Image();
+      img.onload = function () {
+        try {
+          assert.ok(img.naturalWidth > img.naturalHeight, 'vangogh.jpg 为横向取景：' + img.naturalWidth + '×' + img.naturalHeight);
+          assert.ok(Math.abs(img.naturalWidth / img.naturalHeight - 2.1) < 0.05, 'vangogh.jpg 宽高比接近面板铭牌（≈2.1:1）');
+          resolve();
+        } catch (err) { reject(err); }
+      };
+      img.onerror = function () { reject(new Error('vangogh.jpg 加载失败')); };
+      img.src = '../img/skins/vangogh.jpg';
+    });
+  } finally {
+    if (handle) handle.close();
+    skinCleanup();
+  }
+});
+
 test('主页：皮肤键在备份键左侧，点击打开皮肤面板', async function () {
   const db = RS.storage.makeDefaultDb();
   const sandbox = await styledSandbox(db, function (app) { return RS.views.home(app); });
