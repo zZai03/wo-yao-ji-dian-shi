@@ -22,7 +22,7 @@ TEMPLATE = WORK / 'ios_template'
 OUT = Path.home() / 'Desktop' / '我要记点事' / 'iOS'
 CLI_TGZ = WORK / 'capcli.tgz'
 CLI_URL = 'https://registry.npmjs.org/@capacitor/cli/-/cli-6.2.1.tgz'
-APP_ITEMS = ['index.html', 'manifest.webmanifest', 'sw.js', 'css', 'js', 'fonts', 'icons']
+APP_ITEMS = ['index.html', 'manifest.webmanifest', 'sw.js', 'version.json', 'css', 'js', 'fonts', 'icons', 'img']
 BUNDLE_ID = 'com.rsdg.wyjdsh'
 APP_NAME = '我要记点事'
 

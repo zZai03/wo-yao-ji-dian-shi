@@ -314,6 +314,20 @@ let cookieA;
       .every((n) => winBuild.includes("'" + n + "'"))
     && winBuild.includes('const string Version = "1.0.0";'));
   ok('Windows 壳来源 app.wyjdsh 在服务端 CORS 白名单内', read('../cloudflare/_worker.js').includes("'https://app.wyjdsh'"));
+
+  // Android / iOS 工程同样内置全部应用资源，断网自包含（只有云存档联网）
+  const allItems = ['index.html', 'manifest.webmanifest', 'sw.js', 'version.json', 'css', 'js', 'fonts', 'icons', 'img'];
+  const andBuild = read('../packaging/android/build.py');
+  ok('Android 工程内置全部应用资源，不再配置外部站点地址',
+    andBuild.includes('copy_web()')
+    && allItems.every((n) => andBuild.includes("'" + n + "'"))
+    && !/qoder\.zone|puzjit4zg4a/i.test(andBuild)
+    && !andBuild.includes('SITE_URL')
+    && andBuild.includes("'androidScheme': 'https'"));
+  ok('Android 壳本地来源 https://localhost 在服务端 CORS 白名单内', read('../cloudflare/_worker.js').includes("'https://localhost'"));
+  const iosBuild = read('../packaging/ios/build.py');
+  ok('iOS 工程内置全部应用资源（含 version.json 与皮肤素材 img）',
+    iosBuild.includes('copy_web()') && allItems.every((n) => iosBuild.includes("'" + n + "'")));
 }
 
 // 版本号一致性：发版时四处必须同步，否则更新提示会错乱。

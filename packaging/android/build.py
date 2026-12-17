@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """组装 Android 可构建工程（Capacitor 6 模板 + 本应用资源 + 自绘图标）。
-应用以托管站点为内容源（与 Windows 宿主一致：云存档同源、打开即最新版本、离线走 Service Worker）。
-Windows 上无 Android SDK/JDK 时只能产出工程源码；APK 需在装有 Android Studio 的机器上构建（见产物内 README）。"""
+应用资源随安装包内置（断网可用），仅云存档上传/下载时联网（跨域调用站点 API，来源 https://localhost 在服务端白名单内）。
+本机可用便携工具链构建 APK（见产物内 README）。"""
 import io
 import json
 import re
@@ -25,7 +25,6 @@ CLI_URL = 'https://registry.npmjs.org/@capacitor/cli/-/cli-6.2.1.tgz'
 APP_ITEMS = ['index.html', 'manifest.webmanifest', 'sw.js', 'version.json', 'css', 'js', 'fonts', 'icons', 'img']
 APP_ID = 'com.rsdg.wyjdsh'
 APP_NAME = '我要记点事'
-SITE_URL = 'https://wo-yao-ji-dian-shi-puzjit4zg4a.qoder.zone'
 DENSITIES = {'mdpi': 1, 'hdpi': 1.5, 'xhdpi': 2, 'xxhdpi': 3, 'xxxhdpi': 4}
 
 
@@ -204,7 +203,8 @@ def write_config():
         'appId': APP_ID,
         'appName': APP_NAME,
         'webDir': 'www',
-        'server': {'url': SITE_URL, 'cleartext': False},
+        # 不配置 server.url：Capacitor 从安装包内置的 public/ 加载应用（https://localhost），断网可用。
+        'server': {'androidScheme': 'https', 'cleartext': False},
         'android': {'backgroundColor': '#f6f9f8', 'allowMixedContent': False}
     }
     text = json.dumps(config, ensure_ascii=False, indent=2) + '\n'
@@ -229,17 +229,15 @@ def write_config():
 
 README = """# 我要记点事 · Android 工程说明
 
-本目录是 **可直接用 Android Studio 打开构建的完整工程**（Capacitor 6 外壳 + 自绘图标 + 应用资源）。
-应用内容加载自同一托管站点 `%(site)s`，与 Windows 安装包、手机网页版一致：
+本目录是 **可直接用 Android Studio 打开构建的完整工程**（Capacitor 6 外壳 + 自绘图标 + 应用资源），
+同时附带已编译好的安装包 `我要记点事-<版本>.apk`，可直接拷贝到手机安装。
 
-- 打开即最新版本，无需重新安装（新版本会在应用内提示）；
-- 云存档与截图/导出等功能走同一 https 源，可正常使用；
-- 首次打开需要联网，之后由 Service Worker 离线缓存兜底。
+## 应用如何工作
 
-## 为什么这里没有 .apk
-
-产出 APK 需要 **Android SDK + JDK 17**，本机（Windows，未装 Android Studio）无法编译。
-因此交付物为工程源码 + 本说明；在装有 Android Studio 的电脑上按下面步骤即可得到 APK。
+- 应用资源（`www/` 与 `android/app/src/main/assets/public/`）全部内置在安装包里，**安装后断网也能完整使用**；
+- 只有云存档上传/下载时才需要联网：接口指向站点 `RS.config.SITE_ORIGIN`，跨域来源 `https://localhost` 已在服务端白名单内；
+- 新版本发布后应用内会提示「去下载」，打开下载中心安装新包即可（覆盖安装后本机数据保持不变）；
+- 云存档账号与网页版 / Windows 版通用。
 
 ## 构建（约 10 分钟）
 
@@ -269,12 +267,12 @@ cd android
 - 应用名：我要记点事；包名 `com.rsdg.wyjdsh`；版本号与 `version.json` 同步
 - 竖屏锁定；状态栏/导航栏为深青色，内容位于状态栏下方，不与手机顶部信息重叠
 - 图标：自适应图标 + 各密度启动图（与 Windows / PWA 同一设计）
-- 仅 https，无明文流量
+- 本地资源由 Capacitor 默认的 `https://localhost` 提供，无明文流量
 
 ## 数据与迁移
 
-- Android 端数据存于 WebView 存储（与站点同源），与浏览器 / Windows / iOS 互不相通。
-- 迁移：旧端主页「备份 → 导出」json → 本端「备份 → 导入」。
+- Android 端数据存于 WebView 存储（`https://localhost` 源），与浏览器 / Windows / iOS 互不相通。
+- 迁移：旧端主页「备份 → 导出」json → 本端「备份 → 导入」；或两端登录同一云存档账号同步。
 - 卸载应用会删除本地数据，请先导出备份。
 
 ## 修改应用后重新组装
@@ -284,8 +282,8 @@ python packaging/android/build.py
 ```
 
 脚本会从 `version.json` 读取版本号，重新拷贝网页资源、图标与启动图到本目录。
-托管站点发布新版后，已安装的应用无需重新打包即可获得新功能。
-""" % {'site': SITE_URL}
+网页资源是内置的，发布新版后需重新组装并构建安装包（同时递增版本号）。
+"""
 
 
 def main():
