@@ -63,6 +63,8 @@ body {
 
 .fine { margin: 10px 0 0; color: var(--muted); font-size: 12px; }
 .foot { margin-top: 22px; text-align: center; }
+.repo-link { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 2px; word-break: break-all; }
+.repo-link:hover { color: var(--accent); }
 
 .latest {
   display: flex; justify-content: space-between; align-items: baseline; gap: 12px;

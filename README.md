@@ -4,7 +4,7 @@
 >
 > **完全免费使用，源码公开，可自由修改。**
 
-在线使用：<https://wo-yao-ji-dian-shi.pages.dev/> ｜ 下载中心：<https://wo-yao-ji-dian-shi.pages.dev/download/index.html>
+在线使用：<https://wo-yao-ji-dian-shi.pages.dev/> ｜ 下载中心：<https://wo-yao-ji-dian-shi.pages.dev/download/index.html> ｜ GitHub 源码仓库：[zZai03/wo-yao-ji-dian-shi](https://github.com/zZai03/wo-yao-ji-dian-shi)
 
 ## 功能一览
 
@@ -62,3 +62,5 @@
 ## License
 
 [MIT](LICENSE) © 我要记点事 contributors
+
+源码仓库：<https://github.com/zZai03/wo-yao-ji-dian-shi>
